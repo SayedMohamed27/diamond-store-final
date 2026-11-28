@@ -288,7 +288,7 @@
   <!-- ==================== 3B. CATEGORY TRIPTYCH — THREE CLICKABLE PANELS ==================== -->
   <section class="hero-triptych" aria-label="أقسام المتجر الرئيسية">
     <div class="container">
-      <div class="triptych-grid">
+      <div class="triptych-grid" id="triptychGrid">
         <a class="trip-card" href="category.html?cat=kitchen" aria-label="تصفح أجهزة المطبخ">
           <img class="trip-img" src="assets/products/hero-cat-kitchen.jpg?v=7" alt="أجهزة المطبخ: أفران وقلايات هوائية وخلاطات وميكروويف" />
           <span class="trip-shade" aria-hidden="true"></span>
@@ -701,10 +701,10 @@
   <section class="features-strip bottom-features-showcase">
     <div class="container">
       <div class="bottom-features-head reveal-up">
-        <span class="section-kicker"><i class="fa-solid fa-award"></i> مزايا التسوق من <span class="js-store-name-inline">Diamond Store</span></span>
-        <h2 class="section-title">لماذا يثق آلاف العملاء في <span>أجهزتنا وخدماتنا؟</span></h2>
+        <span class="section-kicker" id="featuresKicker"><i class="fa-solid fa-award"></i> مزايا التسوق من <span class="js-store-name-inline">Diamond Store</span></span>
+        <h2 class="section-title" id="featuresTitle">لماذا يثق آلاف العملاء في <span>أجهزتنا وخدماتنا؟</span></h2>
       </div>
-      <div class="features-grid">
+      <div class="features-grid" id="featuresGrid">
         <div class="feature-pill reveal-up" style="--delay: 0ms">
           <div class="feature-icon"><i class="fa-solid fa-truck-fast"></i></div>
           <div>
@@ -1067,6 +1067,6 @@
   <script src="supabase-config.js"></script>
   <script src="store-data.js?v=20261127b"></script>
   <script src="products.js?v=20261115a"></script>
-  <script src="app.js?v=20261129d"></script>
+  <script src="app.js?v=20261129e"></script>
 </body>
 </html>

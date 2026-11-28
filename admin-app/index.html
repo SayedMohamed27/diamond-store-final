@@ -106,6 +106,9 @@
         <button class="nav-tab-btn" data-tab="content">
           <i class="fa-solid fa-pen-ruler"></i> محتوى الموقع
         </button>
+        <button class="nav-tab-btn" data-tab="homepage">
+          <i class="fa-solid fa-table-columns"></i> الصفحة الرئيسية
+        </button>
         <button class="nav-tab-btn" data-tab="settings">
           <i class="fa-solid fa-sliders"></i> إعدادات المتجر والنسخ
         </button>
@@ -876,6 +879,45 @@
           </div>
         </div>
         <button class="btn-primary" id="btnSaveSiteContent" style="margin-top:14px;"><i class="fa-solid fa-check"></i> حفظ كل التغييرات</button>
+      </div>
+    </section>
+
+    <!-- TAB 7b: HOMEPAGE SECTIONS -->
+    <section id="tab-homepage" class="tab-section">
+      <div class="section-card">
+        <div class="section-header">
+          <h2><i class="fa-solid fa-table-columns"></i> كروت الأقسام تحت الهيرو</h2>
+          <button class="btn-outline btn-sm" id="btnAddTriptychCard"><i class="fa-solid fa-plus"></i> إضافة كارت</button>
+        </div>
+        <p class="muted" style="font-size:0.85rem;">الكروت الثلاثة الكبيرة تحت السلايدر. عدّل الصورة والنص والرابط، أخفِ كارت أو امسحه، وأضف كارت جديد لأي قسم.</p>
+        <div id="triptychEditor" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-header">
+          <h2><i class="fa-solid fa-shield-heart"></i> شريط المزايا أسفل الصفحة</h2>
+          <button class="btn-outline btn-sm" id="btnAddFeatureItem"><i class="fa-solid fa-plus"></i> إضافة ميزة</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="featKickerIcon">أيقونة العنوان الصغير</label>
+            <input id="featKickerIcon" type="text" placeholder="fa-award" />
+          </div>
+          <div class="form-group">
+            <label for="featKicker">نص العنوان الصغير</label>
+            <input id="featKicker" type="text" placeholder="مزايا التسوق من" />
+          </div>
+          <div class="form-group">
+            <label for="featTitle">العنوان الرئيسي</label>
+            <input id="featTitle" type="text" placeholder="لماذا يثق آلاف العملاء في" />
+          </div>
+          <div class="form-group">
+            <label for="featTitleHighlight">الجزء البرتقالي من العنوان</label>
+            <input id="featTitleHighlight" type="text" placeholder="أجهزتنا وخدماتنا؟" />
+          </div>
+        </div>
+        <div id="featuresEditor" style="display:flex; flex-direction:column; gap:12px; margin-top:12px;"></div>
+        <button class="btn-primary" id="btnSaveHomepage" style="margin-top:16px;"><i class="fa-solid fa-check"></i> حفظ الصفحة الرئيسية</button>
       </div>
     </section>
 
