@@ -9914,30 +9914,24 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* Hero first paint: hide stale content until the live catalog arrives */
-.hero-showcase.hero-pending .hero-copy-col,
-.hero-showcase.hero-pending .hero-3d-rig {
+.hero-showcase.hero-pending .hero-layout {
   opacity: 0;
 }
 
-.hero-showcase .hero-copy-col,
-.hero-showcase .hero-3d-rig {
+.hero-showcase .hero-layout {
   transition: opacity 0.35s ease;
 }
 
-.hero-showcase.hero-pending .hero-studio-stage {
-  position: relative;
-}
-
-.hero-showcase.hero-pending .hero-studio-stage::after {
+.hero-showcase.hero-pending::after {
   content: "";
   position: absolute;
-  inset: 10%;
-  border-radius: 28px;
+  inset: 16% 18%;
+  border-radius: 32px;
   background: linear-gradient(
     100deg,
-    rgba(255, 255, 255, 0.05) 30%,
-    rgba(255, 255, 255, 0.13) 50%,
-    rgba(255, 255, 255, 0.05) 70%
+    rgba(255, 255, 255, 0.25) 30%,
+    rgba(255, 255, 255, 0.6) 50%,
+    rgba(255, 255, 255, 0.25) 70%
   );
   background-size: 220% 100%;
   animation: heroPendingShimmer 1.4s ease-in-out infinite;
@@ -9954,7 +9948,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-showcase.hero-pending .hero-studio-stage::after {
+  .hero-showcase.hero-pending::after {
     animation: none;
   }
 }
