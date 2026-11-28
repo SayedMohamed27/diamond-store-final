@@ -126,6 +126,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (headSearch) headSearch.value = qParam;
   }
 
+  state.catalogLoading = !!(window.DiamondStoreData && window.DiamondStoreData.isConfigured());
+
   renderHeaderCategoriesNav();
 
   // Homepage initializers (only run if elements exist on page)
@@ -226,6 +228,14 @@ function loadAllStoreData() {
   if (window.DiamondStoreData && window.DiamondStoreData.isConfigured()) {
     state.catalogLoading = true;
     window.setTimeout(revealHeroPending, 5000);
+    window.setTimeout(() => {
+      if (!state.catalogLoading) return;
+      state.catalogLoading = false;
+      revealHeroPending();
+      if (document.getElementById('categoryPageRoot') && typeof initCategoryDetailsPage === 'function') {
+        initCategoryDetailsPage();
+      }
+    }, 4000);
     if (document.getElementById('productsGrid')) renderCatalogSkeleton();
     window.DiamondStoreData.loadCatalog({ skipCache: true }).then(catalog => {
       state.catalogLoading = false;
@@ -460,6 +470,17 @@ function initCategoryDetailsPage() {
 function renderCategoryPageGrid() {
   const grid = document.getElementById('categoryProductsGrid');
   if (!grid) return;
+
+  if (state.catalogLoading) {
+    const loadingCount = document.getElementById('catPageCount');
+    if (loadingCount) loadingCount.textContent = '';
+    const loadingRange = document.getElementById('catPriceRangeNote');
+    if (loadingRange) loadingRange.textContent = '';
+    renderCatalogSkeleton('categoryProductsGrid');
+    const loadingMore = document.getElementById('catLoadMoreWrap');
+    if (loadingMore) loadingMore.innerHTML = '';
+    return;
+  }
 
   const countEl = document.getElementById('catPageCount');
   const all = state.products.filter(p => doesProductMatchCategory(p, state.activeCategory));
@@ -1999,8 +2020,8 @@ window.loadMoreProducts = function() {
   renderCatalogGrid();
 };
 
-function renderCatalogSkeleton() {
-  const grid = document.getElementById('productsGrid');
+function renderCatalogSkeleton(gridId) {
+  const grid = document.getElementById(gridId || 'productsGrid');
   if (!grid) return;
   const card = `
     <div class="product-card-skeleton" aria-hidden="true" style="background:var(--bg-white); border-radius:20px; border:1.5px solid var(--border); padding:16px;">
