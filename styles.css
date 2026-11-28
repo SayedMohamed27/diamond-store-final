@@ -645,7 +645,7 @@ body {
 }
 
 .btn-brand {
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+  background: linear-gradient(135deg, #ea580c 0%, #b3400a 100%);
   color: #ffffff;
   border: none;
   padding: 14px 28px;
@@ -1182,7 +1182,7 @@ body {
 }
 
 .section-title span {
-  color: var(--brand);
+  color: #e26a00;
 }
 
 /* ==================== BRAND BANNER (PRODUCT LINE-UP) ==================== */
@@ -1743,6 +1743,11 @@ body {
   margin-bottom: 6px;
   cursor: pointer;
   transition: color 0.2s;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8em;
 }
 
 .card-title:hover {
@@ -2403,7 +2408,8 @@ body {
 
 .pdp-main-img-stage {
   position: relative;
-  height: 430px;
+  aspect-ratio: 1 / 1;
+  max-height: 440px;
   background: #ffffff;
   border: 2px solid var(--brand-tint);
   border-radius: 24px;
@@ -2418,6 +2424,8 @@ body {
 .pdp-main-img-stage img {
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   transition: transform 0.45s var(--ease-out-expo);
 }
@@ -2498,13 +2506,13 @@ body {
   background: linear-gradient(135deg, var(--brand-soft) 0%, #ffffff 100%);
   border: 1.5px solid var(--brand-tint);
   border-radius: 20px;
-  padding: 20px 24px;
-  margin-bottom: 22px;
+  padding: 16px 22px;
+  margin-bottom: 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 10px 16px;
 }
 
 .pdp-price-current {
@@ -2545,12 +2553,20 @@ body {
 
 .pdp-trust-card {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
+  min-height: 86px;
   border-radius: 14px;
   background: var(--bg-page);
   border: 1.5px solid var(--border);
+}
+
+.pdp-trust-card > div:last-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .pdp-trust-card.highlight {
@@ -2576,12 +2592,14 @@ body {
   font-size: 0.9rem;
   font-weight: 900;
   color: var(--text-dark);
+  line-height: 1.45;
 }
 
 .pdp-trust-card span {
   font-size: 0.76rem;
   color: var(--text-muted);
   font-weight: 700;
+  line-height: 1.55;
 }
 
 /* PDP Quick Highlights List */
@@ -3059,7 +3077,7 @@ body {
   position: absolute;
   bottom: 12px;
   right: 14px;
-  background: rgba(27, 33, 20, 0.78);
+  background: rgba(20, 16, 12, 0.92);
   backdrop-filter: blur(6px);
   color: #ffffff;
   font-size: 0.72rem;
@@ -3310,7 +3328,7 @@ body {
 }
 
 .pdp-btn-add-cart {
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+  background: linear-gradient(135deg, #ea580c 0%, #b3400a 100%);
   color: #ffffff;
   box-shadow: 0 12px 26px var(--brand-glow);
 }
@@ -9790,4 +9808,73 @@ h1, h2, h3, h4, h5, h6,
 .cat-showcard-media:not(:has(img)) {
   background: linear-gradient(150deg, #ff9124 0%, #e67300 100%);
   border-color: #e67300;
+}
+
+/* ===== PDP: consistent layout for every product (mobile) ===== */
+@media (max-width: 480px) {
+  .pdp-title {
+    font-size: 1.32rem;
+    line-height: 1.42;
+    margin-bottom: 8px;
+  }
+
+  .pdp-price-box {
+    padding: 14px 16px;
+    border-radius: 16px;
+    gap: 8px 12px;
+  }
+
+  .pdp-main-img-stage {
+    padding: 14px;
+    max-height: 320px;
+    border-radius: 18px;
+  }
+
+  .pdp-cta-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .pdp-btn-add-cart,
+  .pdp-btn-buy-now {
+    height: auto;
+    min-height: 52px;
+    padding: 12px 14px;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .pdp-whatsapp-btn {
+    height: auto;
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .pdp-trust-card {
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  .pdp-tabs-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pdp-tab-btn {
+    flex: 1 1 46%;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.4;
+    font-size: 0.78rem;
+    padding: 10px 8px;
+    text-align: center;
+  }
 }
