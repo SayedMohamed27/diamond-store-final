@@ -1455,8 +1455,8 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #C2410C;
-  color: #ffffff;
+  background: var(--brand);
+  color: var(--on-brand);
   font-size: 0.7rem;
   font-weight: 800;
   padding: 6px 12px;
@@ -1468,7 +1468,7 @@ body {
 
 .cat-showcard:hover .cat-showcard-btn,
 .cat-showcard:focus-visible .cat-showcard-btn {
-  background: #7C2D12;
+  background: #e67300;
 }
 
 @media (max-width: 1024px) {
@@ -9590,6 +9590,15 @@ h1, h2, h3, h4, h5, h6,
   color: #6b5745;
 }
 
+@media (min-width: 601px) {
+  .brand-tagline {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
 .section-kicker {
   font-weight: 800;
   color: #6b2f00;
@@ -9639,4 +9648,47 @@ h1, h2, h3, h4, h5, h6,
   background: var(--brand-dark) !important;
   color: #ffffff !important;
   border-color: var(--brand-dark) !important;
+}
+
+/* ============================================================================
+   SUBCATEGORY CARDS — orange surfaces, tidy image tiles, visible placeholder
+   ============================================================================ */
+.cat-showcard {
+  background: linear-gradient(160deg, #fff5ea 0%, #ffe6cd 100%);
+  border-color: var(--brand-tint);
+}
+
+.cat-showcard:hover,
+.cat-showcard:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 12px 26px rgba(255, 127, 0, 0.22);
+}
+
+.cat-showcard-media {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-tint);
+  padding: 8px;
+}
+
+.cat-showcard-media img {
+  object-fit: contain;
+  object-position: center;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+/* No usable photo: show the category glyph on an orange tile, never a blank box */
+.cat-showcard-media:not(:has(img)) {
+  background: linear-gradient(150deg, #ff7f00 0%, #e67300 100%);
+  border-color: #e67300;
+}
+
+.cat-showcard-media i {
+  color: #ffffff;
+  font-size: 1.9rem;
+}
+
+/* Section heading accent on light ground needs the darker brand tone for AA */
+.categories-section .section-title span {
+  color: #8a3d00;
 }

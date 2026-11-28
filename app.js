@@ -1685,8 +1685,8 @@ function buildCategoryGridGroups(cats) {
         label: sub.label || cat.name,
         query,
         icon: resolveSubItemIcon(sub, cat.icon || 'fa-cube'),
-        image: sub.image || (pickBestImageProduct(matched, sub.label || cat.name, query) || {}).image
-          || (matched[0] && matched[0].image) || cat.image || 'assets/logo.jpg',
+        image: (pickBestImageProduct(matched, sub.label || cat.name, query) || {}).image
+          || (matched[0] && matched[0].image) || sub.image || cat.image || 'assets/logo.jpg',
         count: matched.length
       };
     });
@@ -1746,7 +1746,7 @@ function renderCategoriesGrid() {
         </span>
       </span>
       <span class="cat-showcard-media">
-        <img src="${escapeHTML(it.image)}" alt="${escapeHTML(it.label)}" loading="lazy" decoding="async" width="240" height="240"
+        <img src="${escapeHTML(it.image)}" alt="${escapeHTML(it.label)}" loading="eager" fetchpriority="low" decoding="async" width="240" height="240"
              onerror="this.onerror=null;this.remove();" />
         <i class="fa-solid ${it.icon}" aria-hidden="true"></i>
       </span>
