@@ -9665,8 +9665,8 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .cat-showcard-media {
-  background: var(--brand-soft);
-  border: 1px solid var(--brand-tint);
+  background: linear-gradient(150deg, #ffe2c4 0%, #ffcf9d 100%);
+  border: 1px solid #f6b878;
   padding: 8px;
 }
 
@@ -9674,7 +9674,8 @@ h1, h2, h3, h4, h5, h6,
   object-fit: contain;
   object-position: center;
   border-radius: 10px;
-  background: #ffffff;
+  background: transparent;
+  mix-blend-mode: multiply;
 }
 
 /* No usable photo: show the category glyph on an orange tile, never a blank box */
@@ -9691,4 +9692,44 @@ h1, h2, h3, h4, h5, h6,
 /* Section heading accent on light ground needs the darker brand tone for AA */
 .categories-section .section-title span {
   color: #8a3d00;
+}
+
+/* ============================================================================
+   NO-CLIP PASS — let card copy wrap instead of being cut by a tight box
+   ============================================================================ */
+.card-title,
+.cat-showcard-title,
+.cat-showcard-desc {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  -webkit-line-clamp: unset;
+}
+
+.cat-marquee .cat-showcard {
+  height: auto;
+  min-height: 210px;
+  align-content: center;
+}
+
+.cat-showcard-media {
+  min-width: 0;
+}
+
+/* Give the subcategory copy room: wider card, smaller photo column, wrapping CTA */
+.cat-marquee .cat-showcard {
+  flex: 0 0 360px;
+  width: 360px;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 12px;
+}
+
+.cat-showcard-btn {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: center;
+  line-height: 1.3;
 }
