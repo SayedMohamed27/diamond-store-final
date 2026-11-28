@@ -4403,6 +4403,48 @@ function renderEditableSiteSections() {
     }
   }
 
+  // --- Homepage triptych cards (3 main categories) ---
+  if (Array.isArray(sc.triptych) && sc.triptych.some(c => c && c.active !== false)) {
+    const grid = document.getElementById('triptychGrid');
+    if (grid) {
+      grid.innerHTML = sc.triptych.filter(c => c && c.active !== false).map(c => `
+        <a class="trip-card" href="${escapeHTML(c.link || 'category.html')}" aria-label="${escapeHTML(c.title || '')}">
+          ${c.image ? `<img class="trip-img" src="${escapeHTML(c.image)}" alt="${escapeHTML(c.title || '')}" loading="lazy" />` : ''}
+          <span class="trip-shade" aria-hidden="true"></span>
+          <span class="trip-body">
+            <span class="trip-eyebrow"><i class="fa-solid ${escapeHTML(c.icon || 'fa-store')}"></i> ${escapeHTML(c.eyebrow || '')}</span>
+            <span class="trip-title">${escapeHTML(c.title || '')}</span>
+            <span class="trip-sub">${escapeHTML(c.subtitle || '')}</span>
+            <span class="trip-cta">${escapeHTML(c.cta || 'ادخل القسم')} <i class="fa-solid fa-arrow-left"></i></span>
+          </span>
+        </a>`).join('');
+    }
+  }
+
+  // --- Bottom guarantees strip ---
+  if (sc.features && Array.isArray(sc.features.items) && sc.features.items.some(i => i && i.active !== false)) {
+    const kicker = document.getElementById('featuresKicker');
+    const title = document.getElementById('featuresTitle');
+    const grid = document.getElementById('featuresGrid');
+    if (kicker && sc.features.kicker) {
+      kicker.innerHTML = `<i class="fa-solid ${escapeHTML(sc.features.kickerIcon || 'fa-award')}"></i> ${escapeHTML(sc.features.kicker)}`;
+    }
+    if (title && sc.features.title) {
+      const highlight = sc.features.titleHighlight ? ` <span>${escapeHTML(sc.features.titleHighlight)}</span>` : '';
+      title.innerHTML = `${escapeHTML(sc.features.title)}${highlight}`;
+    }
+    if (grid) {
+      grid.innerHTML = sc.features.items.filter(i => i && i.active !== false).map((item, idx) => `
+        <div class="feature-pill reveal-up" style="--delay: ${idx * 70}ms">
+          <div class="feature-icon"><i class="fa-solid ${escapeHTML(item.icon || 'fa-circle-check')}"></i></div>
+          <div>
+            <h4>${escapeHTML(item.title || '')}</h4>
+            <p>${escapeHTML(item.desc || '')}</p>
+          </div>
+        </div>`).join('');
+    }
+  }
+
   // --- Customer reviews carousel ---
   if (Array.isArray(state.reviews) && state.reviews.length) {
     const track = document.getElementById('egyReviewsTrack');

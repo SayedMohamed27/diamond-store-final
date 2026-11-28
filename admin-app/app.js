@@ -1595,6 +1595,7 @@
     siteContentCache = {};
     (data || []).forEach(row => { siteContentCache[row.key] = row.value; });
     renderSiteContentEditors();
+    renderHomepageEditors();
   }
 
   function topbarLineRow(line = {}) {
@@ -1688,6 +1689,134 @@
       showAdminToast("تعذر حفظ المحتوى: " + error.message, "error");
     } else {
       markCatalogDirty(); showAdminToast("تم حفظ محتوى الموقع — يظهر للزوار مباشرة", "success");
+      await loadSiteContent();
+    }
+  });
+
+  // ==========================================================================
+  // 5d. HOMEPAGE SECTIONS (triptych cards + guarantees strip)
+  // ==========================================================================
+  const DEFAULT_TRIPTYCH = [
+    { eyebrow: "أجهزة المطبخ", icon: "fa-kitchen-set", title: "كل أجهزة المطبخ", subtitle: "أفران • قلايات هوائية • خلاطات • ميكروويف", image: "assets/products/hero-cat-kitchen.jpg?v=7", link: "category.html?cat=kitchen", cta: "ادخل القسم", active: true },
+    { eyebrow: "الأجهزة المنزلية", icon: "fa-house-chimney", title: "تنظيف وراحة البيت", subtitle: "مكانس • بخار • مكاوي • منظفات", image: "assets/products/hero-cat-home.jpg?v=4", link: "category.html?cat=home", cta: "ادخل القسم", active: true },
+    { eyebrow: "العناية الشخصية", icon: "fa-wand-magic-sparkles", title: "جمالك يبدأ هنا", subtitle: "سيشوار • مملس شعر • استشوار • تجفيف", image: "assets/products/hero-cat-care.jpg?v=4", link: "category.html?cat=care", cta: "ادخل القسم", active: true }
+  ];
+
+  const DEFAULT_FEATURES = {
+    kicker: "مزايا التسوق من",
+    kickerIcon: "fa-award",
+    title: "لماذا يثق آلاف العملاء في",
+    titleHighlight: "أجهزتنا وخدماتنا؟",
+    items: [
+      { icon: "fa-truck-fast", title: "شحن مجاني لجميع المحافظات", desc: "توصيل مجاني تماماً لباب المنزل خلال 24 - 48 ساعة في كافة محافظات مصر", active: true },
+      { icon: "fa-shield-halved", title: "ضمان معتمد رسمي من شركة المغربي لمدة سنة", desc: "شهادة ضمان رسمية معتمدة لمدة عام كامل ضد عيوب الصناعة على جميع الأجهزة", active: true },
+      { icon: "fa-hand-holding-dollar", title: "الدفع عند الاستلام بعد المعاينة", desc: "افحص وعاين طلبك بنفسك عند الاستلام وادفع نقداً أو عبر إنستا باي وفودافون كاش", active: true },
+      { icon: "fa-cubes", title: "تشكيلة سوكاني الأصلية 100%", desc: "أحدث موديلات القلايات والساندوتش ميكر والخلاطات والعجانات بكتالوج المصنع", active: true }
+    ]
+  };
+
+  function triptychRow(card = {}) {
+    const row = document.createElement("div");
+    row.className = "homepage-editor-row";
+    row.style.cssText = "border:1px solid var(--border); border-radius:12px; padding:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px;";
+    row.innerHTML = `
+      <label class="mini-field">اسم القسم<br><input type="text" class="tc-eyebrow" placeholder="أجهزة المطبخ" value="${escapeHTML(card.eyebrow || '')}" /></label>
+      <label class="mini-field">الأيقونة<br><input type="text" class="tc-icon" placeholder="fa-kitchen-set" value="${escapeHTML(card.icon || 'fa-store')}" /></label>
+      <label class="mini-field">العنوان<br><input type="text" class="tc-title" placeholder="كل أجهزة المطبخ" value="${escapeHTML(card.title || '')}" /></label>
+      <label class="mini-field">السطر الصغير<br><input type="text" class="tc-subtitle" placeholder="أفران • خلاطات" value="${escapeHTML(card.subtitle || '')}" /></label>
+      <label class="mini-field">رابط الصورة<br><input type="text" class="tc-image" placeholder="assets/products/hero-cat-kitchen.jpg" value="${escapeHTML(card.image || '')}" /></label>
+      <label class="mini-field">رابط الكارت<br><input type="text" class="tc-link" placeholder="category.html?cat=kitchen" value="${escapeHTML(card.link || 'category.html')}" /></label>
+      <label class="mini-field">نص الزر<br><input type="text" class="tc-cta" placeholder="ادخل القسم" value="${escapeHTML(card.cta || 'ادخل القسم')}" /></label>
+      <div style="display:flex; align-items:center; gap:10px; justify-content:space-between;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem;"><input type="checkbox" class="tc-active" ${card.active !== false ? "checked" : ""} style="width:16px; height:16px;" /> ظاهر</label>
+        <button type="button" class="btn-danger btn-sm tc-del" title="حذف الكارت"><i class="fa-solid fa-trash"></i> حذف</button>
+      </div>
+    `;
+    row.querySelector(".tc-del").addEventListener("click", () => row.remove());
+    return row;
+  }
+
+  function featureItemRow(item = {}) {
+    const row = document.createElement("div");
+    row.style.cssText = "border:1px solid var(--border); border-radius:12px; padding:12px; display:grid; grid-template-columns:1fr 2fr auto; gap:10px; align-items:end;";
+    row.innerHTML = `
+      <label class="mini-field">الأيقونة<br><input type="text" class="fi-icon" placeholder="fa-truck-fast" value="${escapeHTML(item.icon || 'fa-circle-check')}" /></label>
+      <label class="mini-field">العنوان<br><input type="text" class="fi-title" placeholder="شحن مجاني" value="${escapeHTML(item.title || '')}" /></label>
+      <button type="button" class="btn-danger btn-sm fi-del" title="حذف"><i class="fa-solid fa-trash"></i></button>
+      <label class="mini-field" style="grid-column:1 / -1;">الوصف<br><input type="text" class="fi-desc" placeholder="تفاصيل الميزة" value="${escapeHTML(item.desc || '')}" /></label>
+      <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; grid-column:1 / -1;"><input type="checkbox" class="fi-active" ${item.active !== false ? "checked" : ""} style="width:16px; height:16px;" /> ظاهرة</label>
+    `;
+    row.querySelector(".fi-del").addEventListener("click", () => row.remove());
+    return row;
+  }
+
+  function renderHomepageEditors() {
+    const trip = $("triptychEditor");
+    if (trip) {
+      trip.innerHTML = "";
+      const cards = Array.isArray(siteContentCache.triptych) ? siteContentCache.triptych : DEFAULT_TRIPTYCH;
+      cards.forEach(c => trip.appendChild(triptychRow(c)));
+    }
+
+    const feats = siteContentCache.features && typeof siteContentCache.features === "object" ? siteContentCache.features : DEFAULT_FEATURES;
+    if ($("featKicker")) $("featKicker").value = feats.kicker || "";
+    if ($("featKickerIcon")) $("featKickerIcon").value = feats.kickerIcon || "fa-award";
+    if ($("featTitle")) $("featTitle").value = feats.title || "";
+    if ($("featTitleHighlight")) $("featTitleHighlight").value = feats.titleHighlight || "";
+
+    const grid = $("featuresEditor");
+    if (grid) {
+      grid.innerHTML = "";
+      const items = Array.isArray(feats.items) ? feats.items : DEFAULT_FEATURES.items;
+      items.forEach(i => grid.appendChild(featureItemRow(i)));
+    }
+  }
+
+  $("btnAddTriptychCard")?.addEventListener("click", () => $("triptychEditor")?.appendChild(triptychRow({})));
+  $("btnAddFeatureItem")?.addEventListener("click", () => $("featuresEditor")?.appendChild(featureItemRow({})));
+
+  $("btnSaveHomepage")?.addEventListener("click", async () => {
+    const btn = $("btnSaveHomepage");
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الحفظ...';
+
+    const triptych = Array.from($("triptychEditor").querySelectorAll(":scope > div")).map(row => ({
+      eyebrow: row.querySelector(".tc-eyebrow").value.trim(),
+      icon: row.querySelector(".tc-icon").value.trim() || "fa-store",
+      title: row.querySelector(".tc-title").value.trim(),
+      subtitle: row.querySelector(".tc-subtitle").value.trim(),
+      image: row.querySelector(".tc-image").value.trim(),
+      link: row.querySelector(".tc-link").value.trim() || "category.html",
+      cta: row.querySelector(".tc-cta").value.trim() || "ادخل القسم",
+      active: row.querySelector(".tc-active").checked
+    })).filter(c => c.title || c.image);
+
+    const features = {
+      kicker: $("featKicker").value.trim(),
+      kickerIcon: $("featKickerIcon").value.trim() || "fa-award",
+      title: $("featTitle").value.trim(),
+      titleHighlight: $("featTitleHighlight").value.trim(),
+      items: Array.from($("featuresEditor").querySelectorAll(":scope > div")).map(row => ({
+        icon: row.querySelector(".fi-icon").value.trim() || "fa-circle-check",
+        title: row.querySelector(".fi-title").value.trim(),
+        desc: row.querySelector(".fi-desc").value.trim(),
+        active: row.querySelector(".fi-active").checked
+      })).filter(i => i.title)
+    };
+
+    const { error } = await client.from("site_content").upsert([
+      { key: "triptych", value: triptych },
+      { key: "features", value: features }
+    ], { onConflict: "key" });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> حفظ الصفحة الرئيسية';
+
+    if (error) {
+      showAdminToast("تعذر حفظ الصفحة الرئيسية: " + error.message, "error");
+    } else {
+      markCatalogDirty();
+      showAdminToast("تم حفظ الصفحة الرئيسية — يظهر للزوار مباشرة", "success");
       await loadSiteContent();
     }
   });
