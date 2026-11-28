@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin-app/
 
-Sitemap: https://sayedmohamed27.github.io/diamond-store/sitemap.xml
+Sitemap: https://sayedmohamed27.github.io/diamond-store-final/sitemap.xml

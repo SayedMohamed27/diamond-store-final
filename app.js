@@ -2208,15 +2208,40 @@ async function hydratePdpIdbVideo() {
 }
 
 // ==================== DEDICATED PRODUCT DETAILS PAGE (product.html) ====================
-function initProductDetailsPage() {
+function findCatalogProductByKey(key) {
+  const raw = String(key || '').trim();
+  if (!raw) return null;
+  let decoded = raw;
+  try { decoded = decodeURIComponent(raw); } catch (e) { /* keep raw */ }
+  const keys = Array.from(new Set([raw, decoded, raw.toLowerCase(), decoded.toLowerCase()]));
+  return state.products.find(p => keys.includes(String(p.id || '').toLowerCase()) )
+    || state.products.find(p => p.model && keys.includes(String(p.model).toLowerCase()))
+    || null;
+}
+
+async function initProductDetailsPage() {
   const root = document.getElementById('productDetailPageRoot');
   if (!root) return;
 
   const params = new URLSearchParams(window.location.search);
-  const prodId = params.get('id');
-  const product = prodId
-    ? state.products.find(p => p.id === prodId)
+  const prodId = params.get('id') || params.get('model');
+  let product = prodId
+    ? findCatalogProductByKey(prodId)
     : state.products[0];
+
+  // A deep link can point at a product that is not in the active catalog
+  // (hidden SKU, or an old link/bookmark). Ask Supabase for that exact row so
+  // the page shows the real product instead of "deleted from the store".
+  if (!product && prodId && window.DiamondStoreData && typeof window.DiamondStoreData.findProduct === 'function') {
+    root.innerHTML = '<div style="padding:60px; text-align:center;"><h3>جارٍ تحميل المنتج…</h3></div>';
+    const fromDb = await window.DiamondStoreData.findProduct(prodId);
+    if (fromDb) {
+      product = fromDb;
+      if (!state.products.some(p => p.id === fromDb.id) && fromDb.inStock !== false) {
+        state.products = state.products.concat(fromDb);
+      }
+    }
+  }
 
   if (!product) {
     root.innerHTML = `<div style="padding:60px; text-align:center;"><h3 style="margin-bottom:16px;">المنتج غير موجود أو تم حذفه من المتجر</h3><a href="index.html" class="btn-brand">العودة للرئيسية</a></div>`;
