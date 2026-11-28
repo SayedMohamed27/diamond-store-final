@@ -491,10 +491,14 @@ function renderCategoryPageGrid() {
   const more = document.getElementById('catLoadMoreWrap');
   if (more) {
     more.innerHTML = list.length > visible.length
-      ? `<button type="button" class="btn btn-outline-gold" id="catLoadMoreBtn">عرض المزيد (${(list.length - visible.length).toLocaleString('ar-EG')} منتج)</button>`
+      ? `<button type="button" class="btn btn-outline-gold" id="catLoadMoreBtn">عرض المزيد (${(list.length - visible.length).toLocaleString('ar-EG')} منتج)</button><div id="catLoadMoreSentinel" aria-hidden="true" style="height:1px;"></div>`
       : '';
     const btn = document.getElementById('catLoadMoreBtn');
     if (btn) btn.addEventListener('click', () => {
+      state.catVisibleCount += CATALOG_PAGE_SIZE;
+      renderCategoryPageGrid();
+    });
+    observeLoadMore(document.getElementById('catLoadMoreSentinel'), () => {
       state.catVisibleCount += CATALOG_PAGE_SIZE;
       renderCategoryPageGrid();
     });
@@ -1911,6 +1915,50 @@ function renderCatalogGrid() {
   renderLoadMoreButton(list.length);
 }
 
+let loadMoreObserver = null;
+let pendingLoadMore = null;
+
+function runPendingLoadMore() {
+  const pending = pendingLoadMore;
+  if (!pending) return;
+  if (!pending.el.isConnected) {
+    pendingLoadMore = null;
+    return;
+  }
+  const rect = pending.el.getBoundingClientRect();
+  if (rect.top > window.innerHeight + 400) return;
+  pendingLoadMore = null;
+  if (loadMoreObserver) {
+    loadMoreObserver.disconnect();
+    loadMoreObserver = null;
+  }
+  pending.fn();
+}
+
+if (typeof window !== 'undefined' && !window.__loadMoreScrollBound) {
+  window.__loadMoreScrollBound = true;
+  window.addEventListener('scroll', runPendingLoadMore, { passive: true });
+  window.addEventListener('resize', runPendingLoadMore, { passive: true });
+}
+
+// Auto-load the next batch as soon as the end of the grid comes into view,
+// whether the visitor scrolls down gradually or jumps straight to the bottom.
+function observeLoadMore(sentinel, onLoad) {
+  if (!sentinel) return;
+  pendingLoadMore = { el: sentinel, fn: onLoad };
+  if (loadMoreObserver) loadMoreObserver.disconnect();
+  if (typeof IntersectionObserver === 'undefined') return;
+  loadMoreObserver = new IntersectionObserver((entries) => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    if (loadMoreObserver) {
+      loadMoreObserver.disconnect();
+      loadMoreObserver = null;
+    }
+    runPendingLoadMore();
+  }, { rootMargin: '400px 0px', threshold: 0 });
+  loadMoreObserver.observe(sentinel);
+}
+
 function renderLoadMoreButton(totalCount) {
   let holder = document.getElementById('loadMoreHolder');
   if (!holder) {
@@ -1922,9 +1970,14 @@ function renderLoadMoreButton(totalCount) {
   }
   if (totalCount > state.visibleCount) {
     const remaining = totalCount - state.visibleCount;
-    holder.innerHTML = `<button class="btn-brand" type="button" onclick="loadMoreProducts()">تحميل المزيد (${remaining} منتج متبقي)</button>`;
+    holder.innerHTML = `<button class="btn-brand" type="button" onclick="loadMoreProducts()">تحميل المزيد (${remaining} منتج متبقي)</button><div id="loadMoreSentinel" aria-hidden="true" style="height:1px;"></div>`;
+    observeLoadMore(document.getElementById('loadMoreSentinel'), () => window.loadMoreProducts());
   } else {
     holder.innerHTML = '';
+    if (loadMoreObserver) {
+      loadMoreObserver.disconnect();
+      loadMoreObserver = null;
+    }
   }
 }
 
