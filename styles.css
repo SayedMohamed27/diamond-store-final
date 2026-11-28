@@ -11,7 +11,7 @@
   --brand-light: #ffa64d;
   --brand-soft: #fff5ea;
   --brand-tint: #ffe2c2;
-  --brand-text: #b45309;
+  --brand-text: #8a3d00;
   --brand-glow: rgba(255, 127, 0, 0.25);
   --on-brand: #241300;
   --accent-gold: #ffa64d;
@@ -3872,7 +3872,7 @@ body {
 }
 
 .af3d-fan-icon {
-  color: #f97316;
+  color: #ff7f00;
   font-size: 1rem;
 }
 
@@ -3916,11 +3916,11 @@ body {
   border-radius: 99px;
   background: repeating-linear-gradient(
     90deg,
-    #ea580c 0px,
+    #e67300 0px,
     #facc15 8px,
-    #ea580c 16px
+    #e67300 16px
   );
-  box-shadow: 0 0 18px #f97316, 0 0 32px #ef4444;
+  box-shadow: 0 0 18px #ff7f00, 0 0 32px #ef4444;
   animation: coilPulse3D 1.1s ease-in-out infinite alternate;
 }
 
@@ -3938,7 +3938,7 @@ body {
 .af3d-airflow-label {
   font-size: 0.63rem;
   font-weight: 900;
-  color: #fed7aa;
+  color: #ffe2c2;
   margin-top: 4px;
   letter-spacing: 0.5px;
 }
@@ -4085,7 +4085,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fed7aa;
+  color: #ffe2c2;
   font-size: 0.68rem;
   font-weight: 900;
 }
@@ -9265,10 +9265,10 @@ h1, h2, h3, h4, h5, h6,
 }
 .category-filter-bar .cf-price { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
 .cf-price-head { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--text-dim, #9a9a9a); white-space: nowrap; }
-.cf-price-head strong { color: #f97316; font-variant-numeric: tabular-nums; font-size: 0.78rem; }
+.cf-price-head strong { color: #ff7f00; font-variant-numeric: tabular-nums; font-size: 0.78rem; }
 .cf-slider-row { display: flex; align-items: center; }
 .cf-slider-row label { display: none; }
-.cf-slider-row input[type="range"] { width: 90px; accent-color: #f97316; cursor: pointer; height: 3px; }
+.cf-slider-row input[type="range"] { width: 90px; accent-color: #ff7f00; cursor: pointer; height: 3px; }
 .category-filter-bar .cf-sort { flex: 0 0 auto; display: flex; align-items: center; }
 .category-filter-bar .cf-sort label { display: none; }
 .category-filter-bar .cf-sort select {
@@ -9281,7 +9281,7 @@ h1, h2, h3, h4, h5, h6,
   background: transparent; color: var(--text-dim, #9a9a9a);
   font-size: 0.78rem; padding: 6px 10px; border-radius: 99px;
 }
-.category-filter-bar .cf-reset:hover { color: #f97316; background: rgba(249, 115, 22, 0.12); }
+.category-filter-bar .cf-reset:hover { color: #ff7f00; background: rgba(249, 115, 22, 0.12); }
 
 /* Brand-coloured social icons */
 .footer-social-btn .fa-facebook-f { color: #1877f2 !important; }
@@ -9306,57 +9306,57 @@ h1, h2, h3, h4, h5, h6,
    Palette lock: everything reads as orange shades + black.
    Replaces leftover violet / red / green / gold accents.
    ============================================================ */
-.pay-method-card.instapay-card.active { border-color: #ea580c; background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); }
+.pay-method-card.instapay-card.active { border-color: #e67300; background: linear-gradient(135deg, #fff7ed 0%, #fff5ea 100%); }
 .pay-method-card.wallet-card.active { border-color: #181512; background: linear-gradient(135deg, #faf9f6 0%, #f4f1ec 100%); }
-.pay-method-icon.instapay-icon { background: linear-gradient(135deg, #ea580c, #9a3412); color: #ffedd5; }
-.pay-method-icon.wallet-icon { background: linear-gradient(135deg, #2b1406, #181512); color: #fb923c; }
-.instapay-pro-gateway { border-color: #ea580c; box-shadow: 0 14px 32px rgba(234, 88, 12, 0.14); }
+.pay-method-icon.instapay-icon { background: linear-gradient(135deg, #e67300, #9a3412); color: #fff5ea; }
+.pay-method-icon.wallet-icon { background: linear-gradient(135deg, #2b1406, #181512); color: #ffa64d; }
+.instapay-pro-gateway { border-color: #e67300; box-shadow: 0 14px 32px rgba(234, 88, 12, 0.14); }
 .instapay-pro-gateway.wallet-theme { border-color: #181512; box-shadow: 0 14px 32px rgba(24, 21, 18, 0.16); }
-.instapay-top-banner { border-bottom-color: #fed7aa; }
-.instapay-badge-pill { background: linear-gradient(135deg, #ea580c, #9a3412); }
-.instapay-badge-pill i { color: #ffedd5; }
-.instapay-amount-pill { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
-.instapay-direct-btn { background: linear-gradient(135deg, #ea580c 0%, #9a3412 100%); box-shadow: 0 10px 22px rgba(234, 88, 12, 0.28); }
+.instapay-top-banner { border-bottom-color: #ffe2c2; }
+.instapay-badge-pill { background: linear-gradient(135deg, #e67300, #9a3412); }
+.instapay-badge-pill i { color: #fff5ea; }
+.instapay-amount-pill { background: #fff7ed; border-color: #ffc78f; color: #9a3412; }
+.instapay-direct-btn { background: linear-gradient(135deg, #e67300 0%, #9a3412 100%); box-shadow: 0 10px 22px rgba(234, 88, 12, 0.28); }
 .instapay-direct-btn:hover { box-shadow: 0 14px 28px rgba(234, 88, 12, 0.38); }
-.copy-mini-btn { background: #ffedd5; border-color: #fdba74; color: #9a3412; }
-.copy-mini-btn:hover { background: #ea580c; color: #ffffff; }
+.copy-mini-btn { background: #fff5ea; border-color: #ffc78f; color: #9a3412; }
+.copy-mini-btn:hover { background: #e67300; color: #ffffff; }
 .copy-field-row { background: #faf9f6; border-color: #eae4df; }
-.instapay-qr-stand { background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%); border-color: #fed7aa; }
-.instapay-qr-frame { border-color: #ea580c; box-shadow: 0 8px 20px rgba(234, 88, 12, 0.16); }
-.qr-center-badge { background: #181512; color: #fb923c; }
-.screenshot-upload-label { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
-.screenshot-upload-label:hover { background: #ffedd5; border-color: #ea580c; }
-.screenshot-instructions-box { background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); border-color: #fdba74; }
+.instapay-qr-stand { background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%); border-color: #ffe2c2; }
+.instapay-qr-frame { border-color: #e67300; box-shadow: 0 8px 20px rgba(234, 88, 12, 0.16); }
+.qr-center-badge { background: #181512; color: #ffa64d; }
+.screenshot-upload-label { background: #fff7ed; border-color: #ffc78f; color: #9a3412; }
+.screenshot-upload-label:hover { background: #fff5ea; border-color: #e67300; }
+.screenshot-instructions-box { background: linear-gradient(135deg, #fff7ed 0%, #fff5ea 100%); border-color: #ffc78f; }
 
-.hud-pulse-dot { background: #ea580c; }
-.pdp-btn-add-cart.added-flash { background: linear-gradient(135deg, #ea580c 0%, #9a3412 100%); }
-.pdp-whatsapp-btn { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
-.pdp-whatsapp-btn:hover { background: #ffedd5; border-color: #ea580c; }
-.stage-telemetry-pill.is-on .telemetry-dot { background: #ea580c; box-shadow: 0 0 8px #ea580c; }
+.hud-pulse-dot { background: #e67300; }
+.pdp-btn-add-cart.added-flash { background: linear-gradient(135deg, #e67300 0%, #9a3412 100%); }
+.pdp-whatsapp-btn { background: #fff7ed; border-color: #ffc78f; color: #9a3412; }
+.pdp-whatsapp-btn:hover { background: #fff5ea; border-color: #e67300; }
+.stage-telemetry-pill.is-on .telemetry-dot { background: #e67300; box-shadow: 0 0 8px #e67300; }
 .egy-verified-pill { color: #9a3412; }
-.sw3d-led-dot i.green-led { color: #ea580c; text-shadow: 0 0 8px #ea580c; }
-.af3d-screen { color: #ffedd5; }
-.af3d-temp { color: #fdba74; }
-.af3d-presets-dots { color: #fdba74; }
-.bl3d-dial { background: radial-gradient(circle, #3a2a1c, #0f130d); color: #fdba74; }
-.bl3d-vortex { background: conic-gradient(from 0deg, #ea580c, #c2410c, #fb923c, #9a3412, #ea580c); }
-.dev-phone-pill { color: #fdba74; }
+.sw3d-led-dot i.green-led { color: #e67300; text-shadow: 0 0 8px #e67300; }
+.af3d-screen { color: #fff5ea; }
+.af3d-temp { color: #ffc78f; }
+.af3d-presets-dots { color: #ffc78f; }
+.bl3d-dial { background: radial-gradient(circle, #3a2a1c, #0f130d); color: #ffc78f; }
+.bl3d-vortex { background: conic-gradient(from 0deg, #e67300, #8a3d00, #ffa64d, #9a3412, #e67300); }
+.dev-phone-pill { color: #ffc78f; }
 
 .pdp-stars,
 .egy-stars,
-.reviews-score-pill .score-stars { color: #c2410c; }
-.egy-review-card.egy-card-navy .egy-stars { color: #fb923c; }
-.compare-winner-crown { background: linear-gradient(135deg, #ffedd5, #fed7aa); border-color: #ea580c; }
-.sw3d-toast-piece { background: linear-gradient(135deg, #fb923c 0%, #c2410c 100%); border-color: #fed7aa; }
-.af3d-fry-stick { background: linear-gradient(180deg, #fdba74, #c2410c); }
-.af3d-coil-bars { box-shadow: 0 0 18px #ea580c, 0 0 32px #c2410c; }
+.reviews-score-pill .score-stars { color: #8a3d00; }
+.egy-review-card.egy-card-navy .egy-stars { color: #ffa64d; }
+.compare-winner-crown { background: linear-gradient(135deg, #fff5ea, #ffe2c2); border-color: #e67300; }
+.sw3d-toast-piece { background: linear-gradient(135deg, #ffa64d 0%, #8a3d00 100%); border-color: #ffe2c2; }
+.af3d-fry-stick { background: linear-gradient(180deg, #ffc78f, #8a3d00); }
+.af3d-coil-bars { box-shadow: 0 0 18px #e67300, 0 0 32px #8a3d00; }
 .category-page-head .section-kicker,
-.catalog-empty i { color: #c2410c; }
+.catalog-empty i { color: #8a3d00; }
 
 .compare-thumb-chip button { background: #181512; }
-.sw3d-led-dot i.red-led { color: #c2410c; text-shadow: 0 0 8px #c2410c; }
-.video-live-dot { background: #ea580c; }
-.tool-btn[onclick*="openWishlistModal"]:hover i { color: #ea580c; }
+.sw3d-led-dot i.red-led { color: #8a3d00; text-shadow: 0 0 8px #8a3d00; }
+.video-live-dot { background: #e67300; }
+.tool-btn[onclick*="openWishlistModal"]:hover i { color: #e67300; }
 
 /* ===== CATEGORY TRIPTYCH — THREE CLICKABLE PANELS (below hero) ===== */
 .hero-triptych {
@@ -9382,7 +9382,7 @@ h1, h2, h3, h4, h5, h6,
 .trip-card:hover,
 .trip-card:focus-visible {
   transform: translateY(-4px);
-  border-color: #f97316;
+  border-color: #ff7f00;
   box-shadow: 0 22px 44px rgba(234, 88, 12, 0.28);
   outline: none;
 }
@@ -9517,7 +9517,7 @@ h1, h2, h3, h4, h5, h6,
 
 /* ============================================================================
    CONTRAST PASS — brand text on light surfaces (category page + footer logo)
-   #b45309 on the pale brand tint lands just under AA; #8a3d00 clears it.
+   #8a3d00 on the pale brand tint lands just under AA; #8a3d00 clears it.
    ============================================================================ */
 .section-kicker,
 .category-page-head .section-kicker,
@@ -9565,4 +9565,78 @@ h1, h2, h3, h4, h5, h6,
 #footerStoreName span,
 .site-footer .brand-name-en span {
   color: var(--brand-light);
+}
+
+/* ============================================================================
+   LAYOUT PASS — header tagline box, mobile category nav, label legibility
+   ============================================================================ */
+/* The Arabic tagline descenders were spilling out of the tight 1.15em name box,
+   which reads as an overlap; give both lines their own breathing room. */
+.brand-name-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brand-name-en {
+  line-height: 1.1;
+}
+
+.brand-tagline {
+  display: block;
+  line-height: 1.15;
+  margin-top: 1px;
+  color: #6b5745;
+}
+
+.section-kicker {
+  font-weight: 800;
+  color: #6b2f00;
+}
+
+.category-page-head .section-kicker {
+  color: #6b2f00;
+}
+
+.cat-page-count,
+.cat-price-range-note {
+  color: #4a2f18;
+  font-weight: 600;
+}
+
+/* Mobile: the four category links were one scrolling row, so the last one was
+   clipped at the edge. Let them wrap into two centred rows instead. */
+@media (max-width: 600px) {
+  .header-cat-bar .cat-bar-inner {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+    height: auto !important;
+    row-gap: 2px;
+  }
+
+  .primary-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+  }
+
+  .primary-nav li {
+    flex-shrink: 0;
+  }
+
+  .primary-nav a {
+    padding: 4px 9px;
+    font-size: 0.72rem;
+  }
+}
+
+/* Hover pair for the card CTA: the dark text needs a light-on-dark flip so the
+   hover state does not collapse into dark-on-dark. */
+.btn-card-add:hover,
+.btn-card-add:focus-visible {
+  background: var(--brand-dark) !important;
+  color: #ffffff !important;
+  border-color: var(--brand-dark) !important;
 }
