@@ -1831,7 +1831,7 @@ function buildProductCardHTML(prod, idx = 0) {
           <button class="hover-icon-btn ${isWish ? 'active' : ''}" onclick="toggleWishlist('${prod.id}')" title="أضف للمفضلة">
             <i class="fa-regular fa-heart"></i>
           </button>
-          <button class="hover-icon-btn" onclick="openQuickView('${prod.id}')" title="معاينة سريعة">
+          <button class="hover-icon-btn" onclick="openQuickView('${prod.id}')" aria-label="معاينة سريعة للجهاز" title="معاينة سريعة للجهاز">
             <i class="fa-regular fa-eye"></i>
           </button>
           <button class="hover-icon-btn ${isComp ? 'active' : ''}" onclick="toggleCompareProduct('${prod.id}')" title="مقارنة المواصفات">
@@ -2303,7 +2303,6 @@ function initProductDetailsPage() {
         <div class="pdp-gallery-sticky">
           <div class="pdp-main-img-stage" id="pdpMainImgStage">
             <img id="img-${product.id}" src="${escapeHTML(galleryImages[0])}" alt="${escapeHTML(product.name)}" width="600" height="600" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
-            <span class="pdp-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i> حرّك الماوس للتكبير</span>
           </div>
 
           <div class="pdp-thumbs-row" id="pdpThumbsRow">
@@ -2594,7 +2593,7 @@ function renderPdpStickyBuyBar(product) {
         <button type="button" class="btn-brand" style="padding:10px 20px; font-size:0.86rem; ${available ? '' : 'opacity:0.55; cursor:not-allowed;'}" ${available ? '' : 'disabled'} onclick="addPdpProductToCart('${product.id}', false)">
           <i class="fa-solid fa-bag-shopping"></i> <span>${available ? 'أضف للسلة' : 'غير متوفر'}</span>
         </button>
-        <button type="button" class="btn-brand" style="background:var(--text-dark); padding:10px 18px; font-size:0.86rem; ${available ? '' : 'opacity:0.55; cursor:not-allowed;'}" ${available ? '' : 'disabled'} onclick="addPdpProductToCart('${product.id}', true)">
+        <button type="button" class="btn-brand" style="background:#1E1B18; padding:10px 18px; font-size:0.86rem; ${available ? '' : 'opacity:0.55; cursor:not-allowed;'}" ${available ? '' : 'disabled'} onclick="addPdpProductToCart('${product.id}', true)">
           <i class="fa-solid fa-bolt"></i> <span>اطلب الآن</span>
         </button>
       </div>

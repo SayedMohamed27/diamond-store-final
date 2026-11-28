@@ -1694,6 +1694,7 @@ body {
   box-shadow: var(--shadow-sm);
   transform: translateX(-14px);
   opacity: 0;
+  visibility: hidden;
   transition: all 0.28s var(--ease-spring);
 }
 
@@ -1701,6 +1702,7 @@ body {
 .hover-icon-btn.active {
   transform: translateX(0);
   opacity: 1;
+  visibility: visible;
 }
 
 .hover-icon-btn:nth-child(2) { transition-delay: 45ms; }
@@ -2116,6 +2118,7 @@ body {
   border-radius: var(--radius-lg);
   z-index: 2100;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transition: all 0.32s var(--ease-out-expo);
   padding: 28px;
@@ -2124,6 +2127,7 @@ body {
 
 .center-modal.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transform: translate(-50%, -50%) scale(1);
 }
@@ -2546,7 +2550,7 @@ body {
 /* Free Shipping + 1 Year Warranty Highlight Grid */
 .pdp-trust-banners {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 22px;
 }
@@ -2567,6 +2571,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-wrap: anywhere;
 }
 
 .pdp-trust-card.highlight {
@@ -2585,6 +2590,12 @@ body {
   justify-content: center;
   font-size: 1.15rem;
   flex-shrink: 0;
+}
+
+.pdp-trust-card strong,
+.pdp-trust-card span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pdp-trust-card strong {
@@ -2934,6 +2945,7 @@ body {
   }
   .hover-icon-btn {
     opacity: 1;
+    visibility: visible;
     transform: translateX(0);
     width: 32px;
     height: 32px;
@@ -3075,10 +3087,9 @@ body {
 
 .pdp-zoom-hint {
   position: absolute;
-  bottom: 12px;
-  right: 14px;
-  background: rgba(20, 16, 12, 0.92);
-  backdrop-filter: blur(6px);
+  top: 12px;
+  left: 14px;
+  background: #14100c;
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -3173,11 +3184,13 @@ body {
   padding: 10px 0;
   z-index: 1750;
   transform: translateY(110%);
+  visibility: hidden;
   transition: transform 0.35s var(--ease-out-expo);
 }
 
 .pdp-sticky-buybar.visible {
   transform: translateY(0);
+  visibility: visible;
 }
 
 .pdp-sticky-inner {
@@ -3344,7 +3357,8 @@ body {
 }
 
 .pdp-btn-buy-now {
-  background: var(--text-dark);
+  background-color: #181512;
+  background-image: none;
   color: #ffffff;
   box-shadow: 0 10px 22px rgba(24, 21, 18, 0.16);
 }
@@ -9876,5 +9890,15 @@ h1, h2, h3, h4, h5, h6,
     font-size: 0.78rem;
     padding: 10px 8px;
     text-align: center;
+  }
+
+  .pdp-badges-top {
+    gap: 6px;
+  }
+
+  .pdp-badges-top > * {
+    font-size: 0.7rem;
+    padding: 4px 9px;
+    line-height: 1.5;
   }
 }
