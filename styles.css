@@ -1140,6 +1140,16 @@ body {
   flex-shrink: 0;
 }
 
+.feature-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .feature-pill h4 {
   font-size: 0.95rem;
   font-weight: 800;
