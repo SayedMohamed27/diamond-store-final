@@ -9733,3 +9733,61 @@ h1, h2, h3, h4, h5, h6,
   text-align: center;
   line-height: 1.3;
 }
+
+/* ============================================================================
+   SUBCATEGORY CARDS — professional orange palette (single ramp, clear hierarchy)
+   ============================================================================ */
+.cat-showcard {
+  background: linear-gradient(155deg, #fffdfb 0%, #fff2e4 58%, #ffe4c9 100%);
+  border: 1px solid #ffd6ab;
+  box-shadow: 0 2px 7px rgba(122, 58, 6, 0.06);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.cat-showcard:hover,
+.cat-showcard:focus-visible {
+  border-color: #ff9c33;
+  box-shadow: 0 14px 30px rgba(230, 115, 0, 0.18);
+  transform: translateY(-2px);
+}
+
+.cat-showcard-badge {
+  background: linear-gradient(135deg, #ff9124 0%, #f07a00 100%);
+  color: #2b1500;
+  box-shadow: 0 2px 6px rgba(240, 122, 0, 0.22);
+}
+
+.cat-showcard-title {
+  color: #3d1e00;
+}
+
+.cat-showcard-desc {
+  color: #6b4632;
+}
+
+.cat-showcard-count {
+  color: #b34f00;
+}
+
+.cat-showcard-btn {
+  background: linear-gradient(135deg, #ff9124 0%, #f07a00 100%);
+  color: #2b1500 !important;
+  box-shadow: 0 4px 12px rgba(240, 122, 0, 0.25);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cat-showcard:hover .cat-showcard-btn,
+.cat-showcard:focus-visible .cat-showcard-btn {
+  background: linear-gradient(135deg, #f07a00 0%, #d95c00 100%);
+  box-shadow: 0 6px 16px rgba(217, 92, 0, 0.3);
+}
+
+.cat-showcard-media {
+  background: linear-gradient(150deg, #fff3e6 0%, #ffdcb8 100%);
+  border: 1px solid #ffcaa0;
+}
+
+.cat-showcard-media:not(:has(img)) {
+  background: linear-gradient(150deg, #ff9124 0%, #e67300 100%);
+  border-color: #e67300;
+}
