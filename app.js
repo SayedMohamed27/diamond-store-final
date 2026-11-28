@@ -225,6 +225,7 @@ function loadAllStoreData() {
   // Cached catalogs (sessionStorage, 5-min TTL) render instantly with no skeleton.
   if (window.DiamondStoreData && window.DiamondStoreData.isConfigured()) {
     state.catalogLoading = true;
+    window.setTimeout(revealHeroPending, 5000);
     if (document.getElementById('productsGrid')) renderCatalogSkeleton();
     window.DiamondStoreData.loadCatalog({ skipCache: true }).then(catalog => {
       state.catalogLoading = false;
@@ -241,6 +242,7 @@ function loadAllStoreData() {
         renderHeaderCategoriesNav();
         renderEditableSiteSections();
         if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
+        revealHeroPending();
         if (document.getElementById('categoriesGrid')) renderCategoriesGrid();
         if (document.getElementById('productsGrid')) renderCatalogGrid();
         if (typeof renderCompareStudioTab === 'function') renderCompareStudioTab();
@@ -254,9 +256,13 @@ function loadAllStoreData() {
           initCategoryDetailsPage();
         }
       }
+      else {
+        revealHeroPending();
+      }
     }).catch(err => {
       state.catalogLoading = false;
       console.warn('[Diamond] Catalog sync notice:', err);
+      revealHeroPending();
       renderHeaderCategoriesNav();
       if (document.getElementById('productsGrid')) renderCatalogGrid();
       if (document.getElementById('categoryPageRoot') && typeof initCategoryDetailsPage === 'function') {
@@ -266,6 +272,8 @@ function loadAllStoreData() {
         initProductDetailsPage();
       }
     });
+  } else {
+    revealHeroPending();
   }
 }
 
@@ -551,6 +559,11 @@ function bind3DProductCards() {
 }
 
 // ==================== INTERACTIVE PRODUCT EXHIBITION STAGE (3D PEDESTAL & REAL PRODUCT) ====================
+function revealHeroPending() {
+  const section = document.getElementById('heroShowcaseSection');
+  if (section) section.classList.remove('hero-pending');
+}
+
 function initHeroShowcase() {
   renderHeroSlide(0);
   startHeroLoop();
