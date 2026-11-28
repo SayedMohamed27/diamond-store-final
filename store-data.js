@@ -370,7 +370,15 @@
           .select('*')
           .or(`id.eq.${raw},model.eq.${raw}`)
           .limit(1);
-        if (error || !Array.isArray(data) || !data.length) return null;
+        if (error || !Array.isArray(data) || !data.length) {
+          // Hidden products are not readable through RLS, so ask the narrow
+          // lookup function for that exact id/model instead.
+          const { data: viaRpc, error: rpcError } = await client.rpc('product_by_link', { p_key: raw });
+          if (rpcError || !viaRpc || !viaRpc.length) return null;
+          const rpcMapped = mapDbProductToLocal(viaRpc[0]);
+          if (rpcMapped && viaRpc[0].is_active === false) rpcMapped.inStock = false;
+          return rpcMapped;
+        }
         const mapped = mapDbProductToLocal(data[0]);
         if (mapped && data[0].is_active === false) mapped.inStock = false;
         return mapped;
