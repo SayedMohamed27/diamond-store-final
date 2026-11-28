@@ -130,6 +130,11 @@ label {
   margin-bottom: 4px;
 }
 
+select option {
+  background: #fff;
+  color: #1e1b18;
+}
+
 input, select, textarea {
   width: 100%;
   border: 1.5px solid var(--border);
@@ -184,15 +189,15 @@ button:disabled {
 }
 
 .btn-outline {
-  background: transparent;
+  background: #FFFFFF;
   border: 1.5px solid var(--border);
   color: var(--text-dark);
 }
 
 .btn-outline:hover {
   border-color: var(--brand);
-  color: var(--brand-dark);
-  background: var(--brand-light);
+  color: #7a3400;
+  background: #FFF1E3;
 }
 
 .btn-sm {
@@ -240,8 +245,8 @@ button:disabled {
 }
 
 .user-badge {
-  background: var(--brand-light);
-  color: var(--brand-dark);
+  background: #ffe3c7;
+  color: #6d3200;
   font-size: 0.78rem;
   font-weight: 800;
   padding: 4px 10px;
@@ -284,13 +289,13 @@ button:disabled {
 
 .nav-tab-btn.active {
   background: #fff;
-  color: var(--brand-dark);
+  color: #8a3d00;
   box-shadow: var(--shadow-sm);
 }
 
 .nav-badge-pill {
-  background: var(--brand);
-  color: #fff;
+  background: #ffe3c7;
+  color: #7a3a06;
   font-size: 0.72rem;
   font-weight: 900;
   padding: 1px 7px;
