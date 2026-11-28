@@ -7911,20 +7911,22 @@ h1, h2, h3, h4, h5, h6,
   transition: transform 0.28s var(--ease-spring), border-color 0.28s ease, box-shadow 0.28s ease;
 }
 
-.egy-review-card.egy-card-orange { background: var(--brand); border-color: var(--brand); }
-.egy-review-card.egy-card-navy { background: #101010; border-color: #2a2a2a; }
-.egy-review-card.egy-card-orange .egy-review-text { color: var(--on-brand); }
-.egy-review-card.egy-card-navy .egy-review-text { color: #ffffff; }
+.egy-review-card.egy-card-orange,
+.egy-review-card.egy-card-navy { background: var(--brand); border-color: var(--brand); }
+.egy-review-card.egy-card-orange .egy-review-text,
+.egy-review-card.egy-card-navy .egy-review-text { color: var(--on-brand); }
 .egy-review-card.egy-card-orange .egy-author-meta,
 .egy-review-card.egy-card-orange .egy-author-meta strong,
-.egy-review-card.egy-card-orange .egy-review-loc { color: var(--on-brand) !important; }
-.egy-review-card.egy-card-navy .egy-author-meta strong { color: #ffffff; }
+.egy-review-card.egy-card-orange .egy-review-loc,
+.egy-review-card.egy-card-navy .egy-author-meta,
+.egy-review-card.egy-card-navy .egy-author-meta strong,
+.egy-review-card.egy-card-navy .egy-review-loc { color: var(--on-brand) !important; }
 .egy-review-card.egy-card-orange .egy-stars,
 .egy-review-card.egy-card-navy .egy-stars { color: #ffd166; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
-.egy-review-card.egy-card-orange .egy-review-foot { border-top-color: rgba(36, 19, 0, 0.3); }
-.egy-review-card.egy-card-navy .egy-review-foot { border-top-color: rgba(255, 255, 255, 0.25); }
-.egy-review-card.egy-card-orange .egy-prod-tag { color: var(--on-brand); }
-.egy-review-card.egy-card-navy .egy-prod-tag { color: #ffffff; }
+.egy-review-card.egy-card-orange .egy-review-foot,
+.egy-review-card.egy-card-navy .egy-review-foot { border-top-color: rgba(36, 19, 0, 0.3); }
+.egy-review-card.egy-card-orange .egy-prod-tag,
+.egy-review-card.egy-card-navy .egy-prod-tag { color: var(--on-brand); }
 .egy-review-card .egy-avatar { background: #FFF3E6; box-shadow: none; color: #7C2D12; }
 .egy-review-card.egy-card-navy .egy-avatar { background: #FFF3E6; color: #7C2D12; }
 
@@ -9345,7 +9347,7 @@ h1, h2, h3, h4, h5, h6,
 .pdp-stars,
 .egy-stars,
 .reviews-score-pill .score-stars { color: #8a3d00; }
-.egy-review-card.egy-card-navy .egy-stars { color: #ffa64d; }
+.egy-review-card.egy-card-navy .egy-stars { color: #ffd166; }
 .compare-winner-crown { background: linear-gradient(135deg, #fff5ea, #ffe2c2); border-color: #e67300; }
 .sw3d-toast-piece { background: linear-gradient(135deg, #ffa64d 0%, #8a3d00 100%); border-color: #ffe2c2; }
 .af3d-fry-stick { background: linear-gradient(180deg, #ffc78f, #8a3d00); }
