@@ -288,10 +288,10 @@
           client.from('site_content').select('key, value')
         ]);
         // Never leave the storefront stuck on its loading skeleton: if Supabase
-        // is unreachable or slow, fall back to the local catalog after 6s.
+        // is unreachable or slow, fall back to the local catalog after 20s.
         queries.catch(() => {});
         const timeout = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('catalog fetch timeout')), 6000);
+          setTimeout(() => reject(new Error('catalog fetch timeout')), 20000);
         });
         timeout.catch(() => {});
         const [prodRes, catRes, heroRes, setRes, revRes, contentRes] = await Promise.race([queries, timeout]);
@@ -355,6 +355,28 @@
           reviews: [],
           siteContent: {}
         };
+      }
+    },
+
+    // Resolve a single product by id or model, including products that are
+    // hidden from the catalog, so old/bookmarked deep links still open.
+    async findProduct(key) {
+      const raw = String(key || '').trim();
+      const client = getClient();
+      if (!raw || !client) return null;
+      try {
+        const { data, error } = await client
+          .from('products')
+          .select('*')
+          .or(`id.eq.${raw},model.eq.${raw}`)
+          .limit(1);
+        if (error || !Array.isArray(data) || !data.length) return null;
+        const mapped = mapDbProductToLocal(data[0]);
+        if (mapped && data[0].is_active === false) mapped.inStock = false;
+        return mapped;
+      } catch (err) {
+        console.warn('[Diamond StoreData] findProduct failed:', err);
+        return null;
       }
     },
 
