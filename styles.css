@@ -2450,8 +2450,8 @@ body {
 
 .pdp-thumbs-row {
   display: flex;
-  gap: 12px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 10px;
   padding-bottom: 4px;
 }
 
