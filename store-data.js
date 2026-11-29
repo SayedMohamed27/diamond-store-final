@@ -66,6 +66,16 @@
     return {};
   }
 
+  // Listing payload: everything a card / filter needs, without the heavy
+  // per-product jsonb blobs (gallery, specs, features, video). findProduct()
+  // returns the full row on demand for the product page, quick view and compare.
+  const PRODUCT_LIST_COLUMNS = [
+    'id', 'model', 'name', 'category', 'category_label', 'wattage', 'capacity',
+    'warranty', 'shipping', 'price', 'old_price', 'rating', 'reviews_count',
+    'badge', 'in_stock', 'stock_qty', 'image', 'fallback_image', 'short_desc',
+    'sort_order'
+  ].join(',');
+
   // Map database product row to frontend product format (matching products.js structure)
   function mapDbProductToLocal(dbProd) {
     if (!dbProd) return null;
@@ -255,6 +265,88 @@
   const StoreData = {
     isConfigured: isSupabaseConfigured,
     getClient,
+
+    // Shell payload only — hero, nav, settings, reviews and editable copy.
+    // Small, fast queries so the page can paint before the catalog lands.
+    async loadShell() {
+      const client = getClient();
+      const localShell = () => ({
+        source: 'local_fallback',
+        categories: getLocalFallbackCategories(),
+        heroSlides: getLocalFallbackHeroSlides(),
+        settings: getLocalFallbackSettings(),
+        reviews: [],
+        siteContent: {}
+      });
+      if (!client) return localShell();
+
+      try {
+        const [catRes, heroRes, setRes, revRes, contentRes] = await Promise.all([
+          client.from('categories').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+          client.from('hero_slides').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+          client.from('store_settings').select('data').eq('id', 'default').maybeSingle(),
+          client.from('customer_reviews').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+          client.from('site_content').select('key, value')
+        ]);
+
+        const hasDbCategories = !catRes.error && Array.isArray(catRes.data) && catRes.data.length > 0;
+        const categories = hasDbCategories ? catRes.data.map(mapDbCategoryToLocal) : getLocalFallbackCategories();
+
+        const hasDbHero = !heroRes.error && Array.isArray(heroRes.data) && heroRes.data.length > 0;
+        const heroSlides = hasDbHero
+          ? heroRes.data.map(mapDbHeroSlideToLocal).filter(Boolean)
+          : getLocalFallbackHeroSlides();
+
+        const defaultSettings = getLocalFallbackSettings();
+        const settings = (!setRes.error && setRes.data && typeof setRes.data.data === 'object')
+          ? { ...defaultSettings, ...setRes.data.data }
+          : defaultSettings;
+
+        const reviews = (!revRes.error && Array.isArray(revRes.data))
+          ? revRes.data.map(mapDbReviewToLocal)
+          : [];
+
+        const siteContent = {};
+        if (!contentRes.error && Array.isArray(contentRes.data)) {
+          contentRes.data.forEach(row => {
+            siteContent[row.key] = mapDbSiteContent(row.key, row.value);
+          });
+        }
+
+        return { source: 'supabase', categories, heroSlides, settings, reviews, siteContent };
+      } catch (err) {
+        console.warn('[Diamond StoreData] Shell fetch failed, using local fallback:', err);
+        return localShell();
+      }
+    },
+
+    // Product list only, on the slim column set above.
+    async loadProducts() {
+      const client = getClient();
+      if (!client) return { source: 'local_fallback', products: getLocalFallbackProducts() };
+
+      try {
+        const { data, error } = await client
+          .from('products')
+          .select(PRODUCT_LIST_COLUMNS)
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true });
+
+        const hasDbProducts = !error && Array.isArray(data) && data.length > 0;
+        const products = hasDbProducts ? data.map(mapDbProductToLocal) : getLocalFallbackProducts();
+        if (hasDbProducts) window.DIAMOND_DB_PRODUCTS = products;
+        return { source: hasDbProducts ? 'supabase' : 'local_fallback', products };
+      } catch (err) {
+        console.warn('[Diamond StoreData] Product list fetch failed, using local fallback:', err);
+        return { source: 'local_fallback', products: getLocalFallbackProducts() };
+      }
+    },
+
+    // Hero slides can leave price/model blank and borrow them from the linked
+    // product, which is only known once the catalog has arrived.
+    mergeHeroSlides(slides, products) {
+      return (slides || []).map(slide => mergeHeroSlideWithProduct(slide, products)).filter(Boolean);
+    },
 
     // Fetch store catalog from Supabase with fallback to local defaults.
     // Served from a 5-minute sessionStorage cache when fresh to avoid
