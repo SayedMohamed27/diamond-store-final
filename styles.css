@@ -9834,6 +9834,62 @@ h1, h2, h3, h4, h5, h6,
   border-color: #e67300;
 }
 
+/* ============================================================================
+   SUBCATEGORY CARDS — black surface with orange accents
+   ============================================================================ */
+.cat-showcard {
+  background: linear-gradient(160deg, #17110a 0%, #221608 52%, #0d0a06 100%);
+  border: 1px solid rgba(255, 127, 0, 0.5);
+  box-shadow: 0 10px 24px rgba(17, 12, 6, 0.28);
+}
+
+.cat-showcard:hover,
+.cat-showcard:focus-visible {
+  border-color: #ff7f00;
+  box-shadow: 0 16px 34px rgba(255, 127, 0, 0.3);
+}
+
+.cat-showcard-badge {
+  background: linear-gradient(135deg, #ffab4d 0%, #ff7f00 100%);
+  color: #1c1200;
+  box-shadow: 0 2px 8px rgba(255, 127, 0, 0.35);
+}
+
+.cat-showcard-title {
+  color: #ffffff;
+}
+
+.cat-showcard-desc {
+  color: #ffd9b3;
+}
+
+.cat-showcard-count {
+  color: #ffab4d;
+}
+
+.cat-showcard-btn {
+  background: linear-gradient(135deg, #ffab4d 0%, #ff7f00 100%);
+  color: #1c1200 !important;
+  box-shadow: 0 4px 14px rgba(255, 127, 0, 0.35);
+}
+
+.cat-showcard:hover .cat-showcard-btn,
+.cat-showcard:focus-visible .cat-showcard-btn {
+  background: linear-gradient(135deg, #ff9124 0%, #e67300 100%);
+  box-shadow: 0 8px 20px rgba(255, 127, 0, 0.45);
+}
+
+.cat-showcard-media {
+  background: #ffffff;
+  border: 1px solid rgba(255, 127, 0, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.cat-showcard-media:not(:has(img)) {
+  background: linear-gradient(150deg, #ff9124 0%, #e67300 100%);
+  border-color: #e67300;
+}
+
 /* ===== PDP: consistent layout for every product (mobile) ===== */
 @media (max-width: 480px) {
   .pdp-title {
