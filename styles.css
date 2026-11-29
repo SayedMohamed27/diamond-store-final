@@ -10034,3 +10034,167 @@ h1, h2, h3, h4, h5, h6,
     width: 260px;
   }
 }
+
+/* ============================================================================
+   SUBCATEGORY STRIP — black-and-orange band, tuned sizes and motion
+   ============================================================================ */
+.categories-section {
+  background:
+    radial-gradient(900px 340px at 12% -15%, rgba(255, 127, 0, 0.24), transparent 65%),
+    radial-gradient(700px 300px at 92% 115%, rgba(255, 127, 0, 0.15), transparent 62%),
+    linear-gradient(180deg, #171009 0%, #0d0a07 100%);
+  border-block: 1px solid rgba(255, 127, 0, 0.22);
+  padding: 54px 0 38px;
+}
+
+.categories-section .section-kicker {
+  background: rgba(255, 127, 0, 0.16);
+  color: #ffbf85;
+  border-color: rgba(255, 127, 0, 0.45);
+}
+
+.categories-section .section-title {
+  color: #ffffff;
+}
+
+.categories-section .section-title span {
+  color: #ff9a3c;
+}
+
+.categories-section .section-head p {
+  color: #ffd9b3 !important;
+}
+
+/* --- motion: calm constant glide, pauses under the cursor so cards stay clickable */
+.cat-marquee {
+  --marquee-duration: 160s;
+  padding-block: 10px 18px;
+}
+
+.cat-marquee:hover .cat-marquee-track,
+.cat-marquee:focus-within .cat-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (hover: none), (max-width: 900px) {
+  .cat-marquee {
+    scroll-padding-inline: 16px;
+    padding-inline: 4px;
+  }
+}
+
+/* --- sizes: one consistent card rhythm per breakpoint */
+.cat-marquee-track > * {
+  margin-inline-end: 20px;
+}
+
+.cat-marquee .cat-showcard {
+  flex: 0 0 356px;
+  width: 356px;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  gap: 14px;
+  min-height: 200px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  align-content: center;
+}
+
+.cat-showcard-badge {
+  font-size: 0.64rem;
+  padding: 5px 12px;
+  letter-spacing: 0.08em;
+}
+
+.cat-showcard-title {
+  font-size: 1.06rem;
+  line-height: 1.4;
+}
+
+.cat-showcard-desc {
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.cat-showcard-count {
+  font-size: 0.73rem;
+}
+
+.cat-showcard-btn {
+  font-size: 0.74rem;
+  padding: 8px 16px;
+  border-radius: 99px;
+}
+
+.cat-showcard-foot {
+  margin-top: 6px;
+}
+
+.cat-showcard-media {
+  border-radius: 18px;
+  padding: 10px;
+}
+
+.cat-showcard-media img {
+  mix-blend-mode: normal;
+}
+
+.cat-showcard:hover .cat-showcard-media img,
+.cat-showcard:focus-visible .cat-showcard-media img {
+  transform: scale(1.04);
+}
+
+@media (max-width: 1024px) {
+  .cat-marquee-track > * {
+    margin-inline-end: 16px;
+  }
+
+  .cat-marquee .cat-showcard {
+    flex: 0 0 320px;
+    width: 320px;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 12px;
+    padding: 16px 18px;
+  }
+}
+
+@media (max-width: 900px) {
+  .cat-marquee .cat-showcard {
+    flex: 0 0 272px;
+    width: 272px;
+    grid-template-columns: minmax(0, 1fr) 92px;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .cat-marquee-track > * {
+    margin-inline-end: 14px;
+  }
+
+  .cat-marquee .cat-showcard {
+    flex: 0 0 282px;
+    width: 282px;
+    grid-template-columns: minmax(0, 1fr) 86px;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .cat-showcard-titlerow {
+    gap: 2px 6px;
+  }
+
+  .cat-showcard-title {
+    font-size: 0.96rem;
+  }
+
+  .cat-showcard-desc {
+    font-size: 0.77rem;
+  }
+
+  .categories-section {
+    padding: 40px 0 28px;
+  }
+}
