@@ -237,43 +237,59 @@ function loadAllStoreData() {
       }
     }, 4000);
     if (document.getElementById('productsGrid')) renderCatalogSkeleton();
-    window.DiamondStoreData.loadCatalog({ skipCache: true }).then(catalog => {
+
+    // Shell first (hero, nav, settings, reviews, copy) so the top of the page
+    // paints in a few hundred ms instead of waiting for the whole catalog.
+    const shellReady = window.DiamondStoreData.loadShell().then(shell => {
+      if (!shell) return;
+      state.categories = shell.categories;
+      state.heroSlides = shell.heroSlides;
+      state.settings = shell.settings;
+      state.reviews = shell.reviews || [];
+      state.siteContent = shell.siteContent || {};
+      applyDynamicCMSSettings();
+      renderHeaderCategoriesNav();
+      renderEditableSiteSections();
+      if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
+      revealHeroPending();
+    }).catch(err => {
+      console.warn('[Diamond] Shell sync notice:', err);
+      revealHeroPending();
+      renderHeaderCategoriesNav();
+    });
+
+    // Products stream in on their own, in parallel with the shell.
+    const productsReady = window.DiamondStoreData.loadProducts().then(res => {
       state.catalogLoading = false;
-      if (catalog && Array.isArray(catalog.products) && catalog.products.length) {
-        state.products = catalog.products;
-        state.categories = catalog.categories;
-        state.heroSlides = catalog.heroSlides;
-        state.settings = catalog.settings;
-        state.reviews = catalog.reviews || [];
-        state.siteContent = catalog.siteContent || {};
+      const products = (res && Array.isArray(res.products)) ? res.products : [];
+      if (products.length) {
+        state.products = products;
         sanitizeStoredSelections();
         syncPriceSliderBounds();
+        if (typeof window.DiamondStoreData.mergeHeroSlides === 'function' && Array.isArray(state.heroSlides) && state.heroSlides.length) {
+          state.heroSlides = window.DiamondStoreData.mergeHeroSlides(state.heroSlides, state.products);
+          if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
+        }
         applyDynamicCMSSettings();
-        renderHeaderCategoriesNav();
         renderEditableSiteSections();
-        if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
-        revealHeroPending();
-        if (document.getElementById('categoriesGrid')) renderCategoriesGrid();
-        if (document.getElementById('productsGrid')) renderCatalogGrid();
-        if (typeof renderCompareStudioTab === 'function') renderCompareStudioTab();
-        if (document.getElementById('bundleItemsGrid')) renderBundleSection();
-        if (typeof updateCartView === 'function') updateCartView();
-        if (typeof updateCounters === 'function') updateCounters();
-        if (document.getElementById('productDetailPageRoot') && typeof initProductDetailsPage === 'function') {
-          initProductDetailsPage();
-        }
-        if (document.getElementById('categoryPageRoot') && typeof initCategoryDetailsPage === 'function') {
-          initCategoryDetailsPage();
-        }
       }
-      else {
-        revealHeroPending();
+      revealHeroPending();
+      if (document.getElementById('categoriesGrid')) renderCategoriesGrid();
+      if (document.getElementById('productsGrid')) renderCatalogGrid();
+      if (typeof renderCompareStudioTab === 'function') renderCompareStudioTab();
+      if (document.getElementById('bundleItemsGrid')) renderBundleSection();
+      if (typeof updateCartView === 'function') updateCartView();
+      if (typeof updateCounters === 'function') updateCounters();
+      if (document.getElementById('productDetailPageRoot') && typeof initProductDetailsPage === 'function') {
+        initProductDetailsPage();
+      }
+      if (document.getElementById('categoryPageRoot') && typeof initCategoryDetailsPage === 'function') {
+        initCategoryDetailsPage();
       }
     }).catch(err => {
       state.catalogLoading = false;
       console.warn('[Diamond] Catalog sync notice:', err);
       revealHeroPending();
-      renderHeaderCategoriesNav();
       if (document.getElementById('productsGrid')) renderCatalogGrid();
       if (document.getElementById('categoryPageRoot') && typeof initCategoryDetailsPage === 'function') {
         initCategoryDetailsPage();
@@ -282,6 +298,8 @@ function loadAllStoreData() {
         initProductDetailsPage();
       }
     });
+
+    Promise.all([shellReady, productsReady]).catch(() => {});
   } else {
     revealHeroPending();
   }
@@ -2336,6 +2354,17 @@ async function initProductDetailsPage() {
     if (relGrid) relGrid.innerHTML = '';
     return;
   }
+
+  // The listing payload skips the heavy detail fields (specs, features,
+  // gallery, video). Pull the full row so those tabs are never empty.
+  if (needsProductDetails(product) && window.DiamondStoreData && typeof window.DiamondStoreData.findProduct === 'function') {
+    try {
+      const fullProduct = await window.DiamondStoreData.findProduct(product.id || prodId);
+      if (fullProduct) product = { ...product, ...fullProduct };
+    } catch (err) {
+      console.warn('[Diamond] Product detail fetch notice:', err);
+    }
+  }
   const available = isProductAvailable(product);
   const storeName = state.settings?.storeName || 'Diamond Store';
   const warrantyTxt = product.warranty || state.settings?.warrantyText || 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';
@@ -3763,11 +3792,36 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
   `;
 }
 
+function needsProductDetails(p) {
+  if (!p) return false;
+  const hasSpecs = p.specs && Object.keys(p.specs).length > 0;
+  const hasFeatures = Array.isArray(p.features) && p.features.length > 0;
+  const hasGallery = Array.isArray(p.gallery) && p.gallery.length > 1;
+  return !hasSpecs || !hasFeatures || !hasGallery;
+}
+
+async function ensureProductDetails(items) {
+  if (!window.DiamondStoreData || typeof window.DiamondStoreData.findProduct !== 'function') return items;
+  const pendingItems = items.filter(needsProductDetails);
+  if (!pendingItems.length) return items;
+  const full = await Promise.all(pendingItems.map(p => window.DiamondStoreData.findProduct(p.id).catch(() => null)));
+  const enriched = new Map();
+  pendingItems.forEach((p, i) => {
+    if (full[i]) enriched.set(p.id, { ...p, ...full[i] });
+  });
+  return items.map(p => enriched.get(p.id) || p);
+}
+
 function renderCompareStudioTab() {
   const root = document.getElementById('compareStudioRoot');
   if (!root) return;
   const items = state.compare.map(id => state.products.find(p => p.id === id)).filter(Boolean);
   root.innerHTML = buildProCompareMatrixHTML(items, true);
+  if (items.some(needsProductDetails)) {
+    ensureProductDetails(items).then(full => {
+      if (document.body.contains(root)) root.innerHTML = buildProCompareMatrixHTML(full, true);
+    }).catch(() => {});
+  }
 }
 
 window.openCompareModal = function() {
@@ -3780,12 +3834,27 @@ window.openCompareModal = function() {
   const items = state.compare.map(id => state.products.find(p => p.id === id)).filter(Boolean);
   body.innerHTML = buildProCompareMatrixHTML(items, false);
   openModal('compareModal');
+  if (items.some(needsProductDetails)) {
+    ensureProductDetails(items).then(full => {
+      body.innerHTML = buildProCompareMatrixHTML(full, false);
+    }).catch(() => {});
+  }
 };
 
 // ==================== QUICK VIEW MODAL ====================
 window.openQuickView = function(productId) {
   const p = state.products.find(x => x.id === productId);
   if (!p) return;
+  if (needsProductDetails(p) && window.DiamondStoreData && typeof window.DiamondStoreData.findProduct === 'function') {
+    window.DiamondStoreData.findProduct(p.id)
+      .then(full => window.openQuickViewFull(full ? { ...p, ...full } : p))
+      .catch(() => window.openQuickViewFull(p));
+    return;
+  }
+  window.openQuickViewFull(p);
+};
+
+window.openQuickViewFull = function(p) {
   const available = isProductAvailable(p);
 
   const specsHTML = Object.entries(p.specs || {}).map(([k, v]) => `
