@@ -41,10 +41,13 @@ let state = {
   appliedCoupon: null,
   pdpQty: 1,
   catalogLoading: false,
-  visibleCount: 16
+  visibleCount: 12
 };
 
 const CATALOG_PAGE_SIZE = 16;
+// الرئيسية بتعرض «أميز المنتجات» بس، وكل ضغطة على «تحميل المزيد» بتزيد دفعة واحدة.
+const HOME_FEATURED_INITIAL = 12;
+const HOME_FEATURED_STEP = 12;
 
 function formatEGP(val) {
   return Number(val || 0).toLocaleString('en-US') + ' ج.م';
@@ -1867,6 +1870,22 @@ function getFilteredProducts() {
     });
 }
 
+// أميز المنتجات: الأجهزة اللي عليها شارة أو خصم أو تقييم عالي وعدد تقييمات كبير،
+// ولما الزائر يفلتر أو يغيّر الترتيب بنرجع للفلترة العادية زي ما هي.
+function getHomeFeaturedProducts() {
+  const list = getFilteredProducts();
+  const isDefaultView = state.sortBy === 'popular'
+    && !state.searchQuery
+    && (!state.activeCategory || state.activeCategory === 'all');
+  if (!isDefaultView) return list;
+  const score = (p) => {
+    const reviews = Math.min(Number(p.reviewsCount) || 0, 400) / 400;
+    const discount = p.oldPrice && p.oldPrice > p.price ? Math.min((p.oldPrice - p.price) / p.oldPrice, 0.6) : 0;
+    return (p.badge ? 2 : 0) + discount * 2 + (Number(p.rating) >= 4.8 ? 1 : 0) + reviews;
+  };
+  return list.slice().sort((a, b) => score(b) - score(a));
+}
+
 function buildProductCardHTML(prod, idx = 0) {
   const discountPct = prod.oldPrice > prod.price
     ? Math.round(((prod.oldPrice - prod.price) / prod.oldPrice) * 100)
@@ -1934,11 +1953,11 @@ function renderCatalogGrid() {
   const countEl = document.getElementById('catalogCountText');
   if (!grid) return;
 
-  const list = getFilteredProducts();
+  const list = getHomeFeaturedProducts();
   const filterSignature = `${state.activeCategory}|${state.searchQuery}`;
   if (filterSignature !== renderCatalogGrid.lastFilterSignature) {
     renderCatalogGrid.lastFilterSignature = filterSignature;
-    state.visibleCount = CATALOG_PAGE_SIZE;
+    state.visibleCount = HOME_FEATURED_INITIAL;
   }
   if (countEl) {
     const activeCatObj = (state.categories || []).find(c => c.id === state.activeCategory);
@@ -1947,7 +1966,8 @@ function renderCatalogGrid() {
     const filterInfo = hasFilter
       ? ` <span style="color:var(--brand-dark); font-size:0.84rem;">(${activeCatLabel ? escapeHTML(activeCatLabel) : 'الكل'}${state.searchQuery ? ' • ' + escapeHTML(state.searchQuery) : ''})</span> <button type="button" onclick="resetCatalogFilters()" style="margin-right:8px; background:var(--brand-soft); border:1px solid var(--brand-tint); color:var(--brand-dark); padding:3px 10px; border-radius:99px; font-family:inherit; font-size:0.76rem; font-weight:800; cursor:pointer;"><i class="fa-solid fa-rotate-left"></i> عرض كل المنتجات</button>`
       : '';
-    countEl.innerHTML = `إجمالي المعروض: ${list.length} جهاز${filterInfo}`;
+    const shown = Math.min(state.visibleCount, list.length);
+    countEl.innerHTML = `أميز المنتجات: معروض ${shown} من أصل ${list.length} جهاز${filterInfo}`;
   }
 
   if (list.length === 0) {
@@ -2022,8 +2042,12 @@ function renderLoadMoreButton(totalCount) {
   }
   if (totalCount > state.visibleCount) {
     const remaining = totalCount - state.visibleCount;
-    holder.innerHTML = `<button class="btn-brand" type="button" onclick="loadMoreProducts()">تحميل المزيد (${remaining} منتج متبقي)</button><div id="loadMoreSentinel" aria-hidden="true" style="height:1px;"></div>`;
-    observeLoadMore(document.getElementById('loadMoreSentinel'), () => window.loadMoreProducts());
+    holder.innerHTML = `<button class="btn-brand" type="button" onclick="loadMoreProducts()"><i class="fa-solid fa-chevron-down"></i> تحميل المزيد (${remaining} منتج)</button>`;
+    if (loadMoreObserver) {
+      loadMoreObserver.disconnect();
+      loadMoreObserver = null;
+    }
+    pendingLoadMore = null;
   } else {
     holder.innerHTML = '';
     if (loadMoreObserver) {
@@ -2034,7 +2058,7 @@ function renderLoadMoreButton(totalCount) {
 }
 
 window.loadMoreProducts = function() {
-  state.visibleCount += CATALOG_PAGE_SIZE;
+  state.visibleCount += HOME_FEATURED_STEP;
   renderCatalogGrid();
 };
 
@@ -2048,7 +2072,7 @@ function renderCatalogSkeleton(gridId) {
       <div style="height:12px; width:45%; margin:0 0 12px; border-radius:6px; background:linear-gradient(90deg,#eceff3 25%,#f6f8fa 50%,#eceff3 75%); background-size:200% 100%; animation:diamondSkeletonShimmer 1.3s infinite;"></div>
       <div style="height:30px; width:100%; border-radius:10px; background:linear-gradient(90deg,#eceff3 25%,#f6f8fa 50%,#eceff3 75%); background-size:200% 100%; animation:diamondSkeletonShimmer 1.3s infinite;"></div>
     </div>`;
-  grid.innerHTML = Array.from({ length: CATALOG_PAGE_SIZE }, () => card).join('');
+  grid.innerHTML = Array.from({ length: gridId === 'productsGrid' ? HOME_FEATURED_INITIAL : CATALOG_PAGE_SIZE }, () => card).join('');
 }
 
 window.resetCatalogFilters = function() {
