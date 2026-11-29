@@ -9952,3 +9952,29 @@ h1, h2, h3, h4, h5, h6,
     animation: none;
   }
 }
+
+/* Touch devices (phones/tablets): the marquee auto-scrolls, so a tap lands where the
+   card was a moment ago and nothing opens. Stop the loop and let the strip be swiped. */
+@media (hover: none), (max-width: 900px) {
+  .cat-marquee {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding-bottom: 18px;
+    scrollbar-width: thin;
+  }
+  .cat-marquee-track {
+    animation: none;
+    transform: none;
+    width: max-content;
+  }
+  .cat-marquee-track > * {
+    scroll-snap-align: center;
+  }
+  .cat-marquee .cat-showcard {
+    flex: 0 0 260px;
+    width: 260px;
+  }
+}
