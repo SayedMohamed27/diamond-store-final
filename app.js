@@ -785,6 +785,12 @@ function renderHeroSlide(index) {
 
   if (tagEl) tagEl.textContent = s.tag;
 
+  const counterEl = document.getElementById('heroSlideCounter');
+  if (counterEl) {
+    const pad = (n) => String(n).padStart(2, '0');
+    counterEl.textContent = `${pad(state.activeHeroSlide + 1)} / ${pad(slides.length)}`;
+  }
+
   if (titleEl) {
     titleEl.style.animation = 'none';
     void titleEl.offsetWidth;

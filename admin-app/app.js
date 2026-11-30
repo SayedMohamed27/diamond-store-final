@@ -348,6 +348,9 @@
     const p = productsCache.find(x => x.id === id);
     if (!confirm(`هل أنت متأكد من حذف المنتج "${p?.name || id}" نهائياً؟`)) return;
 
+    // Deactivate the hero slide first: deleting the product clears hero_slides.product_id.
+    await client.from("hero_slides").update({ is_active: false }).eq("product_id", id);
+
     const { error } = await client
       .from("products")
       .delete()
@@ -358,6 +361,7 @@
     } else {
       markCatalogDirty(); showAdminToast("تم حذف المنتج بنجاح", "success");
       await loadProducts();
+      if (heroSlidesCache.length) await loadHeroSlides();
       renderOverviewKPIs();
     }
   };
@@ -585,6 +589,24 @@
     try { sessionStorage.setItem('diamond_catalog_dirty_at', stamp); } catch (e) {}
   }
 
+  // A hero slide that is linked to a product shows that product's current name,
+  // price, model, power, capacity and photo, so the slide rows are refreshed as
+  // soon as the product is saved here.
+  async function syncHeroSlidesForProduct(product) {
+    if (!product || !product.id) return;
+    const patch = {
+      title: product.name,
+      model: product.model || "",
+      power: product.wattage || "",
+      capacity: product.capacity || "",
+      image: product.image || ""
+    };
+    const price = Number(product.price);
+    if (price > 0) patch.price = price.toLocaleString("en-US") + " ج.م";
+    const { error } = await client.from("hero_slides").update(patch).eq("product_id", product.id);
+    if (error) console.error("hero slides sync error:", error);
+  }
+
   $("productForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = $("btnSaveProduct");
@@ -638,7 +660,9 @@
     } else {
       markCatalogDirty(); showAdminToast("تم حفظ بيانات الجهاز بنجاح", "success");
       window.closeAdminModal("productModal");
+      await syncHeroSlidesForProduct(payload);
       await loadProducts();
+      if (heroSlidesCache.length) await loadHeroSlides();
       renderOverviewKPIs();
     }
   });
