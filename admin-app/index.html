@@ -11,10 +11,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261129f" />
+  <link rel="stylesheet" href="styles.css?v=20261130b" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=20261130a"></script>
+  <script defer src="app.js?v=20261130b"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -92,6 +92,9 @@
         <button class="nav-tab-btn" data-tab="orders">
           <i class="fa-solid fa-bag-shopping"></i> الطلبات
           <span id="badgeOrdersCount" class="nav-badge-pill">0</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="accounting">
+          <i class="fa-solid fa-calculator"></i> المحاسبة
         </button>
         <button class="nav-tab-btn" data-tab="hero">
           <i class="fa-solid fa-images"></i> سلايدر الهيرو
@@ -298,6 +301,153 @@
               </thead>
               <tbody id="ordersTableBody">
                 <tr><td colspan="9" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل الطلبات...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ACCOUNTING -->
+      <section id="tab-accounting" class="tab-section">
+        <div class="section-card">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-calculator"></i> النظام المحاسبي للطلبات</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-outline btn-sm" id="btnExportAccounting"><i class="fa-solid fa-file-csv"></i> تصدير CSV</button>
+              <button class="btn-outline btn-sm" id="btnRefreshAccounting"><i class="fa-solid fa-arrows-rotate"></i> تحديث</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <label for="accMonth" style="margin:0; white-space:nowrap;">الفترة:</label>
+              <input type="month" id="accMonth" />
+              <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; white-space:nowrap;">
+                <input type="checkbox" id="accAllPeriods" style="width:auto;" />
+                <span>كل الفترات</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i class="fa-solid fa-sack-dollar"></i></div>
+              <div>
+                <div class="kpi-value" id="accKpiRevenue">0</div>
+                <div class="kpi-label">إجمالي المبيعات (بدون الملغي)</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i class="fa-solid fa-truck-fast"></i></div>
+              <div>
+                <div class="kpi-value" id="accKpiCogs">0</div>
+                <div class="kpi-label">تكلفة البضاعة المباعة</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon amber"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+              <div>
+                <div class="kpi-value" id="accKpiExpenses">0</div>
+                <div class="kpi-label">المصاريف التشغيلية</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i class="fa-solid fa-chart-line"></i></div>
+              <div>
+                <div class="kpi-value" id="accKpiProfit">0</div>
+                <div class="kpi-label">صافي الربح</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i class="fa-solid fa-wallet"></i></div>
+              <div>
+                <div class="kpi-value" id="accKpiCollected">0</div>
+                <div class="kpi-label">المبالغ المحصلة</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon amber"><i class="fa-solid fa-hourglass-half"></i></div>
+              <div>
+                <div class="kpi-value" id="accKpiOutstanding">0</div>
+                <div class="kpi-label">مستحق للتحصيل</div>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="accounting-subtitle"><i class="fa-solid fa-chart-column"></i> ملخص آخر 6 أشهر</h3>
+          <div id="accMonthlyBars" class="acc-bars"></div>
+        </div>
+
+        <div class="section-card" style="margin-top:20px;">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-receipt"></i> دفتر الطلبات المحاسبي</h2>
+            <span class="muted" id="accLedgerCount" style="font-size:0.82rem;"></span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>رقم الطلب</th>
+                  <th>العميل</th>
+                  <th>الإجمالي</th>
+                  <th>تكلفة البضاعة</th>
+                  <th>الربح</th>
+                  <th>حالة الدفع</th>
+                  <th>المحصّل (ج.م)</th>
+                </tr>
+              </thead>
+              <tbody id="accLedgerBody">
+                <tr><td colspan="8" style="text-align:center; padding:24px;" class="muted">جارٍ التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-card" style="margin-top:20px;">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-file-invoice-dollar"></i> المصاريف التشغيلية</h2>
+          </div>
+          <form id="expenseForm" class="expense-form">
+            <div class="form-group">
+              <label for="expDate">التاريخ</label>
+              <input type="date" id="expDate" required />
+            </div>
+            <div class="form-group">
+              <label for="expCategory">النوع</label>
+              <select id="expCategory">
+                <option value="shipping">شحن وتوصيل</option>
+                <option value="ads">إعلانات وتسويق</option>
+                <option value="salaries">رواتب وأجور</option>
+                <option value="rent">إيجار ومقر</option>
+                <option value="packaging">تغليف ومستلزمات</option>
+                <option value="returns">مرتجعات وتعويضات</option>
+                <option value="other">أخرى</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="expDescription">البيان</label>
+              <input type="text" id="expDescription" required placeholder="مثال: حملة إعلانية أكتوبر" />
+            </div>
+            <div class="form-group">
+              <label for="expAmount">المبلغ (ج.م)</label>
+              <input type="number" id="expAmount" min="0" step="0.01" required placeholder="0" />
+            </div>
+            <button type="submit" class="btn-brand btn-sm" id="btnAddExpense" style="align-self:flex-end;"><i class="fa-solid fa-plus"></i> إضافة مصروف</button>
+          </form>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>النوع</th>
+                  <th>البيان</th>
+                  <th>المبلغ</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="expensesBody">
+                <tr><td colspan="5" style="text-align:center; padding:24px;" class="muted">جارٍ التحميل...</td></tr>
               </tbody>
             </table>
           </div>
@@ -512,6 +662,10 @@
             <div class="form-group">
               <label for="pOldPrice">السعر قبل الخصم (ج.م)</label>
               <input id="pOldPrice" type="number" step="1" min="0" placeholder="4500" />
+            </div>
+            <div class="form-group">
+              <label for="pCostPrice">سعر التكلفة (للمحاسبة - ج.م)</label>
+              <input id="pCostPrice" type="number" step="0.01" min="0" placeholder="0" />
             </div>
             <div class="form-group">
               <label for="pWattage">القدرة الكهربائية (Wattage)</label>
