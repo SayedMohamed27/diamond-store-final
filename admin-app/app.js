@@ -827,7 +827,7 @@
   };
 
   $("btnAddCategory")?.addEventListener("click", () => {
-    $("categoryModalTitle").innerHTML = '<i class="fa-solid fa-plus"></i> قسم جديد';
+    $("categoryModalTitle").innerHTML = '<i class="fa-solid fa-plus"></i> إضافة قسم جديد';
     $("catIdInput").value = "";
     $("catIdInput").readOnly = false;
     $("catNameInput").value = "";
