@@ -5806,16 +5806,10 @@ body {
 /* Seamless Spotlight Cutout for Real Product Image */
 .stage-product-spotlight {
   position: relative;
-  width: 340px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 50% 50%,
-    #ffffff 0%,
-    #ffffff 54%,
-    rgba(255, 255, 255, 0.85) 66%,
-    rgba(255, 255, 255, 0) 78%
-  );
+  width: 360px;
+  height: 340px;
+  border-radius: 0;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5843,12 +5837,12 @@ body {
 }
 
 .stage-centerpiece-img {
-  width: 92% !important;
-  height: 92% !important;
-  max-height: 305px !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 380px !important;
   object-fit: contain !important;
   mix-blend-mode: multiply;
-  filter: contrast(1.03) !important;
+  filter: contrast(1.06) saturate(1.05) !important;
   animation: none !important;
   padding: 0 !important;
   user-select: none;
@@ -9655,12 +9649,12 @@ h1, h2, h3, h4, h5, h6,
 .brand-name-group {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 3px;
   min-width: 0;
 }
 
 .brand-name-en {
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 .brand-tagline {
@@ -10236,3 +10230,29 @@ h1, h2, h3, h4, h5, h6,
     padding: 40px 0 28px;
   }
 }
+
+/* ============================================================================
+   QA pass — product card footer on narrow phones
+   ============================================================================ */
+.card-footer-row { flex-wrap: wrap; }
+
+@media (max-width: 520px) {
+  .card-footer-row { gap: 8px; }
+  .card-footer-row > div:last-child {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .card-footer-row > div:last-child > button {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+
+.price-col { min-width: 0; row-gap: 2px; }
+.price-was { line-height: 1.5; }
+.price-now { line-height: 1.25; }
+
+/* Footer brand wordmark: independent line boxes so glyph boxes cannot touch */
+.site-footer .brand-name-group { gap: 6px; }
+.site-footer .brand-name-en { line-height: 1.5; }
+.site-footer .brand-tagline { margin-top: 0; line-height: 1.4; }
