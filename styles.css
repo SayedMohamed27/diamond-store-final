@@ -5841,7 +5841,7 @@ body {
   height: 100% !important;
   max-height: 380px !important;
   object-fit: contain !important;
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
   filter: contrast(1.06) saturate(1.05) !important;
   animation: none !important;
   padding: 0 !important;
