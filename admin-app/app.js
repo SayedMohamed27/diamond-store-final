@@ -104,6 +104,7 @@
       sec.classList.toggle("active", sec.id === `tab-${tabName}`);
     });
     if (tabName === "accounting") renderAccounting();
+    if (tabName === "invoices") renderInvoicesTable();
   };
 
   // Auth & Session Handling
@@ -157,6 +158,7 @@
         loadCategories(),
         loadOrders(),
         loadAccounting(),
+        loadInvoices(),
         loadHeroSlides(),
         loadCoupons(),
         loadReviews(),
@@ -165,6 +167,7 @@
       ]);
       renderOverviewKPIs();
       renderAccounting();
+      renderInvoicesTable();
     } catch (err) {
       console.error("[Admin App] Master load error:", err);
       showAdminToast("تعذر تحميل بعض البيانات من السيرفر", "error");
@@ -2296,6 +2299,355 @@
     });
   }
 
+  // ==========================================================================
+  // 10. INVOICES
+  // ==========================================================================
+  let invoicesCache = [];
+  let invoiceDraft = { id: null, invoice_no: null, items: [] };
+
+  async function loadInvoices() {
+    const { data, error } = await client
+      .from("invoices")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(300);
+    if (error) {
+      console.error("loadInvoices error:", error);
+      return;
+    }
+    invoicesCache = data || [];
+  }
+
+  function renderInvoicesTable() {
+    const body = $("invoicesBody");
+    if (!body) return;
+    if (!invoicesCache.length) {
+      body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px;" class="muted">لا توجد فواتير بعد. اضغط «فاتورة جديدة» للبدء.</td></tr>`;
+      return;
+    }
+    body.innerHTML = invoicesCache.map(inv => `
+      <tr>
+        <td><strong style="color:#C2410C;">${escapeHTML(inv.invoice_no)}</strong></td>
+        <td style="font-size:0.8rem; color:var(--text-muted);">${new Date(inv.created_at).toLocaleDateString("ar-EG")}</td>
+        <td>${escapeHTML(inv.customer_name)}</td>
+        <td>${escapeHTML(inv.shipping_city || "—")}</td>
+        <td><strong>${formatEGP(inv.total)}</strong></td>
+        <td style="display:flex; gap:6px;">
+          <button type="button" class="btn-outline btn-sm inv-preview-btn" data-invoice-id="${escapeHTML(inv.id)}" title="معاينة وطباعة"><i class="fa-solid fa-print"></i></button>
+          <button type="button" class="btn-outline btn-sm inv-delete-btn" data-invoice-id="${escapeHTML(inv.id)}" title="حذف"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function populateInvoiceProductSelect() {
+    const select = $("invProductSelect");
+    if (!select) return;
+    const term = ($("invProductSearch")?.value || "").trim().toLowerCase();
+    const list = productsCache
+      .filter(p => !term || `${p.name} ${p.model || ""} ${p.id}`.toLowerCase().includes(term))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
+    select.innerHTML = list.map(p =>
+      `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)} — ${formatEGP(p.price)}</option>`
+    ).join("") || `<option value="">لا توجد نتائج</option>`;
+  }
+
+  function invoiceItemImage(p) {
+    const gallery = Array.isArray(p.gallery) ? p.gallery : [];
+    return resolveAdminImageUrl(p.image || gallery[0] || p.fallback_image || "");
+  }
+
+  function openInvoiceEditor() {
+    invoiceDraft = { id: null, invoice_no: null, items: [] };
+    ["invCustomerName", "invCustomerPhone", "invCity", "invAddress", "invShippingNotes"].forEach(id => {
+      const el = $(id);
+      if (el) el.value = "";
+    });
+    $("invShippingCost").value = 0;
+    $("invDiscount").value = 0;
+    $("invQty").value = 1;
+    $("invProductSearch").value = "";
+    populateInvoiceProductSelect();
+    renderInvoiceItems();
+    openAdminModal("invoiceModal");
+  }
+
+  function renderInvoiceItems() {
+    const body = $("invItemsBody");
+    if (!body) return;
+    if (!invoiceDraft.items.length) {
+      body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px;" class="muted">أضف منتجات من القائمة أعلاه.</td></tr>`;
+      updateInvoiceTotals();
+      return;
+    }
+    body.innerHTML = invoiceDraft.items.map((it, i) => `
+      <tr>
+        <td><img src="${escapeHTML(it.image)}" alt="" class="inv-thumb" /></td>
+        <td>
+          <strong style="font-size:0.85rem;">${escapeHTML(it.name)}</strong>
+          <div class="inv-item-desc">${escapeHTML(it.description || "")}</div>
+        </td>
+        <td>${formatEGP(it.unit_price)}</td>
+        <td><input type="number" min="1" value="${it.qty}" class="acc-input inv-qty-input" data-index="${i}" style="width:70px;" /></td>
+        <td><strong>${formatEGP(it.unit_price * it.qty)}</strong></td>
+        <td><button type="button" class="btn-outline btn-sm inv-remove-item" data-index="${i}"><i class="fa-solid fa-xmark"></i></button></td>
+      </tr>
+    `).join("");
+    updateInvoiceTotals();
+  }
+
+  function invoiceSubtotal() {
+    return invoiceDraft.items.reduce((s, it) => s + it.unit_price * it.qty, 0);
+  }
+
+  function invoiceNumbers() {
+    const subtotal = invoiceSubtotal();
+    const shipping = Number($("invShippingCost")?.value) || 0;
+    const discount = Number($("invDiscount")?.value) || 0;
+    const total = Math.max(0, subtotal + shipping - discount);
+    return { subtotal, shipping, discount, total };
+  }
+
+  function updateInvoiceTotals() {
+    const { subtotal, shipping, discount, total } = invoiceNumbers();
+    $("invSubtotal").textContent = formatEGP(subtotal);
+    $("invShippingOut").textContent = formatEGP(shipping);
+    $("invDiscountOut").textContent = formatEGP(discount);
+    $("invTotalOut").textContent = formatEGP(total);
+  }
+
+  function addInvoiceItem() {
+    const productId = $("invProductSelect").value;
+    const qty = Math.max(1, Number($("invQty").value) || 1);
+    const product = productsCache.find(p => String(p.id) === String(productId));
+    if (!product) {
+      showAdminToast("اختر منتجاً صالحاً", "error");
+      return;
+    }
+    const existing = invoiceDraft.items.find(it => String(it.product_id) === String(product.id));
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      invoiceDraft.items.push({
+        product_id: product.id,
+        model: product.model || "",
+        name: product.name,
+        description: product.short_desc || product.specs_summary || "",
+        image: invoiceItemImage(product),
+        unit_price: Number(product.price) || 0,
+        qty
+      });
+    }
+    $("invQty").value = 1;
+    renderInvoiceItems();
+  }
+
+  function invoiceDraftCustomer() {
+    return {
+      customer_name: ($("invCustomerName").value || "").trim(),
+      customer_phone: ($("invCustomerPhone").value || "").trim(),
+      shipping_city: ($("invCity").value || "").trim(),
+      shipping_address: ($("invAddress").value || "").trim(),
+      shipping_notes: ($("invShippingNotes").value || "").trim(),
+      shipping_cost: Number($("invShippingCost").value) || 0,
+      discount: Number($("invDiscount").value) || 0
+    };
+  }
+
+  function invoiceSheetHtml(inv) {
+    const items = inv.items || [];
+    const subtotal = items.reduce((s, it) => s + (Number(it.unit_price) || 0) * (Number(it.qty) || 0), 0);
+    const shipping = Number(inv.shipping_cost) || 0;
+    const discount = Number(inv.discount) || 0;
+    const total = Number(inv.total) || subtotal + shipping - discount;
+    const date = inv.created_at
+      ? new Date(inv.created_at).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" })
+      : new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+
+    return `
+      <div class="inv-head">
+        <div class="inv-brand">
+          <img src="../assets/logo.jpg" alt="Diamond Store" class="inv-logo" onerror="this.style.display='none'" />
+          <div>
+            <div class="inv-store-name">Diamond Store</div>
+            <div class="inv-store-sub">الأجهزة المنزلية والمطبخية</div>
+          </div>
+        </div>
+        <div class="inv-meta">
+          <div class="inv-title">فاتورة</div>
+          <div class="inv-no">${escapeHTML(inv.invoice_no || "مسودة")}</div>
+          <div class="inv-date">${escapeHTML(date)}</div>
+        </div>
+      </div>
+
+      <div class="inv-parties">
+        <div class="inv-box">
+          <div class="inv-box-title">بيانات العميل</div>
+          <div class="inv-line"><span>الاسم</span><strong>${escapeHTML(inv.customer_name || "—")}</strong></div>
+          <div class="inv-line"><span>الهاتف</span><strong>${escapeHTML(inv.customer_phone || "—")}</strong></div>
+          <div class="inv-line"><span>المحافظة</span><strong>${escapeHTML(inv.shipping_city || "—")}</strong></div>
+          <div class="inv-line"><span>العنوان</span><strong>${escapeHTML(inv.shipping_address || "—")}</strong></div>
+        </div>
+        <div class="inv-box">
+          <div class="inv-box-title">بيانات الشحن</div>
+          <div class="inv-line"><span>طريقة الشحن</span><strong>توصيل للمنزل</strong></div>
+          <div class="inv-line"><span>مصاريف الشحن</span><strong>${formatEGP(shipping)}</strong></div>
+          <div class="inv-line"><span>ملاحظات</span><strong>${escapeHTML(inv.shipping_notes || "—")}</strong></div>
+        </div>
+      </div>
+
+      <table class="inv-table">
+        <thead>
+          <tr>
+            <th style="width:64px;">الصورة</th>
+            <th>المنتج</th>
+            <th style="width:90px;">السعر</th>
+            <th style="width:60px;">الكمية</th>
+            <th style="width:100px;">الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map(it => `
+            <tr>
+              <td><img src="${escapeHTML(it.image || "")}" alt="" class="inv-sheet-thumb" onerror="this.style.visibility='hidden'" /></td>
+              <td>
+                <div class="inv-prod-name">${escapeHTML(it.name)}</div>
+                ${it.model ? `<div class="inv-prod-model">موديل: ${escapeHTML(it.model)}</div>` : ""}
+                ${it.description ? `<div class="inv-prod-desc">${escapeHTML(it.description)}</div>` : ""}
+              </td>
+              <td>${formatEGP(it.unit_price)}</td>
+              <td>${it.qty}</td>
+              <td><strong>${formatEGP((Number(it.unit_price) || 0) * (Number(it.qty) || 0))}</strong></td>
+            </tr>
+          `).join("") || `<tr><td colspan="5" class="muted" style="text-align:center; padding:16px;">لا توجد منتجات</td></tr>`}
+        </tbody>
+      </table>
+
+      <div class="inv-summary">
+        <div class="inv-summary-row"><span>المجموع الفرعي</span><strong>${formatEGP(subtotal)}</strong></div>
+        <div class="inv-summary-row"><span>مصاريف الشحن</span><strong>${formatEGP(shipping)}</strong></div>
+        ${discount ? `<div class="inv-summary-row"><span>الخصم</span><strong>− ${formatEGP(discount)}</strong></div>` : ""}
+        <div class="inv-summary-row inv-grand"><span>الإجمالي المستحق</span><strong>${formatEGP(total)}</strong></div>
+      </div>
+
+      ${inv.notes ? `<div class="inv-notes"><strong>ملاحظات:</strong> ${escapeHTML(inv.notes)}</div>` : ""}
+      <div class="inv-foot">شكراً لتعاملكم مع Diamond Store — هذه الفاتورة صادرة إلكترونياً.</div>
+    `;
+  }
+
+  function showInvoicePreview(inv) {
+    $("invoiceSheet").innerHTML = invoiceSheetHtml(inv);
+    openAdminModal("invoicePreviewModal");
+  }
+
+  function printInvoiceSheet() {
+    const sheet = $("invoiceSheet");
+    const area = $("printArea");
+    if (!sheet || !area) return;
+    area.innerHTML = sheet.innerHTML;
+    window.print();
+    area.innerHTML = "";
+  }
+
+  async function saveInvoice() {
+    const customer = invoiceDraftCustomer();
+    if (!customer.customer_name) {
+      showAdminToast("اكتب اسم العميل أولاً", "error");
+      return;
+    }
+    if (!invoiceDraft.items.length) {
+      showAdminToast("أضف منتجاً واحداً على الأقل", "error");
+      return;
+    }
+    const { subtotal, total } = invoiceNumbers();
+    const payload = {
+      ...customer,
+      subtotal,
+      total,
+      items: invoiceDraft.items,
+      notes: ""
+    };
+    const btn = $("btnSaveInvoice");
+    btn.disabled = true;
+    const { data, error } = await client.from("invoices").insert(payload).select().single();
+    btn.disabled = false;
+    if (error) {
+      showAdminToast("تعذر حفظ الفاتورة: " + error.message, "error");
+      return;
+    }
+    invoiceDraft.id = data.id;
+    invoiceDraft.invoice_no = data.invoice_no;
+    invoicesCache.unshift(data);
+    renderInvoicesTable();
+    closeAdminModal("invoiceModal");
+    showInvoicePreview(data);
+    showAdminToast(`تم حفظ الفاتورة ${data.invoice_no}`, "success");
+  }
+
+  function bindInvoiceEvents() {
+    $("btnNewInvoice")?.addEventListener("click", openInvoiceEditor);
+    $("btnRefreshInvoices")?.addEventListener("click", async () => {
+      await loadInvoices();
+      renderInvoicesTable();
+      showAdminToast("تم تحديث الفواتير", "success");
+    });
+    $("invProductSearch")?.addEventListener("input", populateInvoiceProductSelect);
+    $("btnAddInvoiceItem")?.addEventListener("click", addInvoiceItem);
+    $("invQty")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addInvoiceItem(); }
+    });
+    ["invShippingCost", "invDiscount"].forEach(id => {
+      $(id)?.addEventListener("input", updateInvoiceTotals);
+    });
+
+    $("invItemsBody")?.addEventListener("input", (e) => {
+      if (!e.target.classList.contains("inv-qty-input")) return;
+      const idx = Number(e.target.dataset.index);
+      const qty = Math.max(1, Number(e.target.value) || 1);
+      if (invoiceDraft.items[idx]) {
+        invoiceDraft.items[idx].qty = qty;
+        renderInvoiceItems();
+      }
+    });
+    $("invItemsBody")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".inv-remove-item");
+      if (!btn) return;
+      invoiceDraft.items.splice(Number(btn.dataset.index), 1);
+      renderInvoiceItems();
+    });
+
+    $("btnSaveInvoice")?.addEventListener("click", saveInvoice);
+    $("btnPreviewInvoice")?.addEventListener("click", () => {
+      const customer = invoiceDraftCustomer();
+      if (!customer.customer_name || !invoiceDraft.items.length) {
+        showAdminToast("اكتب اسم العميل وأضف منتجاً للمعاينة", "error");
+        return;
+      }
+      const { subtotal, total } = invoiceNumbers();
+      showInvoicePreview({ ...customer, subtotal, total, items: invoiceDraft.items, invoice_no: invoiceDraft.invoice_no });
+    });
+    $("btnPrintInvoice")?.addEventListener("click", printInvoiceSheet);
+
+    $("invoicesBody")?.addEventListener("click", async (e) => {
+      const previewBtn = e.target.closest(".inv-preview-btn");
+      const deleteBtn = e.target.closest(".inv-delete-btn");
+      if (previewBtn) {
+        const inv = invoicesCache.find(x => String(x.id) === String(previewBtn.dataset.invoiceId));
+        if (inv) showInvoicePreview(inv);
+      } else if (deleteBtn) {
+        if (!confirm("حذف هذه الفاتورة نهائياً؟")) return;
+        const { error } = await client.from("invoices").delete().eq("id", deleteBtn.dataset.invoiceId);
+        if (error) {
+          showAdminToast("تعذر حذف الفاتورة: " + error.message, "error");
+          return;
+        }
+        invoicesCache = invoicesCache.filter(x => String(x.id) !== String(deleteBtn.dataset.invoiceId));
+        renderInvoicesTable();
+        showAdminToast("تم حذف الفاتورة", "success");
+      }
+    });
+  }
+
   // Overview KPIs Calculator
   function renderOverviewKPIs() {
     $("kpiTotalProducts").textContent = productsCache.length;
@@ -2497,5 +2849,6 @@
 
   // Check initial session
   bindAccountingEvents();
+  bindInvoiceEvents();
   client.auth.getSession().then(({ data }) => renderSession(data.session));
 })();

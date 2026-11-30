@@ -11,10 +11,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261130b" />
+  <link rel="stylesheet" href="styles.css?v=20261130c" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=20261130b"></script>
+  <script defer src="app.js?v=20261130c"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -95,6 +95,9 @@
         </button>
         <button class="nav-tab-btn" data-tab="accounting">
           <i class="fa-solid fa-calculator"></i> المحاسبة
+        </button>
+        <button class="nav-tab-btn" data-tab="invoices">
+          <i class="fa-solid fa-file-invoice"></i> الفواتير
         </button>
         <button class="nav-tab-btn" data-tab="hero">
           <i class="fa-solid fa-images"></i> سلايدر الهيرو
@@ -448,6 +451,36 @@
               </thead>
               <tbody id="expensesBody">
                 <tr><td colspan="5" style="text-align:center; padding:24px;" class="muted">جارٍ التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: INVOICES -->
+      <section id="tab-invoices" class="tab-section">
+        <div class="section-card">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-file-invoice"></i> الفواتير</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-brand btn-sm" id="btnNewInvoice"><i class="fa-solid fa-plus"></i> فاتورة جديدة</button>
+              <button class="btn-outline btn-sm" id="btnRefreshInvoices"><i class="fa-solid fa-arrows-rotate"></i> تحديث</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>رقم الفاتورة</th>
+                  <th>التاريخ</th>
+                  <th>العميل</th>
+                  <th>المدينة</th>
+                  <th>الإجمالي</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesBody">
+                <tr><td colspan="6" style="text-align:center; padding:24px;" class="muted">جارٍ التحميل...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1147,6 +1180,115 @@
         </form>
       </div>
     </div>
+
+    <!-- Invoice Editor -->
+    <div class="modal-overlay" id="invoiceModal">
+      <div class="modal-box invoice-editor-box">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-file-invoice-dollar"></i> إنشاء فاتورة</h3>
+          <button type="button" class="modal-close" onclick="closeAdminModal('invoiceModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <h4 class="inv-step"><i class="fa-solid fa-user"></i> بيانات العميل والشحن</h4>
+          <div class="inv-grid">
+            <div class="form-group">
+              <label for="invCustomerName">اسم العميل *</label>
+              <input id="invCustomerName" type="text" placeholder="اسم العميل" required />
+            </div>
+            <div class="form-group">
+              <label for="invCustomerPhone">رقم الهاتف</label>
+              <input id="invCustomerPhone" type="tel" placeholder="01xxxxxxxxx" />
+            </div>
+            <div class="form-group">
+              <label for="invCity">المحافظة / المدينة</label>
+              <input id="invCity" type="text" placeholder="القاهرة" />
+            </div>
+            <div class="form-group">
+              <label for="invAddress">العنوان بالتفصيل</label>
+              <input id="invAddress" type="text" placeholder="الشارع، المبنى، الشقة" />
+            </div>
+            <div class="form-group">
+              <label for="invShippingCost">مصاريف الشحن (ج.م)</label>
+              <input id="invShippingCost" type="number" min="0" step="1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="invDiscount">الخصم (ج.م)</label>
+              <input id="invDiscount" type="number" min="0" step="1" value="0" />
+            </div>
+            <div class="form-group full">
+              <label for="invShippingNotes">ملاحظات الشحن</label>
+              <input id="invShippingNotes" type="text" placeholder="مثال: التوصيل خلال 2-4 أيام عمل" />
+            </div>
+          </div>
+
+          <h4 class="inv-step"><i class="fa-solid fa-box-open"></i> المنتجات</h4>
+          <div class="inv-picker">
+            <div class="form-group" style="margin:0;">
+              <label for="invProductSearch">بحث</label>
+              <input id="invProductSearch" type="text" placeholder="اكتب اسم المنتج أو الكود..." />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="invProductSelect">المنتج</label>
+              <select id="invProductSelect"></select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="invQty">الكمية</label>
+              <input id="invQty" type="number" min="1" value="1" />
+            </div>
+            <button type="button" class="btn-brand btn-sm" id="btnAddInvoiceItem" style="align-self:flex-end;"><i class="fa-solid fa-plus"></i> إضافة</button>
+          </div>
+
+          <div class="table-responsive" style="margin-top:14px;">
+            <table class="inv-items-table">
+              <thead>
+                <tr>
+                  <th style="width:56px;">صورة</th>
+                  <th>المنتج</th>
+                  <th>السعر</th>
+                  <th>الكمية</th>
+                  <th>الإجمالي</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="invItemsBody">
+                <tr><td colspan="6" style="text-align:center; padding:20px;" class="muted">أضف منتجات من القائمة أعلاه.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="inv-totals">
+            <div><span>المجموع الفرعي</span><strong id="invSubtotal">0 ج.م</strong></div>
+            <div><span>الشحن</span><strong id="invShippingOut">0 ج.م</strong></div>
+            <div><span>الخصم</span><strong id="invDiscountOut">0 ج.م</strong></div>
+            <div class="grand"><span>الإجمالي</span><strong id="invTotalOut">0 ج.م</strong></div>
+          </div>
+        </div>
+        <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid var(--border);">
+          <button type="button" class="btn-outline" onclick="closeAdminModal('invoiceModal')">إلغاء</button>
+          <button type="button" class="btn-outline" id="btnPreviewInvoice"><i class="fa-solid fa-eye"></i> معاينة</button>
+          <button type="button" class="btn-brand" id="btnSaveInvoice"><i class="fa-solid fa-check"></i> حفظ الفاتورة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoice Preview -->
+    <div class="modal-overlay" id="invoicePreviewModal">
+      <div class="modal-box invoice-preview-box">
+        <div class="modal-header no-print">
+          <h3><i class="fa-solid fa-eye"></i> معاينة الفاتورة</h3>
+          <button type="button" class="modal-close" onclick="closeAdminModal('invoicePreviewModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="invoice-preview-scroll">
+          <div id="invoiceSheet" class="invoice-sheet"></div>
+        </div>
+        <div class="modal-footer no-print" style="display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid var(--border);">
+          <button type="button" class="btn-outline" onclick="closeAdminModal('invoicePreviewModal')">إغلاق</button>
+          <button type="button" class="btn-brand" id="btnPrintInvoice"><i class="fa-solid fa-print"></i> طباعة الفاتورة</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="printArea"></div>
 
     <!-- Toast Notifications -->
     <div class="admin-toast-stack" id="adminToastStack"></div>
