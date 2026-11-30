@@ -6461,9 +6461,19 @@ body {
     grid-column: 1 / -1;
   }
   .hero-exhibition-layout .hero-thumb-dock {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
     gap: 10px;
+    padding: 2px 2px 6px;
+    width: 100%;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  .hero-exhibition-layout .hero-thumb-item {
+    flex: 0 0 auto;
+    min-width: 168px;
+    scroll-snap-align: start;
   }
 }
 
