@@ -2387,7 +2387,7 @@ function buildProductCardHTML(prod, idx = 0) {
         <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ${escapeHTML(warrantyTxt)}</span>
       </div>
 
-      <p class="card-desc">${escapeHTML(normalizeDigits(prod.shortDesc))}</p>
+      <p class="card-desc">${formatDescription(prod.shortDesc)}</p>
 
       <div class="card-footer-row">
         <div class="price-col">
@@ -3016,7 +3016,7 @@ async function initProductDetailsPage() {
           </div>
 
           <p style="font-size:0.96rem; color:var(--text-body); margin-bottom:20px; line-height:1.75;">
-            ${escapeHTML(normalizeDigits(product.shortDesc))}
+            ${formatDescription(product.shortDesc)}
           </p>
 
           <!-- Key Features Summary -->
@@ -3105,7 +3105,7 @@ async function initProductDetailsPage() {
 
       <div class="pdp-tab-panel" id="tab-features">
         <h3 style="font-size:1.15rem; font-weight:900; margin-bottom:14px;">لماذا تختار ${escapeHTML(normalizeDigits(product.name))}؟</h3>
-        <p style="margin-bottom:16px; color:var(--text-body);">${escapeHTML(normalizeDigits(product.shortDesc))}</p>
+        <p style="margin-bottom:16px; color:var(--text-body);">${formatDescription(product.shortDesc)}</p>
         <ul class="pdp-feature-list" style="font-size:0.96rem; gap:12px;">
           ${featuresListHTML}
           <li><i class="fa-solid fa-circle-check"></i> <span>تصميم عصري متين يتحمل الاستخدام اليومي المكثف في المطبخ والمنزل.</span></li>
@@ -4365,7 +4365,7 @@ window.openQuickViewFull = function(p) {
       <div>
         <span class="section-kicker">${escapeHTML(p.categoryLabel)}</span>
         <h2 style="font-size:1.35rem; font-weight:900; margin:6px 0 10px;">${escapeHTML(p.name)}</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">${escapeHTML(p.shortDesc)}</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">${formatDescription(p.shortDesc)}</p>
 
         <div style="display:flex; align-items:baseline; gap:14px; margin-bottom:16px;">
           <span style="font-size:1.75rem; font-weight:900; color:var(--brand-dark);">${formatEGP(p.price)}</span>

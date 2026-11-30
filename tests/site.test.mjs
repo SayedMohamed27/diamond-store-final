@@ -192,3 +192,29 @@ test("a one-line product description still drives the parts and the type library
   assert.ok(!/7 غيارات|7 أطقم/.test(text), "type-library copy contradicts the product: " + text);
   assert.ok(hotspots.some((h) => /ألواح|مقبض/.test(h.val)), "features are not used: " + text);
 });
+
+function productsApi() {
+  const noop = () => {};
+  const ctx = {
+    console, setTimeout, clearTimeout,
+    location: { href: "", pathname: "/" },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    addEventListener: noop,
+  };
+  ctx.window = ctx;
+  ctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, body: { appendChild() {}, classList: { add() {}, remove() {} } }, createElement: () => ({ style: {}, classList: { add() {}, remove() {} }, appendChild() {}, setAttribute() {} }) };
+  vm.createContext(ctx);
+  vm.runInContext(read("products.js"), ctx, { filename: "products.js" });
+  return ctx;
+}
+
+test("product descriptions lose links, broken placeholders and emoji before display", () => {
+  const api = productsApi();
+  const out = api.formatDescription("شوف https://x.com/y ???? سعر www.abc.com/z كلام(لصق)😀\n\nفقرة تانية");
+  assert.ok(!/https?:|www\.|abc\.com/.test(out), "link survived: " + out);
+  assert.ok(!/\?|�|😀/.test(out), "broken placeholder or emoji survived: " + out);
+  assert.ok(out.includes("كلام (لصق)"), "glued words were not spaced: " + out);
+  assert.ok(out.includes("<br><br>فقرة تانية"), "paragraph break was lost: " + out);
+  assert.equal(api.formatDescription(null), "");
+});
