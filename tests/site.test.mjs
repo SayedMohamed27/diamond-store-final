@@ -1,0 +1,138 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(join(root, p), "utf8");
+
+const pages = ["index.html", "category.html", "product.html", "admin-app/index.html"];
+const scripts = ["app.js", "store-data.js", "products.js", "admin-app/app.js"];
+const styles = ["styles.css", "admin-app/styles.css"];
+
+for (const page of pages) {
+  test(`${page}: every local asset reference exists`, () => {
+    const html = read(page);
+    const base = dirname(page);
+    const missing = [];
+    for (const [, ref] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
+      if (/^(?:https?:)?\/\//.test(ref) || /^(?:data|mailto|tel|javascript):/.test(ref)) continue;
+      const file = ref.split("?")[0];
+      if (!existsSync(join(root, base, file)) && !existsSync(join(root, file))) missing.push(ref);
+    }
+    assert.deepEqual(missing, []);
+  });
+
+  test(`${page}: declares a viewport meta tag`, () => {
+    assert.match(read(page), /<meta[^>]+name="viewport"/i);
+  });
+}
+
+for (const file of scripts) {
+  test(`${file}: parses without syntax errors`, () => {
+    assert.doesNotThrow(() => new vm.Script(read(file), { filename: file }));
+  });
+}
+
+for (const file of styles) {
+  test(`${file}: braces are balanced`, () => {
+    const css = read(file);
+    const open = (css.match(/\{/g) || []).length;
+    const close = (css.match(/\}/g) || []).length;
+    assert.equal(open, close, `${open} opening vs ${close} closing braces`);
+  });
+}
+
+test("index.html: featured grid and cart trigger are present for the purchase journey", () => {
+  const html = read("index.html");
+  assert.match(html, /id="productsGrid"/);
+  assert.match(html, /id="cartTriggerBtn"/);
+});
+
+test("admin-app/index.html: invoices tab and new-invoice action are present", () => {
+  const html = read("admin-app/index.html");
+  assert.match(html, /data-tab="invoices"/);
+  assert.match(html, /id="btnNewInvoice"/);
+});
+
+function storeDataApi() {
+  const storage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const ctx = {
+    console,
+    setTimeout,
+    clearTimeout,
+    document: { addEventListener() {} },
+    sessionStorage: storage,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read("store-data.js"), ctx, { filename: "store-data.js" });
+  return ctx.DiamondStoreData;
+}
+
+const heroProduct = (over = {}) => ({
+  id: "SK-10113",
+  name: "قلاية هوائية سوكاني ديجيتال 10 لتر",
+  model: "SK-10113",
+  wattage: "2000 وات",
+  capacity: "10 لتر",
+  price: 5100,
+  image: "assets/products/airfryer.jpg",
+  shortDesc: "قلاية هوائية بسعة 10 لتر\nسطر تاني",
+  category: "kitchen",
+  ...over,
+});
+
+test("hero slider: a linked slide shows the live product name, price, model, power, capacity and photo", () => {
+  const { mergeHeroSlides } = storeDataApi();
+  const slides = [{ id: "hero-01", title: "اسم قديم", price: "1,000 ج.م", model: "OLD", image: "old.jpg", productId: "SK-10113" }];
+  const [merged] = mergeHeroSlides(slides, [heroProduct()]);
+  assert.equal(merged.title, "قلاية هوائية سوكاني ديجيتال 10 لتر");
+  assert.equal(merged.price, "5,100 ج.م");
+  assert.equal(merged.model, "SK-10113");
+  assert.equal(merged.power, "2000 وات");
+  assert.equal(merged.capacity, "10 لتر");
+  assert.equal(merged.image, "assets/products/airfryer.jpg");
+  assert.equal(merged.subtitle, "قلاية هوائية بسعة 10 لتر");
+  assert.equal(merged.categoryId, "kitchen");
+});
+
+test("hero slider: editing the product changes the slide without re-saving the slide", () => {
+  const { mergeHeroSlides } = storeDataApi();
+  const slides = [{ id: "hero-01", title: "x", price: "0", productId: "SK-10113" }];
+  const [before] = mergeHeroSlides(slides, [heroProduct()]);
+  const [after] = mergeHeroSlides(slides, [heroProduct({ name: "اسم محدَّث", price: 4750, wattage: "1800 وات", image: "new.jpg" })]);
+  assert.notEqual(before.price, after.price);
+  assert.equal(after.title, "اسم محدَّث");
+  assert.equal(after.price, "4,750 ج.م");
+  assert.equal(after.power, "1800 وات");
+  assert.equal(after.image, "new.jpg");
+});
+
+test("hero slider: a slide whose product is gone or switched off is dropped, unlinked slides stay", () => {
+  const { mergeHeroSlides } = storeDataApi();
+  const slides = [
+    { id: "hero-01", title: "مرتبطة", productId: "SK-10113" },
+    { id: "hero-02", title: "مرتبطة بمنتج متوقف", productId: "SK-99999" },
+    { id: "hero-03", title: "حرة" },
+  ];
+  const merged = mergeHeroSlides(slides, [heroProduct()]);
+  assert.deepEqual(merged.map((s) => s.id), ["hero-01", "hero-03"]);
+  assert.equal(merged[1].title, "حرة");
+});
+
+test("hero slider: an empty catalog keeps the last known slides instead of blanking the hero", () => {
+  const { mergeHeroSlides } = storeDataApi();
+  const slides = [{ id: "hero-01", title: "آخر نسخة", productId: "SK-10113" }];
+  assert.deepEqual(mergeHeroSlides(slides, []).map((s) => s.title), ["آخر نسخة"]);
+});
+
+test("admin-app/app.js: saving a product pushes the new values to its hero slides", () => {
+  const app = read("admin-app/app.js");
+  assert.match(app, /function syncHeroSlidesForProduct/);
+  assert.match(app, /await syncHeroSlidesForProduct\(payload\)/);
+  assert.match(app, /from\("hero_slides"\)\.update\(patch\)\.eq\("product_id"/);
+});

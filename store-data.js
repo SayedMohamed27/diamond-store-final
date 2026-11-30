@@ -123,24 +123,28 @@
     };
   }
 
-  // Fill any empty hero slide field from the product it is linked to
+  // A hero slide linked to a product follows that product: name, model, power,
+  // capacity, image and price always come from the live product row, so any edit in
+  // the dashboard shows up in the hero without re-saving the slide. A slide whose
+  // product was deleted or switched off is dropped altogether.
   function mergeHeroSlideWithProduct(slide, products) {
     if (!slide) return null;
-    const product = slide.productId
-      ? (products || []).find(p => String(p.id) === String(slide.productId))
-      : null;
-    if (!product) return slide;
+    if (!slide.productId) return slide;
+    const catalog = products || [];
+    const product = catalog.find(p => String(p.id) === String(slide.productId));
+    if (!product) return catalog.length ? null : slide;
     const price = Number(product.price);
+    const productImage = product.image || (Array.isArray(product.gallery) && product.gallery[0]) || '';
     return {
       ...slide,
-      title: slide.title || product.name,
-      subtitle: slide.subtitle || String(product.shortDesc || '').split('\n')[0],
-      model: slide.model || product.model || '',
-      power: slide.power || product.wattage || '',
-      capacity: slide.capacity || product.capacity || '',
-      price: slide.price || (price > 0 ? price.toLocaleString('en-US') + ' ج.م' : ''),
-      image: slide.image || product.image || '',
-      categoryId: slide.categoryId || product.category || null
+      title: product.name || slide.title,
+      subtitle: String(product.shortDesc || '').split('\n')[0] || slide.subtitle,
+      model: product.model || '',
+      power: product.wattage || slide.power || '',
+      capacity: product.capacity || slide.capacity || '',
+      price: price > 0 ? price.toLocaleString('en-US') + ' ج.م' : slide.price,
+      image: productImage || slide.image,
+      categoryId: product.category || slide.categoryId || null
     };
   }
 
