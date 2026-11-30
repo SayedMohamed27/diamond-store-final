@@ -1216,7 +1216,7 @@ function descriptionChunks(product, s) {
       // A piece that starts with a conjunction or is very short is the tail of
       // the phrase before it ("… ساندوتشات سخنة، وافل مقرمش، أو جريل …"), so it
       // is joined back instead of becoming a callout of its own.
-      const fragment = /^(أو|و|أما|بل|لكن|ثم|حتى)\s/.test(piece) || piece.length < 25;
+      const fragment = /^(أو|و|أما|بل|لكن|ثم|حتى|سواء)\s/.test(piece) || piece.length < 25;
       if (fragment && merged.length) merged[merged.length - 1] += `، ${piece}`;
       else merged.push(piece);
     });
@@ -1246,13 +1246,19 @@ function descriptionChunks(product, s) {
     .map((c) => stripName(c.replace(/^(و|ثم|كما|مع)\s+/, '').replace(/\s+/g, ' ').trim())
       .replace(/^(وده|ده|كمان|أيضًا|معناه|يعني|بمعنى)\s+/, ''))
     .filter((c) => c.length >= 25 && !seen.has(c) && seen.add(c))
+    // A clause opening with "سواء …" only lists examples of what you can cook;
+    // it explains no part of the appliance.
+    .filter((c) => !/^سواء\s/.test(c))
+    // A clause left starting with a figure ("3×1 بقدرة 1400 وات هو الحل …")
+    // only reads as an unfinished sentence after the name was stripped.
+    .filter((c) => !/^([\d\u0660-\u0669]|[A-Za-z])/.test(c))
     // A short line that only repeats the model says nothing about a part; a
     // longer one that mentions it mid-way is still a real feature sentence.
     .filter((c) => !promo.test(c) && !(model && normalize(c).includes(model) && c.length < 70));
   // One clause per part: the callouts explain different parts, so two clauses
   // sharing a label (say two about the plates) become one. Marketing lines with
   // no part in them are skipped.
-  const vague = /معمول مخصوص|الحل المثالي|كل حاجة|جهاز واحد|مخصوص ليكي|أنيق وصغير|بكل سهولة/;
+  const vague = /معمول مخصوص|الحل المثالي|كل حاجة|جهاز واحد|مخصوص ليكي|أنيق وصغير|بكل سهولة|مساعدك|يوفر عليكي|هتحصلي|مساحة وفلوس/;
   const picked = [];
   const usedLabels = new Set();
   // Labelled clauses first, so a fragment that matches no part never pushes a
@@ -1348,20 +1354,24 @@ function getHotspotsForAppliance(type, s, product) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
   const descParts = buildProductParts(product, s, 3);
   if (descParts.length >= 2) {
+    const usedLabels = new Set();
     const list = descParts.map((part, i) => {
       const val = part.text.length > 72
         ? `${part.text.slice(0, 72).replace(/\s+\S*$/, '').trim()}…`
         : part.text;
       // The label must name a part the reader can see in the callout, so a
       // description clause is relabelled from its shown text; a spec row
-      // already carries a precise label ("عدد الغيارات") and keeps it.
+      // already carries a precise label ("عدد الغيارات") and keeps it. Two
+      // callouts never carry the same label: the second falls back to its own.
       const shown = part.fromSpec ? null : partKeyword(val);
-      return {
-        pos: APPLIANCE_PART_POSITIONS[i],
-        icon: shown ? shown[1] : part.icon,
-        label: shown ? shown[2] : part.label,
-        val
-      };
+      let label = shown ? shown[2] : part.label;
+      let icon = shown ? shown[1] : part.icon;
+      if (usedLabels.has(label) && !usedLabels.has(part.label)) {
+        label = part.label;
+        icon = part.icon;
+      }
+      usedLabels.add(label);
+      return { pos: APPLIANCE_PART_POSITIONS[i], icon, label, val };
     });
     // The product's own description and specs are the source of truth here:
     // topping up from the type library would contradict the product (a 3-plate
