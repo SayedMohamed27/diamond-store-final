@@ -123,7 +123,15 @@
         .eq("user_id", session.user.id)
         .maybeSingle();
 
-      if (error || !admin?.active) {
+      if (error) {
+        hide("dashboardPanel");
+        show("loginPanel");
+        $("appShell").classList.add("auth-mode");
+        $("loginMessage").textContent = "تعذّر الاتصال بالخادم للتحقق من صلاحيات الحساب. تحقق من الإنترنت وحاول مرة أخرى.";
+        return;
+      }
+
+      if (!admin?.active) {
         await client.auth.signOut();
         hide("dashboardPanel");
         show("loginPanel");
@@ -146,6 +154,9 @@
       await loadAllAdminData();
     } catch (err) {
       console.error("[Admin App] Session verification error:", err);
+      hide("dashboardPanel");
+      show("loginPanel");
+      $("appShell").classList.add("auth-mode");
       $("loginMessage").textContent = "حدث خطأ أثناء التحقق من صلاحيات الحساب.";
     }
   }
