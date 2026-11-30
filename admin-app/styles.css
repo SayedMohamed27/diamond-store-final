@@ -3169,3 +3169,14 @@ textarea:focus-visible {
     padding: 12px 14px;
   }
 }
+
+@media (max-width: 620px) {
+  .tab-section .table-responsive table {
+    min-width: 640px;
+  }
+
+  .tab-section .table-responsive thead th,
+  .tab-section .table-responsive td {
+    white-space: nowrap;
+  }
+}
