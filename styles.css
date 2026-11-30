@@ -2711,9 +2711,18 @@ body {
 
 .pdp-tabs-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   border-bottom: 1.5px solid var(--border);
   background: var(--bg-page);
-  overflow-x: auto;
+}
+
+@media (min-width: 900px) {
+  .pdp-tabs-header {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+  }
 }
 
 .pdp-tab-btn {
@@ -2737,6 +2746,19 @@ body {
   color: var(--brand-dark);
   border-bottom-color: var(--brand);
   background: var(--bg-white);
+}
+
+@media (max-width: 899px) {
+  .pdp-tab-btn {
+    flex: 1 1 44%;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.35;
+    font-size: 0.85rem;
+    padding: 12px;
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 .pdp-tab-panel {
