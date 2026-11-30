@@ -172,3 +172,23 @@ test("hero parts come from the product description instead of a fixed script", (
   assert.ok(hotspots.some((h) => h.val.includes("السخانين")));
   assert.ok(hotspots.some((h) => h.val.includes("شاشة ديجيتال")));
 });
+
+test("a one-line product description still drives the parts and the type library never contradicts it", () => {
+  const api = appApi();
+  const product = {
+    model: "KJ-852", wattage: "1400", capacity: "3 ألواح",
+    shortDesc: "قدرة عالية 1400 وات لتسخين فائق السرعة مع 3 ألواح قابلة للفك وإمكانية فتح الجهاز 180 درجة كشواية مسطحة.",
+    features: [
+      "3 ألواح قابلة للتبديل (وافل – جريل – ساندوتش) بضغطة زر",
+      "مقبض عازل للحرارة مع قفل أمان محكم"
+    ],
+    specs: { "الخامة": "ستانلس ستيل + تيفال غير لاصق" }
+  };
+  const parts = api.buildProductParts(product, {}, 3);
+  assert.ok(parts.some((p) => p.text.includes("ألواح")), "one-line description gave no parts");
+  const hotspots = api.getHotspotsForAppliance("sandwich", {}, product);
+  assert.equal(hotspots.length, 3);
+  const text = [parts, hotspots].flat().map((p) => `${p.label || ""} ${p.text || ""} ${p.val || ""}`).join(" | ");
+  assert.ok(!/7 غيارات|7 أطقم/.test(text), "type-library copy contradicts the product: " + text);
+  assert.ok(hotspots.some((h) => /ألواح|مقبض/.test(h.val)), "features are not used: " + text);
+});
