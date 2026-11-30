@@ -34,6 +34,9 @@
   let productsCache = [];
   let categoriesCache = [];
   let ordersCache = [];
+  let orderItemsCache = [];
+  let expensesCache = [];
+  let accAllPeriods = false;
   let heroSlidesCache = [];
   let couponsCache = [];
   let reviewsCache = [];
@@ -100,6 +103,7 @@
     document.querySelectorAll(".tab-section").forEach(sec => {
       sec.classList.toggle("active", sec.id === `tab-${tabName}`);
     });
+    if (tabName === "accounting") renderAccounting();
   };
 
   // Auth & Session Handling
@@ -152,6 +156,7 @@
         loadProducts(),
         loadCategories(),
         loadOrders(),
+        loadAccounting(),
         loadHeroSlides(),
         loadCoupons(),
         loadReviews(),
@@ -159,6 +164,7 @@
         loadStoreSettings()
       ]);
       renderOverviewKPIs();
+      renderAccounting();
     } catch (err) {
       console.error("[Admin App] Master load error:", err);
       showAdminToast("تعذر تحميل بعض البيانات من السيرفر", "error");
@@ -301,6 +307,7 @@
     renderSubCategoryOptions(p.category_label || "");
     $("pPrice").value = p.price || 0;
     $("pOldPrice").value = p.old_price || "";
+    $("pCostPrice").value = p.cost_price || 0;
     $("pWattage").value = p.wattage || "";
     $("pCapacity").value = p.capacity || "";
     $("pBadge").value = p.badge || "";
@@ -581,6 +588,7 @@
         : $("pCategoryLabel").value,
       price: Number($("pPrice").value) || 0,
       old_price: $("pOldPrice").value ? Number($("pOldPrice").value) : null,
+      cost_price: Number($("pCostPrice").value) || 0,
       wattage: $("pWattage").value.trim(),
       capacity: $("pCapacity").value.trim(),
       badge: $("pBadge").value.trim(),
@@ -1988,6 +1996,306 @@
     }
   });
 
+  // ==========================================================================
+  // 9. ORDER ACCOUNTING
+  // ==========================================================================
+  const EXPENSE_CATEGORY_LABELS = {
+    shipping: "شحن وتوصيل",
+    ads: "إعلانات وتسويق",
+    salaries: "رواتب وأجور",
+    rent: "إيجار ومقر",
+    packaging: "تغليف ومستلزمات",
+    returns: "مرتجعات وتعويضات",
+    other: "أخرى"
+  };
+  const PAYMENT_STATUS_LABELS = {
+    pending: "غير محصّل",
+    paid: "محصّل",
+    refunded: "مرتجع"
+  };
+
+  async function loadAccounting() {
+    const [itemsRes, expRes] = await Promise.all([
+      client.from("order_items").select("*"),
+      client.from("expenses").select("*").order("expense_date", { ascending: false })
+    ]);
+    if (itemsRes.error) console.error("loadAccounting items error:", itemsRes.error);
+    if (expRes.error) console.error("loadAccounting expenses error:", expRes.error);
+    orderItemsCache = itemsRes.data || [];
+    expensesCache = expRes.data || [];
+  }
+
+  function accMonthValue() {
+    const input = $("accMonth");
+    if (input && input.value) return input.value;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function orderCost(o) {
+    const items = orderItemsCache.filter(it => it.order_id === o.id);
+    return items.reduce((sum, it) => {
+      const product = productsCache.find(p => p.id === it.product_id)
+        || productsCache.find(p => p.model && it.model && p.model === it.model);
+      const unitCost = Number(product?.cost_price) || 0;
+      return sum + unitCost * (Number(it.qty) || 0);
+    }, 0);
+  }
+
+  function orderProfit(o) {
+    if (o.status === "ملغي") return 0;
+    return (Number(o.total) || 0) - orderCost(o);
+  }
+
+  function accountingOrders() {
+    const month = accMonthValue();
+    if (accAllPeriods) return ordersCache.slice();
+    return ordersCache.filter(o => (o.created_at || "").slice(0, 7) === month);
+  }
+
+  function accountingExpenses(orders) {
+    if (accAllPeriods) return expensesCache.slice();
+    const month = accMonthValue();
+    return expensesCache.filter(e => (e.expense_date || "").slice(0, 7) === month);
+  }
+
+  function renderAccounting() {
+    const body = $("accLedgerBody");
+    if (!body) return;
+
+    const orders = accountingOrders();
+    const expenses = accountingExpenses(orders);
+    const activeOrders = orders.filter(o => o.status !== "ملغي");
+
+    const revenue = activeOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const cogs = activeOrders.reduce((s, o) => s + orderCost(o), 0);
+    const expensesTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const profit = revenue - cogs - expensesTotal;
+    const collected = orders.reduce((s, o) => s + (Number(o.paid_amount) || 0), 0);
+    const outstanding = activeOrders.reduce((s, o) =>
+      s + Math.max(0, (Number(o.total) || 0) - (Number(o.paid_amount) || 0)), 0);
+
+    $("accKpiRevenue").textContent = formatEGP(revenue);
+    $("accKpiCogs").textContent = formatEGP(cogs);
+    $("accKpiExpenses").textContent = formatEGP(expensesTotal);
+    $("accKpiProfit").textContent = formatEGP(profit);
+    $("accKpiProfit").style.color = profit < 0 ? "var(--danger, #b91c1c)" : "var(--success, #15803d)";
+    $("accKpiCollected").textContent = formatEGP(collected);
+    $("accKpiOutstanding").textContent = formatEGP(outstanding);
+    $("accLedgerCount").textContent = `${orders.length} طلب`;
+
+    if (orders.length === 0) {
+      body.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px;" class="muted">لا توجد طلبات في هذه الفترة.</td></tr>`;
+    } else {
+      body.innerHTML = orders.map(o => {
+        const cost = orderCost(o);
+        const p = orderProfit(o);
+        const paid = Number(o.paid_amount) || 0;
+        return `
+          <tr>
+            <td style="font-size:0.78rem; color:var(--text-muted);">${new Date(o.created_at).toLocaleDateString('ar-EG')}</td>
+            <td><strong style="color:#C2410C;">${escapeHTML(o.order_code || "")}</strong></td>
+            <td>${escapeHTML(o.customer || "")}</td>
+            <td><strong>${formatEGP(o.total)}</strong></td>
+            <td>${formatEGP(cost)}</td>
+            <td style="font-weight:800; color:${p < 0 ? '#B91C1C' : '#15803D'};">${formatEGP(p)}</td>
+            <td>
+              <select class="acc-input acc-pay-status" data-order-id="${escapeHTML(o.id)}">
+                ${Object.entries(PAYMENT_STATUS_LABELS).map(([val, label]) =>
+                  `<option value="${val}" ${(o.payment_status || "pending") === val ? "selected" : ""}>${label}</option>`
+                ).join("")}
+              </select>
+            </td>
+            <td>
+              <input type="number" min="0" step="0.01" class="acc-input acc-paid-amount"
+                data-order-id="${escapeHTML(o.id)}" value="${paid}" style="width:110px;" />
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    renderExpensesTable(expenses);
+    renderAccountingBars();
+  }
+
+  function renderExpensesTable(expenses) {
+    const body = $("expensesBody");
+    if (!body) return;
+    if (expenses.length === 0) {
+      body.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px;" class="muted">لا توجد مصاريف مسجلة في هذه الفترة.</td></tr>`;
+      return;
+    }
+    body.innerHTML = expenses.map(e => `
+      <tr>
+        <td style="font-size:0.78rem; color:var(--text-muted);">${escapeHTML(e.expense_date || "")}</td>
+        <td><span class="badge badge-gray">${escapeHTML(EXPENSE_CATEGORY_LABELS[e.category] || e.category)}</span></td>
+        <td>${escapeHTML(e.description)}</td>
+        <td><strong>${formatEGP(e.amount)}</strong></td>
+        <td>
+          <button type="button" class="btn-outline btn-sm acc-del-expense" data-expense-id="${e.id}">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function renderAccountingBars() {
+    const holder = $("accMonthlyBars");
+    if (!holder) return;
+
+    const months = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+
+    const rows = months.map(m => {
+      const orders = ordersCache.filter(o => (o.created_at || "").slice(0, 7) === m && o.status !== "ملغي");
+      const revenue = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+      const cost = orders.reduce((s, o) => s + orderCost(o), 0);
+      const exp = expensesCache
+        .filter(e => (e.expense_date || "").slice(0, 7) === m)
+        .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      return { m, revenue, profit: revenue - cost - exp };
+    });
+
+    const max = Math.max(1, ...rows.map(r => Math.abs(r.revenue)), ...rows.map(r => Math.abs(r.profit)));
+    const monthLabel = m => {
+      const [y, mo] = m.split("-");
+      return new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+    };
+
+    holder.innerHTML = rows.map(r => `
+      <div class="acc-bar-row">
+        <div class="acc-bar-label">${escapeHTML(monthLabel(r.m))}</div>
+        <div class="acc-bar-track">
+          <div class="acc-bar acc-bar-revenue" style="width:${Math.round((r.revenue / max) * 100)}%"></div>
+          <div class="acc-bar acc-bar-profit ${r.profit < 0 ? 'negative' : ''}" style="width:${Math.round((Math.abs(r.profit) / max) * 100)}%"></div>
+        </div>
+        <div class="acc-bar-value">${formatEGP(r.revenue)} · ربح ${formatEGP(r.profit)}</div>
+      </div>
+    `).join("");
+  }
+
+  function downloadAccountingCsv() {
+    const orders = accountingOrders();
+    const lines = [["التاريخ", "رقم الطلب", "العميل", "الإجمالي", "تكلفة البضاعة", "الربح", "حالة الدفع", "المحصّل"]];
+    orders.forEach(o => {
+      lines.push([
+        (o.created_at || "").slice(0, 10),
+        o.order_code || "",
+        o.customer || "",
+        Number(o.total) || 0,
+        orderCost(o),
+        orderProfit(o),
+        PAYMENT_STATUS_LABELS[o.payment_status || "pending"],
+        Number(o.paid_amount) || 0
+      ]);
+    });
+    const csv = "\uFEFF" + lines.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `orders-accounting-${accAllPeriods ? "all" : accMonthValue()}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function bindAccountingEvents() {
+    const monthInput = $("accMonth");
+    if (monthInput && !monthInput.value) {
+      monthInput.value = accMonthValue();
+    }
+
+    monthInput?.addEventListener("change", () => renderAccounting());
+
+    $("accAllPeriods")?.addEventListener("change", (e) => {
+      accAllPeriods = e.target.checked;
+      if (monthInput) monthInput.disabled = accAllPeriods;
+      renderAccounting();
+    });
+
+    $("btnRefreshAccounting")?.addEventListener("click", async () => {
+      await Promise.all([loadOrders(), loadAccounting()]);
+      renderAccounting();
+      showAdminToast("تم تحديث بيانات المحاسبة", "success");
+    });
+
+    $("btnExportAccounting")?.addEventListener("click", downloadAccountingCsv);
+
+    $("accLedgerBody")?.addEventListener("change", async (e) => {
+      const orderId = e.target.dataset.orderId;
+      if (!orderId) return;
+      const order = ordersCache.find(o => o.id === orderId);
+      if (!order) return;
+
+      const patch = {};
+      if (e.target.classList.contains("acc-pay-status")) {
+        patch.payment_status = e.target.value;
+        if (e.target.value === "paid") {
+          patch.paid_amount = Number(order.total) || 0;
+        } else if (e.target.value === "pending") {
+          patch.paid_amount = 0;
+        } else if (e.target.value === "refunded") {
+          patch.paid_amount = 0;
+        }
+      } else if (e.target.classList.contains("acc-paid-amount")) {
+        patch.paid_amount = Math.max(0, Number(e.target.value) || 0);
+      } else {
+        return;
+      }
+
+      const { error } = await client.from("orders").update(patch).eq("id", orderId);
+      if (error) {
+        showAdminToast("تعذر حفظ التعديل: " + error.message, "error");
+        return;
+      }
+      Object.assign(order, patch);
+      renderAccounting();
+      showAdminToast("تم حفظ بيانات الدفع", "success");
+    });
+
+    $("expensesBody")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".acc-del-expense");
+      if (!btn) return;
+      if (!confirm("حذف هذا المصروف نهائياً؟")) return;
+      const { error } = await client.from("expenses").delete().eq("id", btn.dataset.expenseId);
+      if (error) {
+        showAdminToast("تعذر حذف المصروف: " + error.message, "error");
+        return;
+      }
+      expensesCache = expensesCache.filter(x => String(x.id) !== String(btn.dataset.expenseId));
+      renderAccounting();
+      showAdminToast("تم حذف المصروف", "success");
+    });
+
+    $("expenseForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        expense_date: $("expDate").value || new Date().toISOString().slice(0, 10),
+        category: $("expCategory").value,
+        description: $("expDescription").value.trim(),
+        amount: Number($("expAmount").value) || 0
+      };
+      if (!payload.description || payload.amount <= 0) {
+        showAdminToast("أدخل بياناً ومبلغاً أكبر من صفر", "error");
+        return;
+      }
+      const { data, error } = await client.from("expenses").insert(payload).select().single();
+      if (error) {
+        showAdminToast("تعذر حفظ المصروف: " + error.message, "error");
+        return;
+      }
+      expensesCache.unshift(data);
+      $("expenseForm").reset();
+      $("expDate").value = payload.expense_date;
+      renderAccounting();
+      showAdminToast("تم تسجيل المصروف", "success");
+    });
+  }
+
   // Overview KPIs Calculator
   function renderOverviewKPIs() {
     $("kpiTotalProducts").textContent = productsCache.length;
@@ -2188,5 +2496,6 @@
   });
 
   // Check initial session
+  bindAccountingEvents();
   client.auth.getSession().then(({ data }) => renderSession(data.session));
 })();

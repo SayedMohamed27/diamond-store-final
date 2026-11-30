@@ -432,7 +432,7 @@ table {
 
 th {
   background: #F8F6F2;
-  color: var(--text-muted);
+  color: #57534E;
   font-weight: 800;
   font-size: 0.8rem;
   padding: 12px 14px;
@@ -736,4 +736,109 @@ tr:hover td {
 .specs-chips .spec-chip:hover {
   background: var(--accent, #c9a86a);
   color: #fff;
+}
+
+/* ---------- Order accounting tab ---------- */
+.accounting-subtitle {
+  margin: 26px 0 14px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text, #1c1917);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.accounting-subtitle i { color: var(--brand); }
+
+.acc-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.acc-bar-row {
+  display: grid;
+  grid-template-columns: 130px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.acc-bar-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.acc-bar-track {
+  position: relative;
+  height: 18px;
+  background: var(--brand-light);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.acc-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  border-radius: 999px;
+  min-width: 2px;
+}
+.acc-bar-revenue {
+  background: rgba(249, 115, 22, 0.35);
+  height: 100%;
+}
+.acc-bar-profit {
+  background: var(--success);
+  height: 6px;
+  top: auto;
+  bottom: 2px;
+  max-width: 100%;
+}
+.acc-bar-profit.negative { background: var(--danger); }
+.acc-bar-value {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.acc-input {
+  border: 1px solid var(--border, #E7E5E4);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.8rem;
+  background: #fff;
+  font-family: inherit;
+  max-width: 100%;
+}
+.acc-input:focus {
+  outline: 2px solid var(--brand-light);
+  border-color: var(--brand);
+}
+
+.expense-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 18px;
+}
+.expense-form .form-group { margin: 0; }
+
+@media (max-width: 640px) {
+  .acc-bar-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "label value" "track track";
+    gap: 6px 10px;
+  }
+  .acc-bar-label { grid-area: label; }
+  .acc-bar-value { grid-area: value; font-size: 0.7rem; }
+  .acc-bar-track { grid-area: track; }
+}
+
+/* Accounting on phones: stack KPIs and keep wide tables scrollable */
+@media (max-width: 640px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .kpi-card { min-width: 0; }
+  .kpi-value { font-size: 1.05rem; word-break: break-word; }
+  #tab-accounting table { min-width: 640px; }
+  #tab-accounting .table-responsive { max-width: 100%; }
 }
