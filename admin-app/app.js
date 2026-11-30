@@ -2485,6 +2485,7 @@
     const shipping = Number(inv.shipping_cost) || 0;
     const discount = Number(inv.discount) || 0;
     const total = Number(inv.total) || subtotal + shipping - discount;
+    const orderCode = inv.orders?.order_code || inv.order_code || "";
     const date = inv.created_at
       ? new Date(inv.created_at).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" })
       : new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
@@ -2502,6 +2503,7 @@
           <div class="inv-title">فاتورة</div>
           <div class="inv-no">${escapeHTML(inv.invoice_no || "مسودة")}</div>
           <div class="inv-date">${escapeHTML(date)}</div>
+          ${orderCode ? `<div class="inv-date">رقم الطلب: <span style="direction:ltr;">${escapeHTML(orderCode)}</span></div>` : ""}
         </div>
       </div>
 
@@ -2556,22 +2558,49 @@
       </div>
 
       ${inv.notes ? `<div class="inv-notes"><strong>ملاحظات:</strong> ${escapeHTML(inv.notes)}</div>` : ""}
+      <div class="inv-signs">
+        <div class="inv-sign"><span>توقيع البائع</span></div>
+        <div class="inv-sign"><span>توقيع المستلم</span></div>
+      </div>
       <div class="inv-foot">شكراً لتعاملكم مع Diamond Store — هذه الفاتورة صادرة إلكترونياً.</div>
     `;
   }
 
+  let invoicePreviewData = null;
+
   function showInvoicePreview(inv) {
-    $("invoiceSheet").innerHTML = invoiceSheetHtml(inv);
+    invoicePreviewData = inv || null;
+    const sheet = $("invoiceSheet");
+    if (sheet) sheet.innerHTML = invoiceSheetHtml(invoicePreviewData || {});
     openAdminModal("invoicePreviewModal");
   }
 
-  function printInvoiceSheet() {
-    const sheet = $("invoiceSheet");
+  function waitForSheetImages(root) {
+    const pending = Array.from(root.querySelectorAll("img")).map(img =>
+      img.complete ? Promise.resolve() : new Promise(res => {
+        img.addEventListener("load", res, { once: true });
+        img.addEventListener("error", res, { once: true });
+      })
+    );
+    return Promise.race([Promise.all(pending), new Promise(res => setTimeout(res, 3000))]);
+  }
+
+  async function printInvoiceSheet() {
     const area = $("printArea");
-    if (!sheet || !area) return;
-    area.innerHTML = sheet.innerHTML;
+    if (!area) return;
+    if (!invoicePreviewData) {
+      showAdminToast("افتح معاينة الفاتورة أولاً وراجعها قبل الطباعة", "error");
+      return;
+    }
+    area.innerHTML = `<div class="invoice-sheet">${invoiceSheetHtml(invoicePreviewData)}</div>`;
+    await waitForSheetImages(area);
+    const cleanup = () => {
+      area.innerHTML = "";
+      document.removeEventListener("afterprint", cleanup);
+    };
+    document.addEventListener("afterprint", cleanup);
     window.print();
-    area.innerHTML = "";
+    setTimeout(cleanup, 1500);
   }
 
   async function saveInvoice() {
