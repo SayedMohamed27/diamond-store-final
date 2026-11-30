@@ -1152,8 +1152,232 @@ const APPLIANCE_PARTS_LIBRARY = {
 };
 
 
+/* Parts shown in "شرح أجزاء المنتج" and "المكونات بالتفصيل" are read from the
+   product's own description and specs, so the explanation always matches what
+   the product page says instead of a fixed script per appliance type. */
+const PART_KEYWORDS = [
+  [/لوح|ألواح|غيار|وافل|جريل|دونات/, 'fa-layer-group', 'الألواح والإكسسوار'],
+  [/وات|واط|قدرة|قوة/, 'fa-bolt', 'القدرة'],
+  [/سعة|لتر|حجم/, 'fa-box-open', 'السعة'],
+  [/شاشة|تاتش|ديجيتال|رقمي|برامج|تايمر/, 'fa-tablet-screen-button', 'التحكم والبرامج'],
+  [/سخان|تسخين|حرار|بخار/, 'fa-fire-flame-curved', 'التسخين'],
+  [/شفر|تيتانيوم|جرش|طحن|عجن|خفق|كبة/, 'fa-dharmachakra', 'الشفرات والتحضير'],
+  [/مروحة|هواء|كونفكشن|توزيع/, 'fa-fan', 'توزيع الهواء'],
+  [/ستانلس|تيفال|خام|معدن|زجاج|سيراميك/, 'fa-gem', 'الخامات'],
+  [/مقبض|قفل|أمان|عزل|حماية/, 'fa-shield-halved', 'الأمان'],
+  [/فلتر|تنظيف|غسيل|قابل للفك|سهل/, 'fa-filter', 'التنظيف'],
+  [/ضمان|سنة/, 'fa-shield-halved', 'الضمان'],
+  [/دورق|حلة|وعاء|درج|سلة/, 'fa-jar', 'الوعاء'],
+  [/طهي|الأكل|الطعام|مقرمش|ذهبي/, 'fa-utensils', 'الطهي والنتيجة'],
+  [/عائل|أطفال|تجمعات/, 'fa-house', 'مناسب للعائلة'],
+  [/بيت|كافيه|مطعم|محل/, 'fa-shop', 'الاستخدام'],
+  [/شفاف|نافذة|متابعة/, 'fa-eye', 'المتابعة أثناء الطهي'],
+  [/درجة|حرارة|حرار|سخان/, 'fa-temperature-half', 'الحرارة'],
+  [/هادئ|صوت/, 'fa-volume-low', 'الهدوء'],
+  [/خفيف|وزن/, 'fa-feather', 'الوزن'],
+  [/سلك|كابل/, 'fa-plug', 'السلك']
+];
+
+function descriptionChunks(product, s) {
+  const features = product && Array.isArray(product.features) ? product.features : [];
+  const raw = [
+    product && product.shortDesc,
+    product && product.description,
+    features.join(' • '),
+    s && s.subtitle
+  ].filter(Boolean).join(' • ');
+  if (!raw) return [];
+  const normalize = (t) => t.replace(/[\s-]/g, '').toUpperCase();
+  const model = product && product.model ? normalize(String(product.model)) : '';
+  const promo = /تكة ستور|توصيل مجاني|معاينة قبل الاستلام|اطلب|خصم|سعر/;
+  // Links are removed before any splitting: a video URL contains "?" and the
+  // sentence splitter would keep a fragment such as "be/YzoGEYQnMFg" as a part.
+  const clean = (t) => String(t)
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/www\.\S+/g, ' ')
+    .replace(/\?{2,}|�+/g, ' ')
+    .replace(/[•|]+/g, ' ')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, ' ')
+    // Some descriptions write "…(وافل – جريل – ساندوتش)تقدري…" with no space
+    // after the bracket, which glues two words into one.
+    .replace(/\)(?=\S)/g, ') ')
+    .replace(/(\S)\(/g, '$1 (')
+    .replace(/،(?=\S)/g, '، ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const sentences = clean(raw).split(/[.؛!?؟…\n]+/).map(clean).filter(Boolean);
+  const clauses = [];
+  sentences.forEach((sentence) => {
+    // A long sentence usually lists several features separated by commas;
+    // splitting keeps each callout a complete, readable phrase.
+    const pieces = sentence.length <= 110 ? [sentence] : sentence.split(/\s*[،,؛:]\s*/);
+    const merged = [];
+    pieces.map(clean).filter(Boolean).forEach((piece) => {
+      // A piece that starts with a conjunction or is very short is the tail of
+      // the phrase before it ("… ساندوتشات سخنة، وافل مقرمش، أو جريل …"), so it
+      // is joined back instead of becoming a callout of its own.
+      const fragment = /^(أو|و|أما|بل|لكن|ثم|حتى|سواء)\s/.test(piece) || piece.length < 25;
+      if (fragment && merged.length) merged[merged.length - 1] += `، ${piece}`;
+      else merged.push(piece);
+    });
+    merged.forEach((piece) => {
+      if (piece.length >= 25) clauses.push(piece);
+    });
+  });
+  const seen = new Set();
+  // The product's own name at the start of a clause ("ساندوتش ميكر سوكاني
+  // KJ-852 بييجي بـ 3 ألواح …") repeats the title; it is stripped so the
+  // sentence itself, which does explain parts, is kept.
+  const nameWords = String((product && product.name) || '').trim().split(/\s+/).slice(0, 3);
+  const modelText = String((product && product.model) || '').trim();
+  const stripName = (text) => {
+    let words = text.split(/\s+/);
+    let k = 0;
+    while (k < nameWords.length && words[k] === nameWords[k]) k += 1;
+    if (k >= 3) words = words.slice(k);
+    let t = words.join(' ');
+    if (modelText) {
+      const escaped = modelText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      t = t.replace(new RegExp(`^\\s*${escaped}\\s*`, 'i'), '');
+    }
+    return t.replace(/^[-–—:،,)\s]+/, '').trim();
+  };
+  const unique = clauses
+    .map((c) => stripName(c.replace(/^(و|ثم|كما|مع)\s+/, '').replace(/\s+/g, ' ').trim())
+      .replace(/^(وده|ده|كمان|أيضًا|معناه|يعني|بمعنى)\s+/, ''))
+    .filter((c) => c.length >= 25 && !seen.has(c) && seen.add(c))
+    // A clause opening with "سواء …" only lists examples of what you can cook;
+    // it explains no part of the appliance.
+    .filter((c) => !/^سواء\s/.test(c))
+    // A clause left starting with a figure ("3×1 بقدرة 1400 وات هو الحل …")
+    // only reads as an unfinished sentence after the name was stripped.
+    .filter((c) => !/^([\d\u0660-\u0669]|[A-Za-z])/.test(c))
+    // A short line that only repeats the model says nothing about a part; a
+    // longer one that mentions it mid-way is still a real feature sentence.
+    .filter((c) => !promo.test(c) && !(model && normalize(c).includes(model) && c.length < 70));
+  // One clause per part: the callouts explain different parts, so two clauses
+  // sharing a label (say two about the plates) become one. Marketing lines with
+  // no part in them are skipped.
+  const vague = /معمول مخصوص|الحل المثالي|كل حاجة|جهاز واحد|مخصوص ليكي|أنيق وصغير|بكل سهولة|مساعدك|يوفر عليكي|هتحصلي|مساحة وفلوس/;
+  const picked = [];
+  const usedLabels = new Set();
+  // Labelled clauses first, so a fragment that matches no part never pushes a
+  // real part explanation out of the callouts.
+  unique.forEach((c) => {
+    if (vague.test(c)) return;
+    const hit = partKeyword(c);
+    if (!hit) return;
+    if (usedLabels.has(hit[2])) return;
+    usedLabels.add(hit[2]);
+    picked.push(c);
+  });
+  unique.forEach((c) => {
+    if (picked.length >= 4) return;
+    if (vague.test(c) || picked.includes(c)) return;
+    picked.push(c);
+  });
+  return picked.slice(0, 4);
+}
+
+function partKeyword(text) {
+  // A sentence may name the appliance itself ("قلاية ديجيتال مزودة بـ 2 سخان")
+  // or a control ("ديجيتال") before the part it explains; real parts and
+  // features therefore win over the control/appliance wording, and among them
+  // the one named earliest wins.
+  const priority = ['التسخين', 'الشفرات والتحضير', 'الألواح والإكسسوار', 'الوعاء', 'الأمان', 'الخامات', 'توزيع الهواء'];
+  const found = [];
+  PART_KEYWORDS.forEach((entry) => {
+    const m = entry[0].exec(String(text));
+    if (m) found.push({ entry, at: m.index });
+  });
+  if (!found.length) return null;
+  found.sort((a, b) => a.at - b.at);
+  const strong = found.find((f) => priority.includes(f.entry[2]));
+  return (strong || found[0]).entry;
+}
+
+function partFromClause(clause) {
+  const hit = partKeyword(clause);
+  return {
+    label: hit ? hit[2] : 'مميزات',
+    icon: hit ? hit[1] : 'fa-star',
+    text: clause.length > 96 ? `${clause.slice(0, 94).replace(/\s+\S*$/, '').trim()}…` : clause
+  };
+}
+
+function buildProductParts(product, s, count) {
+  const target = Math.max(1, count || 3);
+  const parts = [];
+  const usedLabels = new Set();
+  const push = (label, icon, text, fromSpec) => {
+    // "القدرة" and "القدرة الكهربائية" (or "السعة" and "السعة اللترية") explain
+    // the same thing, so they count as one part.
+    const group = String(label || '')
+      .replace(/^(عدد|خامة|نوع)\s+/, '')
+      .replace(/(الكهربائية|اللترية|الفعّالة)/g, '')
+      .replace(/^الحجم$/, 'السعة')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!label || !text || usedLabels.has(group) || parts.length >= target) return;
+    usedLabels.add(group);
+    parts.push({ label, icon, text: String(text), fromSpec: !!fromSpec });
+  };
+
+  descriptionChunks(product, s).slice(0, 2).forEach((clause) => {
+    const part = partFromClause(clause);
+    push(part.label, part.icon, part.text);
+  });
+
+  productSpecRows(product, target).forEach(([label, value]) => {
+    // The model and brand repeat the product's own name, so they say nothing
+    // about a part of the appliance.
+    if (/^(الموديل|الماركة|الكود|SKU)$/i.test(String(label).trim())) return;
+    const hit = partKeyword(label);
+    push(label, hit ? hit[1] : 'fa-circle-info', value, true);
+  });
+
+  const withUnit = (value, unit) => {
+    if (!value) return '';
+    const text = String(value).trim();
+    return /[^\d.,\s]/.test(text) ? text : `${text} ${unit}`;
+  };
+  [
+    [withUnit(product && product.wattage, 'وات'), 'fa-bolt', 'القدرة'],
+    [withUnit(product && product.capacity, 'لتر'), 'fa-box-open', 'السعة'],
+    [product && product.warranty, 'fa-shield-halved', 'الضمان']
+  ].forEach(([value, icon, label]) => push(label, icon, value, true));
+
+  return parts;
+}
+
 function getHotspotsForAppliance(type, s, product) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
+  const descParts = buildProductParts(product, s, 3);
+  if (descParts.length >= 2) {
+    const usedLabels = new Set();
+    const list = descParts.map((part, i) => {
+      const val = part.text.length > 72
+        ? `${part.text.slice(0, 72).replace(/\s+\S*$/, '').trim()}…`
+        : part.text;
+      // The label must name a part the reader can see in the callout, so a
+      // description clause is relabelled from its shown text; a spec row
+      // already carries a precise label ("عدد الغيارات") and keeps it. Two
+      // callouts never carry the same label: the second falls back to its own.
+      const shown = part.fromSpec ? null : partKeyword(val);
+      let label = shown ? shown[2] : part.label;
+      let icon = shown ? shown[1] : part.icon;
+      if (usedLabels.has(label) && !usedLabels.has(part.label)) {
+        label = part.label;
+        icon = part.icon;
+      }
+      usedLabels.add(label);
+      return { pos: APPLIANCE_PART_POSITIONS[i], icon, label, val };
+    });
+    // The product's own description and specs are the source of truth here:
+    // topping up from the type library would contradict the product (a 3-plate
+    // sandwich maker shown with the library's "7 plates" text), so it is left out.
+    return list;
+  }
   if (lib) {
     return lib.hot.map(([pos, icon, label, val]) => ({
       pos,
@@ -1177,7 +1401,7 @@ function getHotspotsForAppliance(type, s, product) {
   if (type === 'sandwich') {
     return [
       { pos: 'top-right', icon: 'fa-fire-flame-curved', label: 'لمبات البيان والتسخين', val: `تسخين مزدوج ${s.power || '750W-1400W'}` },
-      { pos: 'mid-left', icon: 'fa-layer-group', label: 'الألواح القابلة للفك', val: '7 غيارات تيفال بضغطة زر' },
+      { pos: 'mid-left', icon: 'fa-layer-group', label: 'الألواح القابلة للفك', val: 'ألواح تيفال قابلة للتبديل بضغطة زر' },
       { pos: 'bottom-right', icon: 'fa-shield-halved', label: 'مقبض الأمان والعزل', val: 'عازل للحرارة + قفل محكم' }
     ];
   }
@@ -1212,6 +1436,20 @@ function getHotspotsForAppliance(type, s, product) {
 
 function getExplodedLayersForAppliance(type, s, product) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
+  const descParts = buildProductParts(product, s, 4);
+  if (descParts.length >= 2) {
+    const zs = ['40px', '30px', '20px', '10px'];
+    const list = descParts.map((part, i) => ({
+      icon: part.icon,
+      z: zs[i],
+      tag: `0${i + 1} • ${part.label}`,
+      title: part.label,
+      desc: part.text
+    }));
+    // Same rule as the callouts: the product's own text wins, and the type
+    // library is not mixed in because it can state parts the product lacks.
+    return list;
+  }
   if (lib) {
     return lib.layers.map(([icon, z, tag, title, desc]) => ({
       icon,
@@ -1245,7 +1483,7 @@ function getExplodedLayersForAppliance(type, s, product) {
     return [
       { icon: 'fa-shield-halved', z: '40px', tag: '01 • الغطاء العلوي', title: 'غطاء عازل للحرارة + قفل أمان', desc: 'مقبض بارد الملمس مع لمبات بيان للجاهزية' },
       { icon: 'fa-fire-flame-curved', z: '30px', tag: '02 • التسخين السريع', title: `ملفات تسخين مزدوجة (${s.power || '750W'})`, desc: 'توزيع حراري متساوٍ لتحميص مقرمش في دقائق' },
-      { icon: 'fa-layer-group', z: '20px', tag: '03 • 7 غيارات تيفال', title: '7 أطقم ألواح قابلة للفك بضغطة زر', desc: 'ساندوتش + وافل + جريل + دونات + معمول + جوزية' },
+      { icon: 'fa-layer-group', z: '20px', tag: '03 • ألواح قابلة للفك', title: 'أطقم ألواح قابلة للتبديل بضغطة زر', desc: 'ساندوتش + وافل + جريل حسب الموديل، وتنظيف سهل بعد الفك' },
       { icon: 'fa-microchip', z: '10px', tag: '04 • القاعدة الذكية', title: 'ثرموستات فصل أوتوماتيكي', desc: 'حماية كاملة ضد زيادة الحرارة مع ضمان سنة' }
     ];
   }
@@ -1326,10 +1564,16 @@ function cutoutDataUrl(img) {
 
   // Only near-white pixels connected to the photo border count as the sheet, so white
   // parts inside the appliance itself stay visible.
+  // A white photo sheet is not pure #fff all the way through: JPEG/webp
+  // compression and the soft studio shadow leave it in the 215–250 range.
+  // Treating any border-connected light neutral pixel as sheet removes the
+  // whole panel instead of leaving a pale rectangle around the product.
   const isSheetPixel = (i) => {
     const o = i * 4;
     const r = px[o], g = px[o + 1], b = px[o + 2];
-    return r >= 236 && g >= 236 && b >= 236 && Math.abs(r - g) < 12 && Math.abs(g - b) < 12;
+    const lo = Math.min(r, g, b);
+    const hi = Math.max(r, g, b);
+    return lo >= 216 && hi - lo <= 22;
   };
 
   const removed = new Uint8Array(total);
@@ -1382,7 +1626,7 @@ function cutoutDataUrl(img) {
     const o = i * 4;
     const lightest = Math.min(px[o], px[o + 1], px[o + 2]);
     if (lightest >= 210) {
-      px[o + 3] = Math.round(Math.max(0, Math.min(1, (248 - lightest) / 38)) * 255);
+      px[o + 3] = Math.round(Math.max(0, Math.min(1, (236 - lightest) / 26)) * 255);
     }
   }
 

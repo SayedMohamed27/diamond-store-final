@@ -136,3 +136,59 @@ test("admin-app/app.js: saving a product pushes the new values to its hero slide
   assert.match(app, /await syncHeroSlidesForProduct\(payload\)/);
   assert.match(app, /from\("hero_slides"\)\.update\(patch\)\.eq\("product_id"/);
 });
+
+function appApi() {
+  const noop = () => {};
+  const storage = { getItem: () => null, setItem: noop, removeItem: noop };
+  const el = () => ({ classList: { add: noop, remove: noop, toggle: noop, contains: () => false }, style: {}, addEventListener: noop, querySelectorAll: () => [], setAttribute: noop, appendChild: noop, textContent: "" });
+  const ctx = {
+    console, Promise,
+    setTimeout: noop, clearTimeout: noop, setInterval: noop, clearInterval: noop,
+    fetch: () => Promise.reject(new Error("offline")),
+    localStorage: storage, sessionStorage: storage,
+    navigator: { language: "ar" }, location: { hash: "", search: "", href: "" },
+    matchMedia: () => ({ matches: false, addEventListener: noop }),
+    IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
+    requestAnimationFrame: noop, cancelAnimationFrame: noop, addEventListener: noop
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  ctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, body: el(), head: el(), createElement: el, documentElement: el };
+  vm.createContext(ctx);
+  vm.runInContext(read("app.js"), ctx, { filename: "app.js" });
+  return ctx;
+}
+
+test("hero parts come from the product description instead of a fixed script", () => {
+  const api = appApi();
+  const product = {
+    model: "SK-10113", wattage: "2000", capacity: "10 لتر",
+    shortDesc: "قلاية هوائية سوكاني SK-10113 ديجيتال بسعة 10 لتر وقدرة 2000 وات.\nميزة السخانين بتخلي التسوية أسرع ومتساوية.\nشاشة ديجيتال باللمس فيها برامج جاهزة."
+  };
+  const parts = api.buildProductParts(product, {}, 3);
+  assert.ok(parts.some((p) => p.text.includes("السخانين")), "description clause is not used");
+  const hotspots = api.getHotspotsForAppliance("airfryer", {}, product);
+  assert.equal(hotspots.length, 3);
+  assert.ok(hotspots.some((h) => h.val.includes("السخانين")));
+  assert.ok(hotspots.some((h) => h.val.includes("شاشة ديجيتال")));
+});
+
+test("a one-line product description still drives the parts and the type library never contradicts it", () => {
+  const api = appApi();
+  const product = {
+    model: "KJ-852", wattage: "1400", capacity: "3 ألواح",
+    shortDesc: "قدرة عالية 1400 وات لتسخين فائق السرعة مع 3 ألواح قابلة للفك وإمكانية فتح الجهاز 180 درجة كشواية مسطحة.",
+    features: [
+      "3 ألواح قابلة للتبديل (وافل – جريل – ساندوتش) بضغطة زر",
+      "مقبض عازل للحرارة مع قفل أمان محكم"
+    ],
+    specs: { "الخامة": "ستانلس ستيل + تيفال غير لاصق" }
+  };
+  const parts = api.buildProductParts(product, {}, 3);
+  assert.ok(parts.some((p) => p.text.includes("ألواح")), "one-line description gave no parts");
+  const hotspots = api.getHotspotsForAppliance("sandwich", {}, product);
+  assert.equal(hotspots.length, 3);
+  const text = [parts, hotspots].flat().map((p) => `${p.label || ""} ${p.text || ""} ${p.val || ""}`).join(" | ");
+  assert.ok(!/7 غيارات|7 أطقم/.test(text), "type-library copy contradicts the product: " + text);
+  assert.ok(hotspots.some((h) => /ألواح|مقبض/.test(h.val)), "features are not used: " + text);
+});
