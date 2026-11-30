@@ -107,6 +107,22 @@
     if (tabName === "invoices") renderInvoicesTable();
   };
 
+  // Filter the sidebar menu from the header search
+  const navSearch = document.getElementById("navSearch");
+  if (navSearch) {
+    navSearch.addEventListener("input", () => {
+      const query = navSearch.value.trim();
+      let visible = 0;
+      document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+        const matches = !query || btn.textContent.includes(query);
+        btn.classList.toggle("nav-hidden", !matches);
+        if (matches) visible += 1;
+      });
+      const empty = document.getElementById("navSearchEmpty");
+      if (empty) empty.hidden = visible > 0;
+    });
+  }
+
   // Auth & Session Handling
   async function renderSession(session) {
     if (!session?.user) {
