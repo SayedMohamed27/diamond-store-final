@@ -225,7 +225,8 @@ body {
   font-weight: 800;
   letter-spacing: -0.3px;
   color: var(--text-dark);
-  line-height: 1.15;
+  line-height: 1.25;
+  padding-bottom: 2px;
   text-transform: none;
 }
 
