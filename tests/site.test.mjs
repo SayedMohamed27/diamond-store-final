@@ -136,3 +136,39 @@ test("admin-app/app.js: saving a product pushes the new values to its hero slide
   assert.match(app, /await syncHeroSlidesForProduct\(payload\)/);
   assert.match(app, /from\("hero_slides"\)\.update\(patch\)\.eq\("product_id"/);
 });
+
+function appApi() {
+  const noop = () => {};
+  const storage = { getItem: () => null, setItem: noop, removeItem: noop };
+  const el = () => ({ classList: { add: noop, remove: noop, toggle: noop, contains: () => false }, style: {}, addEventListener: noop, querySelectorAll: () => [], setAttribute: noop, appendChild: noop, textContent: "" });
+  const ctx = {
+    console, Promise,
+    setTimeout: noop, clearTimeout: noop, setInterval: noop, clearInterval: noop,
+    fetch: () => Promise.reject(new Error("offline")),
+    localStorage: storage, sessionStorage: storage,
+    navigator: { language: "ar" }, location: { hash: "", search: "", href: "" },
+    matchMedia: () => ({ matches: false, addEventListener: noop }),
+    IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
+    requestAnimationFrame: noop, cancelAnimationFrame: noop, addEventListener: noop
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  ctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, body: el(), head: el(), createElement: el, documentElement: el };
+  vm.createContext(ctx);
+  vm.runInContext(read("app.js"), ctx, { filename: "app.js" });
+  return ctx;
+}
+
+test("hero parts come from the product description instead of a fixed script", () => {
+  const api = appApi();
+  const product = {
+    model: "SK-10113", wattage: "2000", capacity: "10 لتر",
+    shortDesc: "قلاية هوائية سوكاني SK-10113 ديجيتال بسعة 10 لتر وقدرة 2000 وات.\nميزة السخانين بتخلي التسوية أسرع ومتساوية.\nشاشة ديجيتال باللمس فيها برامج جاهزة."
+  };
+  const parts = api.buildProductParts(product, {}, 3);
+  assert.ok(parts.some((p) => p.text.includes("السخانين")), "description clause is not used");
+  const hotspots = api.getHotspotsForAppliance("airfryer", {}, product);
+  assert.equal(hotspots.length, 3);
+  assert.ok(hotspots.some((h) => h.val.includes("السخانين")));
+  assert.ok(hotspots.some((h) => h.val.includes("شاشة ديجيتال")));
+});

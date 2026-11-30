@@ -1152,8 +1152,132 @@ const APPLIANCE_PARTS_LIBRARY = {
 };
 
 
+/* Parts shown in "شرح أجزاء المنتج" and "المكونات بالتفصيل" are read from the
+   product's own description and specs, so the explanation always matches what
+   the product page says instead of a fixed script per appliance type. */
+const PART_KEYWORDS = [
+  [/لوح|ألواح|غيار|وافل|جريل|دونات/, 'fa-layer-group', 'الألواح والإكسسوار'],
+  [/وات|واط|قدرة|قوة/, 'fa-bolt', 'القدرة'],
+  [/سعة|لتر|حجم/, 'fa-box-open', 'السعة'],
+  [/شاشة|تاتش|ديجيتال|رقمي|برامج|تايمر/, 'fa-tablet-screen-button', 'التحكم والبرامج'],
+  [/سخان|تسخين|حرار|بخار/, 'fa-fire-flame-curved', 'التسخين'],
+  [/شفر|تيتانيوم|جرش|طحن|عجن|خفق|كبة/, 'fa-dharmachakra', 'الشفرات والتحضير'],
+  [/مروحة|هواء|كونفكشن|توزيع/, 'fa-fan', 'توزيع الهواء'],
+  [/ستانلس|تيفال|خام|معدن|زجاج|سيراميك/, 'fa-gem', 'الخامات'],
+  [/مقبض|قفل|أمان|عزل|حماية/, 'fa-shield-halved', 'الأمان'],
+  [/فلتر|تنظيف|غسيل|قابل للفك|سهل/, 'fa-filter', 'التنظيف'],
+  [/ضمان|سنة/, 'fa-shield-halved', 'الضمان'],
+  [/دورق|حلة|وعاء|درج|قلاية|سلة/, 'fa-jar', 'الوعاء'],
+  [/طهي|الأكل|الطعام|مقرمش|ذهبي/, 'fa-utensils', 'الطهي والنتيجة'],
+  [/عائل|بيت|تجمعات/, 'fa-house', 'مناسب للعائلة'],
+  [/شفاف|نافذة|متابعة/, 'fa-eye', 'المتابعة أثناء الطهي'],
+  [/درجة|حرارة|حرار|سخان/, 'fa-temperature-half', 'الحرارة'],
+  [/هادئ|صوت/, 'fa-volume-low', 'الهدوء'],
+  [/خفيف|وزن/, 'fa-feather', 'الوزن'],
+  [/سلك|كابل/, 'fa-plug', 'السلك']
+];
+
+function descriptionChunks(product, s) {
+  const raw = [
+    product && product.shortDesc,
+    product && product.description,
+    s && s.subtitle
+  ].filter(Boolean).join(' • ');
+  if (!raw) return [];
+  const chunks = [];
+  String(raw).replace(/\s+/g, ' ')
+    .split(/[\n•|.؛!?؟…]+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .forEach((sentence) => {
+      if (sentence.length <= 120) {
+        chunks.push(sentence);
+      } else {
+        chunks.push(`${sentence.slice(0, 120).replace(/\s+\S*$/, '').trim()}…`);
+      }
+    });
+  const seen = new Set();
+  const normalize = (t) => t.replace(/[\s-]/g, '').toUpperCase();
+  const model = product && product.model ? normalize(String(product.model)) : '';
+  const promo = /تكة ستور|توصيل مجاني|معاينة قبل الاستلام|اطلب|خصم|سعر/;
+  const cleaned = chunks
+    .map((c) => c.replace(/^(و|ثم|كما|مع)\s+/, '').replace(/\s+/g, ' ').trim())
+    .filter((c) => c.length >= 14 && !seen.has(c) && seen.add(c));
+  // The opening sentence is usually the product's own name and marketing
+  // intro; the feature sentences after it describe the actual parts. When a
+  // description only has that intro, the curated type copy is better, so the
+  // caller gets no description parts at all and falls back to it.
+  const feature = cleaned.filter((c) => !promo.test(c) && !(model && normalize(c).includes(model)));
+  return feature.length >= 2 ? feature.slice(0, 4) : [];
+}
+
+function partFromClause(clause) {
+  const hit = PART_KEYWORDS.find(([re]) => re.test(clause));
+  return {
+    label: hit ? hit[2] : 'من وصف المنتج',
+    icon: hit ? hit[1] : 'fa-circle-info',
+    text: clause.length > 96 ? `${clause.slice(0, 94).trim()}…` : clause
+  };
+}
+
+function buildProductParts(product, s, count) {
+  const target = Math.max(1, count || 3);
+  const parts = [];
+  const usedLabels = new Set();
+  const push = (label, icon, text) => {
+    if (!label || !text || usedLabels.has(label) || parts.length >= target) return;
+    usedLabels.add(label);
+    parts.push({ label, icon, text: String(text) });
+  };
+
+  descriptionChunks(product, s).slice(0, 2).forEach((clause) => {
+    const part = partFromClause(clause);
+    push(part.label, part.icon, part.text);
+  });
+
+  productSpecRows(product, target).forEach(([label, value]) => {
+    const hit = PART_KEYWORDS.find(([re]) => re.test(label));
+    push(label, hit ? hit[1] : 'fa-circle-info', value);
+  });
+
+  const withUnit = (value, unit) => {
+    if (!value) return '';
+    const text = String(value).trim();
+    return /[^\d.,\s]/.test(text) ? text : `${text} ${unit}`;
+  };
+  [
+    [withUnit(product && product.wattage, 'وات'), 'fa-bolt', 'القدرة'],
+    [withUnit(product && product.capacity, 'لتر'), 'fa-box-open', 'السعة'],
+    [product && product.warranty, 'fa-shield-halved', 'الضمان']
+  ].forEach(([value, icon, label]) => push(label, icon, value));
+
+  return parts;
+}
+
 function getHotspotsForAppliance(type, s, product) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
+  const descParts = buildProductParts(product, s, 3);
+  if (descParts.length >= 2) {
+    const list = descParts.map((part, i) => ({
+      pos: APPLIANCE_PART_POSITIONS[i],
+      icon: part.icon,
+      label: part.label,
+      val: part.text.length > 72
+        ? `${part.text.slice(0, 72).replace(/\s+\S*$/, '').trim()}…`
+        : part.text
+    }));
+    if (lib) {
+      lib.hot.map(([, icon, label, val]) => ({
+        icon,
+        label: partValue(label, s, product),
+        val: partValue(val, s, product)
+      })).forEach((item) => {
+        if (list.length >= 3 || list.some((x) => x.label === item.label)) return;
+        list.push({ ...item, pos: APPLIANCE_PART_POSITIONS[list.length] });
+      });
+    }
+    return list;
+  }
   if (lib) {
     return lib.hot.map(([pos, icon, label, val]) => ({
       pos,
@@ -1212,6 +1336,30 @@ function getHotspotsForAppliance(type, s, product) {
 
 function getExplodedLayersForAppliance(type, s, product) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
+  const descParts = buildProductParts(product, s, 4);
+  if (descParts.length >= 2) {
+    const zs = ['40px', '30px', '20px', '10px'];
+    const list = descParts.map((part, i) => ({
+      icon: part.icon,
+      z: zs[i],
+      tag: `0${i + 1} • ${part.label}`,
+      title: part.label,
+      desc: part.text
+    }));
+    if (lib) {
+      lib.layers.map(([icon, z, tag, title, desc]) => ({
+        icon,
+        z,
+        tag,
+        title: partValue(title, s, product),
+        desc: partValue(desc, s, product)
+      })).forEach((item) => {
+        if (list.length >= 4 || list.some((x) => x.title === item.title)) return;
+        list.push({ ...item, tag: `0${list.length + 1} • ${item.title}` });
+      });
+    }
+    return list;
+  }
   if (lib) {
     return lib.layers.map(([icon, z, tag, title, desc]) => ({
       icon,
@@ -1326,10 +1474,16 @@ function cutoutDataUrl(img) {
 
   // Only near-white pixels connected to the photo border count as the sheet, so white
   // parts inside the appliance itself stay visible.
+  // A white photo sheet is not pure #fff all the way through: JPEG/webp
+  // compression and the soft studio shadow leave it in the 215–250 range.
+  // Treating any border-connected light neutral pixel as sheet removes the
+  // whole panel instead of leaving a pale rectangle around the product.
   const isSheetPixel = (i) => {
     const o = i * 4;
     const r = px[o], g = px[o + 1], b = px[o + 2];
-    return r >= 236 && g >= 236 && b >= 236 && Math.abs(r - g) < 12 && Math.abs(g - b) < 12;
+    const lo = Math.min(r, g, b);
+    const hi = Math.max(r, g, b);
+    return lo >= 216 && hi - lo <= 22;
   };
 
   const removed = new Uint8Array(total);
@@ -1382,7 +1536,7 @@ function cutoutDataUrl(img) {
     const o = i * 4;
     const lightest = Math.min(px[o], px[o + 1], px[o + 2]);
     if (lightest >= 210) {
-      px[o + 3] = Math.round(Math.max(0, Math.min(1, (248 - lightest) / 38)) * 255);
+      px[o + 3] = Math.round(Math.max(0, Math.min(1, (236 - lightest) / 26)) * 255);
     }
   }
 

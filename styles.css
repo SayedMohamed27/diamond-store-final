@@ -6217,7 +6217,7 @@ body {
   width: 96px;
   height: 82px;
   border-radius: 16px;
-  background: #ffffff;
+  background: linear-gradient(160deg, #FFF7EF 0%, #FCEBDA 100%);
   border: 1.5px solid var(--brand);
   padding: 5px;
   box-shadow: 0 8px 20px rgba(30, 36, 25, 0.12);
@@ -6392,8 +6392,8 @@ body {
   width: 46px;
   height: 46px;
   border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid var(--border);
+  background: linear-gradient(160deg, #FFF7EF 0%, #FCEBDA 100%);
+  border: 1px solid rgba(198, 140, 98, 0.24);
   padding: 3px;
   flex-shrink: 0;
   display: flex;
