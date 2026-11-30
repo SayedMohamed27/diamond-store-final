@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261202b" />
+  <link rel="stylesheet" href="styles.css?v=20261202c" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="app.js?v=20261201d"></script>
@@ -67,6 +67,10 @@
             <p id="signedInAs" class="muted" style="font-size:0.8rem; margin:0;"></p>
           </div>
         </div>
+        <div class="header-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input id="navSearch" type="search" placeholder="ابحث عن قسم في اللوحة..." autocomplete="off" aria-label="بحث في أقسام اللوحة" />
+        </div>
         <div style="display:flex; gap:10px;">
           <a href="../index.html" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm" style="text-decoration:none;">
             <i class="fa-solid fa-store"></i> عرض المتجر
@@ -121,6 +125,7 @@
         <button class="nav-tab-btn" data-tab="users" id="navUsersTab" style="display:none;">
           <i class="fa-solid fa-users-gear"></i> المستخدمون
         </button>
+        <p id="navSearchEmpty" class="nav-search-empty" hidden>لا يوجد قسم بهذا الاسم</p>
       </nav>
 
       <!-- TAB 1: OVERVIEW -->

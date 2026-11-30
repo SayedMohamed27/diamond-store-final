@@ -2156,3 +2156,168 @@ td[data-label="الترتيب"] strong {
     color: #111 !important;
   }
 }
+
+/* ==========================================================================
+   Sidebar shell — dashboard layout with a menu column (reference style)
+   ========================================================================== */
+
+.header-search {
+  position: relative;
+  flex: 1 1 320px;
+  max-width: 480px;
+  min-width: 180px;
+}
+
+.header-search i {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.header-search input {
+  width: 100%;
+  height: 42px;
+  border-radius: 999px;
+  padding: 0 42px 0 16px;
+  padding-inline-start: 42px;
+  background: #10151C;
+  border: 1px solid var(--border);
+  color: var(--text-dark);
+  font-size: 0.85rem;
+}
+
+.header-search input::placeholder {
+  color: #6E7887;
+}
+
+.header-search input:focus {
+  outline: none;
+  border-color: rgba(255, 138, 60, 0.5);
+  box-shadow: 0 0 0 4px rgba(255, 138, 60, 0.12);
+}
+
+.nav-hidden {
+  display: none !important;
+}
+
+.nav-search-empty {
+  margin: 8px 6px 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.notice {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  color: var(--text-body);
+}
+
+.notice h1 {
+  color: var(--text-dark);
+}
+
+@media (min-width: 1100px) {
+  #appShell:not(.auth-mode) {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "nav main";
+    align-items: start;
+    column-gap: 18px;
+    row-gap: 16px;
+    width: min(100% - 40px, 1480px);
+    padding-top: 24px;
+  }
+
+  #appShell:not(.auth-mode) > .dashboard-header {
+    grid-area: header;
+  }
+
+  #appShell:not(.auth-mode) > .admin-nav-bar {
+    grid-area: nav;
+    position: sticky;
+    top: 20px;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 12px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    border-radius: 20px;
+    background: #141920;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 30px 50px -40px rgba(0, 0, 0, 0.95);
+  }
+
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: right;
+    padding: 10px 12px;
+    border-radius: 11px;
+    font-size: 0.87rem;
+  }
+
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn i {
+    width: 18px;
+    text-align: center;
+  }
+
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-badge-pill {
+    margin-inline-start: auto;
+  }
+
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn:nth-child(5),
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn:nth-child(7),
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn:nth-child(10) {
+    position: relative;
+    margin-top: 12px;
+  }
+
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn:nth-child(5)::before,
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn:nth-child(7)::before,
+  #appShell:not(.auth-mode) > .admin-nav-bar .nav-tab-btn:nth-child(10)::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    inset-inline: 6px;
+    height: 1px;
+    background: var(--border-soft);
+  }
+
+  #appShell:not(.auth-mode) > .tab-section {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  #appShell:not(.auth-mode) .dashboard-header {
+    position: sticky;
+    top: 12px;
+    z-index: 60;
+  }
+
+  #appShell:not(.auth-mode) > .notice {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1099px) {
+  .header-search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .admin-nav-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
