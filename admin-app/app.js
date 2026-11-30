@@ -103,6 +103,11 @@
     document.querySelectorAll(".tab-section").forEach(sec => {
       sec.classList.toggle("active", sec.id === `tab-${tabName}`);
     });
+    const activeBtn = document.querySelector(`.nav-tab-btn[data-tab="${tabName}"]`);
+    const title = document.getElementById("pageTitle");
+    if (activeBtn && title) {
+      title.textContent = activeBtn.textContent.replace(/\d+/g, "").trim();
+    }
     if (tabName === "accounting") renderAccounting();
     if (tabName === "invoices") renderInvoicesTable();
   };

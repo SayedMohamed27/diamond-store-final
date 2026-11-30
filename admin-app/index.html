@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261203a" />
+  <link rel="stylesheet" href="styles.css?v=20261203b" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="app.js?v=20261201d"></script>
@@ -58,10 +58,9 @@
       <!-- Top Header -->
       <header class="dashboard-header">
         <div class="header-user-info">
-          <div class="brand-mark" style="width:44px; height:44px; font-size:20px;"><i class="fa-solid fa-gem"></i></div>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <h1 style="font-size:1.3rem; margin:0;">لوحة تحكم Diamond Store</h1>
+              <h1 id="pageTitle" style="font-size:1.2rem; margin:0;">نظرة عامة</h1>
               <span id="roleBadge" class="user-badge">مشرف</span>
             </div>
             <p id="signedInAs" class="muted" style="font-size:0.8rem; margin:0;"></p>
@@ -83,6 +82,13 @@
 
       <!-- Navigation Tabs -->
       <nav class="admin-nav-bar">
+        <div class="side-brand">
+          <div class="side-brand-mark"><i class="fa-solid fa-gem"></i></div>
+          <div class="side-brand-text">
+            <strong>Diamond Store</strong>
+            <span>لوحة التحكم</span>
+          </div>
+        </div>
         <p class="nav-group-label">الرئيسية</p>
         <button class="nav-tab-btn active" data-tab="overview">
           <i class="fa-solid fa-chart-pie"></i> نظرة عامة
