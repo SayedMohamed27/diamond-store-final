@@ -11,10 +11,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261130c" />
+  <link rel="stylesheet" href="styles.css?v=20261201d" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=20261201c"></script>
+  <script defer src="app.js?v=20261201d"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -1282,19 +1282,22 @@
         <div class="invoice-preview-scroll">
           <div id="invoiceSheet" class="invoice-sheet"></div>
         </div>
-        <div class="modal-footer no-print" style="display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid var(--border);">
+        <div class="modal-footer no-print" style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:16px 22px; border-top:1px solid var(--border);">
+          <span class="muted" style="font-size:0.78rem;">راجع الفاتورة كما ستُطبع ثم اضغط «طباعة الفاتورة».</span>
+          <div style="display:flex; gap:10px;">
           <button type="button" class="btn-outline" onclick="closeAdminModal('invoicePreviewModal')">إغلاق</button>
           <button type="button" class="btn-brand" id="btnPrintInvoice"><i class="fa-solid fa-print"></i> طباعة الفاتورة</button>
+          </div>
         </div>
       </div>
     </div>
-
-    <div id="printArea"></div>
 
     <!-- Toast Notifications -->
     <div class="admin-toast-stack" id="adminToastStack"></div>
 
     <footer>© Diamond Store · مركز التحكم وإدارة المتجر الإلكتروني · Supabase Backend</footer>
   </main>
+
+  <div id="printArea"></div>
 </body>
 </html>
