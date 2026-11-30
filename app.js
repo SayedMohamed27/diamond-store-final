@@ -621,6 +621,20 @@ function initHeroShowcase() {
 
   if (!stage) return;
 
+  // The entrance animation uses fill-mode "both", which pins the inline
+  // parallax transform. Drop the class once it has played so the product can
+  // still rotate under the cursor on every later slide.
+  if (frame) {
+    frame.addEventListener('animationend', (e) => {
+      if (e.animationName === 'stageProductTransition') frame.classList.remove('stage-switching');
+    });
+  }
+
+  // Pause the rotation while the visitor is picking a product or reading the
+  // price badge, but not simply because the cursor is over the stage.
+  pauseHeroWhileHovering(document.getElementById('heroNavStrip'));
+  pauseHeroWhileHovering(document.getElementById('heroFloatPriceBadge'));
+
   let isDraggingStage = false;
   let dragStartX = 0;
   let dragStartY = 0;
@@ -643,13 +657,13 @@ function initHeroShowcase() {
     }
   };
 
+  // Pointer parallax only — hovering the stage must not stop the slideshow,
+  // otherwise the products look frozen as soon as the cursor rests on them.
   stage.addEventListener('mouseenter', () => {
-    state.heroPaused = true;
     stage.classList.add('is-interacting');
   });
 
   stage.addEventListener('mouseleave', () => {
-    state.heroPaused = false;
     isDraggingStage = false;
     stage.classList.remove('is-interacting', 'is-dragging');
     currentRotX = 0;
@@ -728,14 +742,26 @@ function initHeroShowcase() {
   }, { passive: true });
 }
 
+const HERO_CYCLE_MS = 6500;
+
 function startHeroLoop() {
   clearInterval(state.heroTimer);
   state.heroTimer = setInterval(() => {
-    if (state.heroPaused) return;
+    // Never advance while the tab is hidden or the visitor is choosing a slide.
+    if (state.heroPaused || document.hidden) return;
     const slides = state.heroSlides.length ? state.heroSlides : DEFAULT_HERO_SLIDES;
+    if (!slides.length) return;
     const next = (state.activeHeroSlide + 1) % slides.length;
     renderHeroSlide(next);
-  }, 6500);
+  }, HERO_CYCLE_MS);
+}
+
+function pauseHeroWhileHovering(el) {
+  if (!el) return;
+  el.addEventListener('mouseenter', () => { state.heroPaused = true; });
+  el.addEventListener('mouseleave', () => { state.heroPaused = false; });
+  el.addEventListener('focusin', () => { state.heroPaused = true; });
+  el.addEventListener('focusout', () => { state.heroPaused = false; });
 }
 
 window.stepHeroSlide = function(delta) {
@@ -822,7 +848,13 @@ function renderHeroSlide(index) {
   }
 
   const galleryCard = document.querySelector('.hero-gallery-card');
-  if (galleryCard) galleryCard.classList.toggle('clean-photo-mode', state.hero3DViewMode === 'photo');
+  if (galleryCard) {
+    galleryCard.classList.toggle('clean-photo-mode', state.hero3DViewMode === 'photo');
+    // One-shot spotlight sweep across the stage on every product change.
+    galleryCard.classList.remove('is-switching');
+    void galleryCard.offsetWidth;
+    galleryCard.classList.add('is-switching');
+  }
 
   // Sync compact toolbar mode & explanation arrows buttons
   document.querySelectorAll('#hero3DModeBar .hero-mode-btn[data-mode]').forEach(btn => {
@@ -843,16 +875,10 @@ function renderHeroSlide(index) {
   const floatTop = document.getElementById('heroFloatTopText');
   const floatBot = document.getElementById('heroFloatBottomText');
   const floatPrice = document.getElementById('heroFloatPriceVal');
-  const slideCounter = document.getElementById('heroSlideCounter');
   const warrantyTxt = state.settings?.warrantyText || 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';
   if (floatTop) floatTop.textContent = normalizeDigits(`${s.model} • ${s.power}`);
   if (floatBot) floatBot.textContent = warrantyTxt;
   if (floatPrice) floatPrice.textContent = normalizeDigits(s.price || 'شحن مجاني');
-  if (slideCounter) {
-    const cur = String(state.activeHeroSlide + 1).padStart(2, '0');
-    const tot = String(slides.length).padStart(2, '0');
-    slideCounter.textContent = `${cur} / ${tot}`;
-  }
 
   const primaryBtn = document.getElementById('heroShopCatBtn');
   if (primaryBtn) {
@@ -865,25 +891,44 @@ function renderHeroSlide(index) {
     detailBtn.onclick = () => openProductPage(s.productId);
   }
 
-  // Render Sleek Vertical Thumbnail Sidebar
+  // Thumbnail sidebar: build the list once, then only move the active state.
+  // Rebuilding it on every autoplay tick reloaded the images, re-ran the
+  // white-background cutout and reset the rail's scroll position.
   const navStrip = document.getElementById('heroNavStrip');
   if (navStrip) {
-    navStrip.innerHTML = slides.map((item, idx) => `
-      <div class="hero-thumb-item ${idx === state.activeHeroSlide ? 'active' : ''}" onclick="goToHeroSlide(${idx})">
-        <div class="thumb-img-box">
-          <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.model)}" loading="lazy" decoding="async" width="80" height="80" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
-        </div>
-        <div class="thumb-meta-col">
-          <div class="thumb-sku-row">
-            <span class="thumb-model">${escapeHTML(item.model)}</span>
-            <span class="thumb-power">${escapeHTML(item.power)}</span>
+    const signature = slides
+      .map(item => [item.productId, item.model, item.image, item.price, item.power].join('|'))
+      .join('~');
+    if (navStrip.dataset.signature !== signature) {
+      navStrip.dataset.signature = signature;
+      navStrip.innerHTML = slides.map((item, idx) => `
+        <div class="hero-thumb-item" onclick="goToHeroSlide(${idx})"
+             role="button" tabindex="0" aria-label="معاينة ${escapeHTML(item.model)}"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToHeroSlide(${idx})}">
+          <div class="thumb-img-box">
+            <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.model)}" loading="lazy" decoding="async" width="80" height="80" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
           </div>
-          <div class="thumb-price">${escapeHTML(item.price)}</div>
+          <div class="thumb-meta-col">
+            <div class="thumb-sku-row">
+              <span class="thumb-model">${escapeHTML(item.model)}</span>
+              <span class="thumb-power">${escapeHTML(item.power)}</span>
+            </div>
+            <div class="thumb-price">${escapeHTML(item.price)}</div>
+          </div>
+          <div class="thumb-progress"></div>
         </div>
-        <div class="thumb-progress"></div>
-      </div>
-    `).join('');
-    navStrip.querySelectorAll('.thumb-img-box img').forEach(img => applyHeroCutout(img, img.getAttribute('src')));
+      `).join('');
+      navStrip.querySelectorAll('.thumb-img-box img').forEach(img => applyHeroCutout(img, img.getAttribute('src')));
+    }
+    const thumbs = navStrip.querySelectorAll('.hero-thumb-item');
+    thumbs.forEach((el, idx) => el.classList.toggle('active', idx === state.activeHeroSlide));
+    const activeThumb = thumbs[state.activeHeroSlide];
+    if (activeThumb && navStrip.dataset.lastActive !== String(state.activeHeroSlide)) {
+      navStrip.dataset.lastActive = String(state.activeHeroSlide);
+      try {
+        activeThumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      } catch (e) { /* older browsers: keep the list where it is */ }
+    }
   }
 }
 

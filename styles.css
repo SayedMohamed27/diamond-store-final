@@ -1089,7 +1089,7 @@ body {
   animation: fillProgress 6s linear forwards;
 }
 
-.hero-studio-stage.is-interacting .hero-thumb-item.active .thumb-progress {
+.hero-studio-stage.is-dragging .hero-thumb-item.active .thumb-progress {
   animation-play-state: paused;
 }
 
@@ -8420,60 +8420,69 @@ h1, h2, h3, h4, h5, h6,
   border-color: rgba(255, 127, 0, 0.28) !important;
 }
 
+/* Harmonised hero palette: warm ivory → sand, one accent orange, espresso anchor.
+   (Replaces the four competing oranges that made the stage look patchy.) */
 .hero-showcase {
+  --hero-ivory: #FFFBF6;
+  --hero-sand: #FBF1E7;
+  --hero-sand-deep: #F6E4D4;
+  --hero-hairline: rgba(178, 119, 74, 0.24);
+  --hero-espresso: #2A1509;
+  --hero-cycle: 6.5s;
   background:
-    radial-gradient(circle at 20% 22%, rgba(255, 127, 0, 0.22) 0%, transparent 46%),
-    radial-gradient(circle at 78% 32%, rgba(255, 166, 77, 0.2) 0%, transparent 52%),
-    linear-gradient(180deg, #FFE8D1 0%, #FFF2E4 52%, #FFF9F3 100%) !important;
-  border-bottom: 1.5px solid #FFCFA1 !important;
+    radial-gradient(900px 460px at 84% 2%, rgba(255, 168, 92, 0.16) 0%, transparent 62%),
+    radial-gradient(720px 420px at 8% 92%, rgba(214, 128, 64, 0.1) 0%, transparent 60%),
+    linear-gradient(168deg, var(--hero-ivory) 0%, var(--hero-sand) 52%, var(--hero-sand-deep) 100%) !important;
+  border-bottom: 1px solid #EFDAC6 !important;
 }
 
 .hero-exhibition-layout .hero-gallery-card {
   background:
-    radial-gradient(circle at 50% 42%, #FFFAF5 0%, #FFEEE0 58%, #FFE0C4 100%) !important;
-  border: 2px solid rgba(255, 127, 0, 0.34) !important;
+    radial-gradient(circle at 50% 40%, #FFFFFF 0%, #FFFAF5 48%, #FCEEDF 100%) !important;
+  border: 1.5px solid var(--hero-hairline) !important;
+  border-radius: 24px !important;
   box-shadow:
-    0 24px 56px rgba(255, 127, 0, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+    0 24px 54px rgba(126, 74, 38, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }
 
 .stage-ambient-backlight {
-  background: radial-gradient(circle, rgba(255, 127, 0, 0.36) 0%, rgba(255, 166, 77, 0.15) 48%, transparent 72%) !important;
+  background: radial-gradient(circle, rgba(255, 148, 64, 0.24) 0%, rgba(255, 190, 132, 0.1) 50%, transparent 74%) !important;
 }
 
 .hero-exhibition-layout .hero-3d-halo {
-  border-color: rgba(255, 127, 0, 0.32) !important;
-  box-shadow: 0 0 55px rgba(255, 127, 0, 0.24), inset 0 0 35px rgba(255, 127, 0, 0.14) !important;
+  border-color: rgba(214, 140, 84, 0.3) !important;
+  box-shadow: 0 0 48px rgba(214, 140, 84, 0.18), inset 0 0 32px rgba(214, 140, 84, 0.1) !important;
 }
 
 .pedestal-upward-glow {
-  background: radial-gradient(ellipse at center, rgba(255, 127, 0, 0.36) 0%, rgba(255, 166, 77, 0.12) 55%, transparent 75%) !important;
+  background: radial-gradient(ellipse at center, rgba(232, 126, 42, 0.3) 0%, rgba(246, 190, 140, 0.1) 55%, transparent 75%) !important;
 }
 
 .pedestal-disc-top {
-  background: radial-gradient(ellipse at 50% 42%, #ffffff 0%, #FFEDE0 62%, #F9C49A 100%) !important;
-  border-color: rgba(255, 127, 0, 0.48) !important;
-  box-shadow: 0 0 28px rgba(255, 127, 0, 0.26), inset 0 2px 8px rgba(255, 255, 255, 0.9) !important;
+  background: radial-gradient(ellipse at 50% 42%, #FFFFFF 0%, #FDF1E5 58%, #F3D2B4 100%) !important;
+  border-color: rgba(206, 137, 82, 0.45) !important;
+  box-shadow: 0 0 24px rgba(206, 137, 82, 0.2), inset 0 2px 8px rgba(255, 255, 255, 0.92) !important;
 }
 
 .pedestal-disc-side {
-  background: linear-gradient(90deg, #e67300 0%, #ff7f00 30%, #ffa64d 50%, #ff7f00 70%, #e67300 100%) !important;
+  background: linear-gradient(90deg, #c2650c 0%, #e07a12 30%, #f0a052 50%, #e07a12 70%, #c2650c 100%) !important;
 }
 
 .hero-exhibition-layout .hero-3d-mode-bar {
-  background: linear-gradient(135deg, #2B1406 0%, #4A2008 100%) !important;
-  border: 1.5px solid rgba(255, 166, 77, 0.45) !important;
-  box-shadow: 0 14px 32px rgba(200, 100, 0, 0.22) !important;
+  background: linear-gradient(135deg, #2A1509 0%, #40200E 100%) !important;
+  border: 1px solid rgba(240, 176, 118, 0.32) !important;
+  box-shadow: 0 14px 30px rgba(96, 52, 18, 0.22) !important;
 }
 
 .stage-telemetry-pill {
-  background: rgba(43, 20, 6, 0.88) !important;
-  border-color: rgba(251, 146, 60, 0.45) !important;
+  background: rgba(42, 21, 9, 0.88) !important;
+  border-color: rgba(240, 176, 118, 0.4) !important;
 }
 
 .hero-thumb-sidebar {
-  background: rgba(255, 250, 245, 0.94) !important;
-  border: 1.5px solid rgba(249, 115, 22, 0.25) !important;
+  background: rgba(255, 253, 250, 0.96) !important;
+  border: 1px solid var(--hero-hairline) !important;
 }
 
 /* --- B. Top Utility Bar 100% Automatic Rightward Lifecycle Animation (No Arrows) --- */
@@ -10266,3 +10275,171 @@ h1, h2, h3, h4, h5, h6,
 .site-footer .brand-name-group { gap: 6px; }
 .site-footer .brand-name-en { line-height: 1.5; }
 .site-footer .brand-tagline { margin-top: 0; line-height: 1.4; }
+
+/* ============================================================================
+   HERO MOTION & AFFORDANCE PASS
+   – RTL-safe slide counter, clickable cells get a pointer cursor,
+     one-shot light sweep + product reveal on every slide change.
+   ============================================================================ */
+
+/* The counter is "03 / 05" in Latin order; without isolation RTL reorders it
+   to "05 / 03" and the slide number reads backwards. */
+#heroSlideCounter {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+  min-width: 5.2ch;
+  text-align: center;
+}
+
+/* Clickable cells: thumbnails, price badge and stroked stage hotspots. */
+.hero-exhibition-layout .hero-thumb-item,
+.hero-price-spotlight,
+.exploded-center-preview,
+.stage-product-spotlight {
+  cursor: pointer;
+}
+
+.hero-exhibition-layout .hero-thumb-item {
+  position: relative;
+  overflow: hidden;
+  background: #FFFDFB;
+  border-color: rgba(198, 140, 98, 0.26);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    background-color 0.28s ease,
+    box-shadow 0.32s ease;
+}
+
+.hero-exhibition-layout .hero-thumb-item:hover {
+  background: #FFF8F0;
+  transform: translateX(3px);
+  box-shadow: 0 8px 18px rgba(122, 74, 38, 0.09);
+}
+
+.hero-exhibition-layout .hero-thumb-item.active {
+  background: linear-gradient(90deg, #FFF4E9 0%, #FFE8D4 100%);
+  border-color: #E08A3C;
+  box-shadow: 0 10px 22px rgba(160, 92, 34, 0.16);
+}
+
+.hero-thumb-item:focus-visible,
+.hero-price-spotlight:focus-visible {
+  outline: 2.5px solid var(--brand-dark);
+  outline-offset: 2px;
+}
+
+/* Progress line keeps step with the 6.5s autoplay. */
+.hero-thumb-item .thumb-progress {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--brand) 0%, #FFB066 100%);
+}
+
+.hero-thumb-item.active .thumb-progress {
+  animation-duration: var(--hero-cycle, 6.5s);
+}
+
+/* One-shot light sweep across the stage panel on every slide change. */
+.hero-exhibition-layout .hero-gallery-card {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero-exhibition-layout .hero-gallery-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  /* Background-position sweep keeps the sheen inside the rounded panel
+     instead of sliding a transformed layer past its edges. */
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.78) 47%,
+    rgba(255, 224, 193, 0.5) 53%,
+    transparent 62%
+  );
+  background-size: 280% 100%;
+  background-position: 210% 0;
+}
+
+.hero-exhibition-layout .hero-gallery-card.is-switching::after {
+  animation: heroStageSweep 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heroStageSweep {
+  0%   { opacity: 0;   background-position: 210% 0; }
+  20%  { opacity: 0.85; }
+  75%  { opacity: 0.3; }
+  100% { opacity: 0;   background-position: -110% 0; }
+}
+
+/* Product lands with a slower, softer rise than the old hard cut. */
+@keyframes stageProductTransition {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) translate3d(0, 26px, -60px) scale(0.84) rotateY(-16deg) rotateX(6deg);
+    filter: blur(6px) saturate(0.9);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0) saturate(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) translate3d(0, 0, 42px) scale(1) rotateY(0deg) rotateX(0deg);
+    filter: blur(0) saturate(1.05);
+  }
+}
+
+/* The pedestal breathes so the product never looks frozen between slides. */
+.pedestal-contact-shadow {
+  animation: heroPedestalBreath 5.2s ease-in-out infinite;
+}
+
+@keyframes heroPedestalBreath {
+  0%, 100% { opacity: 0.72; transform: scale(0.94); }
+  50%      { opacity: 1;    transform: scale(1); }
+}
+
+/* Active thumbnail pops forward when picked. */
+@keyframes heroThumbPulse {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.hero-exhibition-layout .hero-thumb-item.active {
+  animation: heroThumbPulse 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-exhibition-layout .hero-gallery-card.is-switching::after,
+  .pedestal-contact-shadow,
+  .hero-exhibition-layout .hero-thumb-item.active,
+  .hero-exhibition-layout #heroProductFrame.stage-switching {
+    animation: none !important;
+  }
+}
+
+/* Whole product tiles open the product page — they need the pointer cursor
+   too, not just the buttons inside them. */
+.product-card,
+.category-card,
+.cat-showcard,
+.deal-card {
+  cursor: pointer;
+}
+
+/* Dark ink on the orange active mode chip keeps AA contrast. */
+.hero-3d-mode-bar .hero-mode-btn.active,
+.hero-3d-mode-bar .hero-mode-btn.active i,
+.hero-3d-mode-bar .hero-mode-btn.active strong {
+  color: #241300 !important;
+}
