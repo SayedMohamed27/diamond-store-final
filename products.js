@@ -1231,6 +1231,38 @@ function normalizeDigits(value) {
     .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
 }
 
+// Descriptions in the catalog carry links, broken placeholders ("????") and
+// glued words; they are cleaned before display (and migration 013 cleans the
+// stored rows with the same rules).
+function sanitizeDescription(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/www\.\S+/gi, ' ')
+    .replace(/\b[\w.-]+\.(com|net|org|me|io|ly|be|co|shop|store)\/\S*/gi, ' ')
+    .replace(/\?{2,}|�+/g, ' ')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\)(?=\S)/g, ') ')
+    .replace(/(\S)\(/g, '$1 (')
+    .replace(/،(?=\S)/g, '، ')
+    .replace(/([\u0600-\u06FF])([A-Za-z])/g, '$1 $2')
+    .replace(/([A-Za-z])([\u0600-\u06FF])/g, '$1 $2')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s+([،.!?:;])/g, '$1')
+    .replace(/([،.:;!?])(?=[^\s\d])/g, '$1 ')
+    .replace(/\.{3,}/g, '…')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^[ \t,،.؛:•\u2013\u2014-]+/gm, '')
+    .trim();
+}
+
+function formatDescription(value) {
+  return escapeHTML(normalizeDigits(sanitizeDescription(value)))
+    .replace(/\n{2,}/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+
 // Safe localStorage write (handles QuotaExceededError when storage is full, e.g. big uploaded images)
 function safeSetItem(key, value) {
   try {
