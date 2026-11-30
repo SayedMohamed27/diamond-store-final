@@ -2999,7 +2999,7 @@ async function initProductDetailsPage() {
             </div>
 
             <div class="pdp-trust-card">
-              <div class="pdp-trust-icon" style="background:var(--text-dark);"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+              <div class="pdp-trust-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
               <div>
                 <strong>الدفع عند الاستلام</strong>
                 <span>معاينة وفحص الجهاز قبل الدفع نقداً أو إنستا باي</span>
@@ -3007,7 +3007,7 @@ async function initProductDetailsPage() {
             </div>
 
             <div class="pdp-trust-card">
-              <div class="pdp-trust-icon" style="background:var(--text-dark);"><i class="fa-solid fa-award"></i></div>
+              <div class="pdp-trust-icon"><i class="fa-solid fa-award"></i></div>
               <div>
                 <strong>منتج سوكاني SOKANY أصلي</strong>
                 <span>مكونات قياسية عالية الجودة بكتالوج المصنع</span>
