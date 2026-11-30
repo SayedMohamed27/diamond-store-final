@@ -21,6 +21,7 @@ let state = {
   siteContent: {},
   activeCategory: 'all',
   searchQuery: '',
+  subLabel: '',
   sortBy: 'popular',
   maxPrice: 8000,
   priceCeiling: 8000,
@@ -34,7 +35,7 @@ let state = {
   activeHeroSlide: 0,
   heroTimer: null,
   heroPaused: false,
-  hero3DViewMode: 'live', // 'live' (with explanation arrows) | 'exploded' (component breakdown) | 'photo' (clean)
+  hero3DViewMode: 'photo', // 'live' (with explanation arrows) | 'exploded' (component breakdown) | 'photo' (clean, default)
   heroDrawerOpen: true,   // toggles the explanation arrows/callouts on the stage
   activeWorkspaceTab: 'catalog',
   compareDiffOnly: false,
@@ -113,6 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const catParam = params.get('cat');
   const qParam = params.get('q');
+  const subParam = (params.get('sub') || '').trim();
+  if (subParam && catParam !== 'contact') state.subLabel = subParam;
 
   if (catParam) {
     if (catParam === 'contact') {
@@ -403,7 +406,7 @@ function initCategoryDetailsPage() {
   const titleEl = document.getElementById('catPageTitle');
   const bcEl = document.getElementById('catPageBreadcrumb');
   const name = catId === 'all' ? 'كل الأقسام' : resolveCategoryDisplayName(catId);
-  const qLabel = q ? ` — "${q}"` : '';
+  const qLabel = q ? ` — "${q}"` : (state.subLabel ? ` — ${state.subLabel}` : '');
   if (titleEl) titleEl.textContent = name + qLabel;
   if (bcEl) {
     bcEl.innerHTML = `
@@ -810,6 +813,9 @@ function renderHeroSlide(index) {
     imgWrap.classList.add('stage-switching');
     imgWrap.innerHTML = buildHero3DApplianceHTML(s);
   }
+
+  const galleryCard = document.querySelector('.hero-gallery-card');
+  if (galleryCard) galleryCard.classList.toggle('clean-photo-mode', state.hero3DViewMode === 'photo');
 
   // Sync compact toolbar mode & explanation arrows buttons
   document.querySelectorAll('#hero3DModeBar .hero-mode-btn[data-mode]').forEach(btn => {
@@ -1455,6 +1461,7 @@ function buildCategoryDropdownInnerHTML(cat) {
     const sIcon = resolveSubItemIcon(sub, icon);
     const sCat = sub.cat || cat.id;
     const sQuery = sCat === 'contact' ? (sub.query || 'info') : deriveQueryFromSubItem(sub);
+    const sLabel = sQuery ? String(sub.label || '').trim() : '';
 
     if (sCat === 'contact') {
       return `
@@ -1467,7 +1474,7 @@ function buildCategoryDropdownInnerHTML(cat) {
 
     if (isHomePage) {
       return `
-        <button type="button" class="cat-dropdown-item" onclick="filterBySubCategory('${escapeHTML(sCat)}', '${escapeHTML(sQuery)}'); event.stopPropagation();">
+        <button type="button" class="cat-dropdown-item" onclick="filterBySubCategory('${escapeHTML(sCat)}', '${escapeHTML(sQuery)}', '${escapeHTML(sLabel)}'); event.stopPropagation();">
           <span class="cat-dd-item-lbl"><i class="fa-solid ${sIcon}"></i> ${escapeHTML(sub.label)}</span>
           <i class="fa-solid fa-arrow-left cat-dd-arrow"></i>
         </button>
@@ -1475,7 +1482,7 @@ function buildCategoryDropdownInnerHTML(cat) {
     }
     const url = sCat === 'contact'
       ? `index.html?cat=contact#catalogSection`
-      : `category.html?cat=${encodeURIComponent(sCat)}${sQuery ? `&q=${encodeURIComponent(sQuery)}` : ''}`;
+      : `category.html?cat=${encodeURIComponent(sCat)}${sLabel ? `&sub=${encodeURIComponent(sLabel)}` : ''}${sQuery ? `&q=${encodeURIComponent(sQuery)}` : ''}`;
     return `
       <a href="${url}" class="cat-dropdown-item">
         <span class="cat-dd-item-lbl"><i class="fa-solid ${sIcon}"></i> ${escapeHTML(sub.label)}</span>
@@ -1620,13 +1627,14 @@ function renderHeaderCategoriesNav() {
   }).join('');
 }
 
-window.filterBySubCategory = function(catId, query = '') {
+window.filterBySubCategory = function(catId, query = '', label = '') {
   closeHeaderCategoryDropdown();
   if (catId === 'contact') {
     handleContactCategoryAction(query || 'info');
     return;
   }
-  const url = `category.html?cat=${encodeURIComponent(catId || 'all')}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
+  const sub = String(label || '').trim();
+  const url = `category.html?cat=${encodeURIComponent(catId || 'all')}${sub ? `&sub=${encodeURIComponent(sub)}` : ''}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
   window.location.href = url;
 };
 
@@ -1737,12 +1745,14 @@ function buildCategoryGridGroups(cats) {
 
     const items = subs.map(sub => {
       const query = deriveQueryFromSubItem(sub);
+      const label = String(sub.label || '').trim();
       const matched = query
-        ? catProducts.filter(p => smartProductSearchMatch(p, query))
+        ? catProducts.filter(p => subLabelIsKnown(label) ? productMatchesSubLabel(p, label) : smartProductSearchMatch(p, query))
         : catProducts;
       return {
         label: sub.label || cat.name,
         query,
+        sub: query ? label : '',
         icon: resolveSubItemIcon(sub, cat.icon || 'fa-cube'),
         image: (pickBestImageProduct(matched, sub.label || cat.name, query) || {}).image
           || (matched[0] && matched[0].image) || sub.image || cat.image || 'assets/logo.jpg',
@@ -1791,7 +1801,7 @@ function renderCategoriesGrid() {
 
   const cardHTML = (it, isClone) => `
     <a class="cat-showcard"
-       href="category.html?cat=${encodeURIComponent(it.catId)}${it.query ? `&q=${encodeURIComponent(it.query)}` : ''}"
+       href="category.html?cat=${encodeURIComponent(it.catId)}${it.sub ? `&sub=${encodeURIComponent(it.sub)}` : ''}${it.query ? `&q=${encodeURIComponent(it.query)}` : ''}"
        ${isClone ? 'tabindex="-1" aria-hidden="true"' : ''}>
       <span class="cat-showcard-body">
         <span class="cat-showcard-badge">${escapeHTML(it.badge)}</span>
@@ -1848,11 +1858,24 @@ window.selectCategory = function(catId, scroll = false) {
 };
 
 // ==================== SMART ARABIC SEARCH & CATALOG FILTER ====================
+function productMatchesSubLabel(prod, label) {
+  const want = normalizeArabicText(label || '');
+  if (!want || !prod) return false;
+  return normalizeArabicText(prod.categoryLabel || '') === want;
+}
+
+function subLabelIsKnown(label) {
+  const want = normalizeArabicText(label || '');
+  return !!want && state.products.some(p => normalizeArabicText(p.categoryLabel || '') === want);
+}
+
 function getFilteredProducts() {
   return state.products
     .filter(p => {
       const matchCat = doesProductMatchCategory(p, state.activeCategory);
-      const matchSearch = smartProductSearchMatch(p, state.searchQuery);
+      const matchSearch = state.subLabel && subLabelIsKnown(state.subLabel)
+        ? productMatchesSubLabel(p, state.subLabel)
+        : smartProductSearchMatch(p, state.searchQuery);
       const matchPrice = Number(p.price) >= (state.minPrice || 0) && Number(p.price) <= state.maxPrice;
       return matchCat && matchSearch && matchPrice;
     })
@@ -2078,6 +2101,7 @@ function renderCatalogSkeleton(gridId) {
 window.resetCatalogFilters = function() {
   state.activeCategory = 'all';
   state.searchQuery = '';
+  state.subLabel = '';
   state.maxPrice = state.priceCeiling;
   const s1 = document.getElementById('catalogSearchInput');
   const s2 = document.getElementById('headerSearchInput');
@@ -4461,6 +4485,7 @@ function bindStoreEvents() {
 
   const handleCatalogSearch = (val) => {
     state.searchQuery = val;
+    state.subLabel = '';
     renderCatalogGrid();
   };
 

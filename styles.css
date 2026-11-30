@@ -1663,7 +1663,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 8px;
   margin-bottom: 14px;
   overflow: hidden;
   cursor: pointer;
@@ -2430,7 +2430,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 12px;
   margin-bottom: 16px;
   overflow: hidden;
 }
@@ -5827,6 +5827,20 @@ body {
   transform: translateY(-5px) scale(1.025);
 }
 
+/* Clean photo view: product on its own, no halo/ring drawn through the shot */
+.hero-gallery-card.clean-photo-mode .hero-3d-halo,
+.hero-gallery-card.clean-photo-mode .hero-3d-ring {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+
+.hero-gallery-card.clean-photo-mode .stage-centerpiece-img {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 88% !important;
+  padding: 0 !important;
+}
+
 .stage-centerpiece-img {
   width: 92% !important;
   height: 92% !important;
@@ -6539,10 +6553,11 @@ body {
     overflow: hidden;
   }
   .utility-ticker .utility-item:first-child {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
     max-width: 100%;
+    text-align: center;
   }
   .utility-ticker .utility-item:nth-child(n+2),
   .utility-links {
@@ -8556,6 +8571,28 @@ h1, h2, h3, h4, h5, h6,
   }
   .utility-ticker .utility-item.active-ticker-item {
     font-size: 0.73rem;
+    animation-name: topUtilityMobileFade;
+  }
+}
+
+/* Phones: the side-to-side slide pushed the text past the bar and clipped it,
+   so the rotation fades in place instead. */
+@keyframes topUtilityMobileFade {
+  0% {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  16% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  82% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(2px);
   }
 }
 
