@@ -812,6 +812,7 @@ function renderHeroSlide(index) {
     void imgWrap.offsetWidth;
     imgWrap.classList.add('stage-switching');
     imgWrap.innerHTML = buildHero3DApplianceHTML(s);
+    imgWrap.querySelectorAll('img').forEach(img => applyHeroCutout(img, img.getAttribute('src')));
   }
 
   const galleryCard = document.querySelector('.hero-gallery-card');
@@ -876,6 +877,7 @@ function renderHeroSlide(index) {
         <div class="thumb-progress"></div>
       </div>
     `).join('');
+    navStrip.querySelectorAll('.thumb-img-box img').forEach(img => applyHeroCutout(img, img.getAttribute('src')));
   }
 }
 
@@ -1227,6 +1229,145 @@ function getExplodedLayersForAppliance(type, s, product) {
     { icon: 'fa-filter', z: '20px', tag: '03 • تصفية الدهون', title: 'شبكة شوي لعزل الدهون 90%', desc: 'فتحات دوران هواء لتسوية متكاملة' },
     { icon: 'fa-box-open', z: '10px', tag: '04 • الحلة العائلية', title: `درج تيفال غير لاصق (${s.capacity || '7.5L'})`, desc: 'قابل للفك الكامل والغسيل السريع بأمان' }
   ];
+}
+
+/* Hero photos come from the catalog as JPEGs on a solid white sheet. A 3D-transformed
+   element never blends with its backdrop in Chrome (mix-blend-mode is ignored there),
+   so the white sheet is removed from the pixels themselves. */
+const heroCutoutCache = new Map();
+const HERO_CUTOUT_CACHE_MAX = 24;
+
+function loadImageForCutout(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('image load failed'));
+    img.src = url;
+  });
+}
+
+function cutoutDataUrl(img) {
+  const maxSide = 900;
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  if (!srcW || !srcH) return null;
+  const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, w, h);
+
+  let imageData;
+  try {
+    imageData = ctx.getImageData(0, 0, w, h);
+  } catch (err) {
+    return null; // tainted canvas (no CORS) — keep the original photo
+  }
+  const px = imageData.data;
+  const total = w * h;
+
+  // Only near-white pixels connected to the photo border count as the sheet, so white
+  // parts inside the appliance itself stay visible.
+  const isSheetPixel = (i) => {
+    const o = i * 4;
+    const r = px[o], g = px[o + 1], b = px[o + 2];
+    return r >= 236 && g >= 236 && b >= 236 && Math.abs(r - g) < 12 && Math.abs(g - b) < 12;
+  };
+
+  const removed = new Uint8Array(total);
+  const stack = [];
+  const visit = (i) => {
+    if (!removed[i] && isSheetPixel(i)) {
+      removed[i] = 1;
+      stack.push(i);
+    }
+  };
+  for (let x = 0; x < w; x++) {
+    visit(x);
+    visit((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    visit(y * w);
+    visit(y * w + w - 1);
+  }
+  while (stack.length) {
+    const i = stack.pop();
+    const x = i % w;
+    const y = (i - x) / w;
+    if (x > 0) visit(i - 1);
+    if (x < w - 1) visit(i + 1);
+    if (y > 0) visit(i - w);
+    if (y < h - 1) visit(i + w);
+  }
+
+  let removedCount = 0;
+  for (let i = 0; i < total; i++) {
+    if (removed[i]) {
+      px[i * 4 + 3] = 0;
+      removedCount++;
+    }
+  }
+  // Not a white-sheet photo (or the product fills the frame) — leave it untouched.
+  if (removedCount < total * 0.05) return null;
+
+  // Soften the cut edge so it does not look like a hard stencil.
+  for (let i = 0; i < total; i++) {
+    if (removed[i]) continue;
+    const x = i % w;
+    const y = (i - x) / w;
+    const touchesCut =
+      (x > 0 && removed[i - 1]) ||
+      (x < w - 1 && removed[i + 1]) ||
+      (y > 0 && removed[i - w]) ||
+      (y < h - 1 && removed[i + w]);
+    if (!touchesCut) continue;
+    const o = i * 4;
+    const lightest = Math.min(px[o], px[o + 1], px[o + 2]);
+    if (lightest >= 210) {
+      px[o + 3] = Math.round(Math.max(0, Math.min(1, (248 - lightest) / 38)) * 255);
+    }
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+  try {
+    return canvas.toDataURL('image/png');
+  } catch (err) {
+    return null;
+  }
+}
+
+function applyHeroCutout(imgEl, url) {
+  if (!imgEl || !url || /^data:/.test(url)) return;
+  const cached = heroCutoutCache.get(url);
+  if (cached) {
+    imgEl.src = cached;
+    return;
+  }
+  if (cached === '') return; // already tried, no cutout possible
+  if (heroCutoutCache.has(url)) return; // in flight
+
+  heroCutoutCache.set(url, null);
+  loadImageForCutout(url)
+    .then((img) => {
+      const out = cutoutDataUrl(img);
+      heroCutoutCache.set(url, out || '');
+      if (out && imgEl.isConnected) imgEl.src = out;
+    })
+    .catch(() => heroCutoutCache.set(url, ''))
+    .finally(() => {
+      while (heroCutoutCache.size > HERO_CUTOUT_CACHE_MAX) {
+        const oldestKey = heroCutoutCache.keys().next().value;
+        if (oldestKey === url) break;
+        heroCutoutCache.delete(oldestKey);
+      }
+    });
 }
 
 function buildHero3DApplianceHTML(s) {
