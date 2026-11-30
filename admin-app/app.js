@@ -1039,6 +1039,11 @@
       .eq("order_id", orderId);
 
     const itemsList = items || [];
+    const { data: orderInvoice } = await client
+      .from("invoices")
+      .select("id, invoice_no")
+      .eq("order_id", orderId)
+      .maybeSingle();
     const waPhone = o.phone.startsWith("0") ? "2" + o.phone : o.phone;
     const waText = `مرحباً ${o.customer}، نتواصل معك من متجر Diamond Store بخصوص طلبك رقم ${o.order_code}`;
     $("modalOrderWaBtn").href = `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}`;
@@ -1114,6 +1119,14 @@
           <span>${formatEGP(o.total)}</span>
         </div>
       </div>
+
+      ${orderInvoice ? `
+        <div style="margin-top:12px;">
+          <button type="button" class="btn-primary btn-sm order-invoice-btn" data-invoice-id="${escapeHTML(orderInvoice.id)}">
+            <i class="fa-solid fa-file-invoice"></i> فاتورة الطلب ${escapeHTML(orderInvoice.invoice_no)}
+          </button>
+        </div>
+      ` : ''}
     `;
 
     window.openAdminModal("orderModal");
@@ -2319,7 +2332,7 @@
   async function loadInvoices() {
     const { data, error } = await client
       .from("invoices")
-      .select("*")
+      .select("*, orders(order_code)")
       .order("created_at", { ascending: false })
       .limit(300);
     if (error) {
@@ -2333,7 +2346,7 @@
     const body = $("invoicesBody");
     if (!body) return;
     if (!invoicesCache.length) {
-      body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px;" class="muted">لا توجد فواتير بعد. اضغط «فاتورة جديدة» للبدء.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px;" class="muted">لا توجد فواتير بعد. اضغط «فاتورة جديدة» للبدء.</td></tr>`;
       return;
     }
     body.innerHTML = invoicesCache.map(inv => `
@@ -2341,6 +2354,7 @@
         <td><strong style="color:#C2410C;">${escapeHTML(inv.invoice_no)}</strong></td>
         <td style="font-size:0.8rem; color:var(--text-muted);">${new Date(inv.created_at).toLocaleDateString("ar-EG")}</td>
         <td>${escapeHTML(inv.customer_name)}</td>
+        <td style="font-size:0.8rem;">${inv.orders?.order_code ? `<span class="status-pill">${escapeHTML(inv.orders.order_code)}</span>` : '<span class="muted">—</span>'}</td>
         <td>${escapeHTML(inv.shipping_city || "—")}</td>
         <td><strong>${formatEGP(inv.total)}</strong></td>
         <td style="display:flex; gap:6px;">
@@ -2638,6 +2652,22 @@
       showInvoicePreview({ ...customer, subtotal, total, items: invoiceDraft.items, invoice_no: invoiceDraft.invoice_no });
     });
     $("btnPrintInvoice")?.addEventListener("click", printInvoiceSheet);
+
+    $("modalOrderDetailsBody")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".order-invoice-btn");
+      if (!btn) return;
+      const id = btn.dataset.invoiceId;
+      let inv = invoicesCache.find(x => String(x.id) === String(id));
+      if (!inv) {
+        const { data, error } = await client.from("invoices").select("*").eq("id", id).maybeSingle();
+        if (error || !data) {
+          showAdminToast("تعذر تحميل فاتورة الطلب", "error");
+          return;
+        }
+        inv = data;
+      }
+      showInvoicePreview(inv);
+    });
 
     $("invoicesBody")?.addEventListener("click", async (e) => {
       const previewBtn = e.target.closest(".inv-preview-btn");
