@@ -262,6 +262,31 @@
     }
   };
 
+  function subCategoryLabelsFor(catId) {
+    const cat = categoriesCache.find(c => c.id === catId);
+    const list = (cat && Array.isArray(cat.sub_items)) ? cat.sub_items : [];
+    return list.map(s => String((s && s.label) || '').trim()).filter(Boolean);
+  }
+
+  function syncCustomCategoryLabel() {
+    const isCustom = $("pCategoryLabel").value === "__custom";
+    $("pCategoryLabelCustom").style.display = isCustom ? "" : "none";
+  }
+
+  function renderSubCategoryOptions(currentLabel) {
+    const labels = subCategoryLabelsFor($("pCategory").value);
+    const cur = String(currentLabel || "").trim();
+    if (cur && !labels.includes(cur)) labels.push(cur);
+    $("pCategoryLabel").innerHTML = labels
+      .map(l => `<option value="${escapeHTML(l)}">${escapeHTML(l)}</option>`)
+      .join("") + '<option value="__custom">أخرى (كتابة يدوية)</option>';
+    $("pCategoryLabel").value = cur || labels[0] || "__custom";
+    syncCustomCategoryLabel();
+  }
+
+  $("pCategory").addEventListener("change", () => renderSubCategoryOptions(""));
+  $("pCategoryLabel").addEventListener("change", syncCustomCategoryLabel);
+
   window.editProductModal = function(id) {
     const p = productsCache.find(x => x.id === id);
     if (!p) return;
@@ -273,7 +298,7 @@
     $("pModel").value = p.model || "";
     $("pName").value = p.name || "";
     $("pCategory").value = p.category || "kitchen";
-    $("pCategoryLabel").value = p.category_label || "";
+    renderSubCategoryOptions(p.category_label || "");
     $("pPrice").value = p.price || 0;
     $("pOldPrice").value = p.old_price || "";
     $("pWattage").value = p.wattage || "";
@@ -322,6 +347,8 @@
     $("pId").value = "";
     $("pId").disabled = false;
     $("productForm").reset();
+    renderSubCategoryOptions("");
+    $("pCategoryLabelCustom").value = "";
     galleryUrls = [];
     specsData = [];
     featuresData = [];
@@ -549,7 +576,9 @@
       model: $("pModel").value.trim(),
       name: $("pName").value.trim(),
       category: $("pCategory").value,
-      category_label: $("pCategoryLabel").value.trim(),
+      category_label: $("pCategoryLabel").value === "__custom"
+        ? $("pCategoryLabelCustom").value.trim()
+        : $("pCategoryLabel").value,
       price: Number($("pPrice").value) || 0,
       old_price: $("pOldPrice").value ? Number($("pOldPrice").value) : null,
       wattage: $("pWattage").value.trim(),
