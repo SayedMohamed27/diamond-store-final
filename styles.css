@@ -1611,8 +1611,112 @@ body {
 /* Products Grid */
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 1199px) {
+  .products-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 991px) {
+  .products-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Six cards to a row: tighten the card so nothing overflows. */
+@media (min-width: 992px) {
+  .products-grid {
+    gap: 14px;
+  }
+
+  .products-grid .product-card {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .products-grid .card-image-stage {
+    height: 158px;
+    margin-bottom: 10px;
+  }
+
+  .products-grid .card-badge,
+  .products-grid .discount-pill {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+
+  .products-grid .card-meta-row {
+    font-size: 0.72rem;
+  }
+
+  .products-grid .card-title {
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  .products-grid .card-desc {
+    font-size: 0.72rem;
+    -webkit-line-clamp: 2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.9em;
+  }
+
+  .products-grid .card-trust-row {
+    gap: 4px;
+  }
+
+  .products-grid .trust-mini-pill {
+    font-size: 0.64rem;
+    padding: 3px 6px;
+  }
+
+  .products-grid .card-footer-row {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: auto;
+  }
+
+  .products-grid .price-now {
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .products-grid .price-was {
+    font-size: 0.7rem;
+  }
+
+  .products-grid .card-footer-row > div:last-child {
+    gap: 3px !important;
+    flex-wrap: nowrap;
+  }
+
+  .products-grid .btn-outline,
+  .products-grid .btn-card-add {
+    font-size: 0.64rem !important;
+    padding: 6px 6px !important;
+    white-space: nowrap;
+    min-width: 0;
+  }
 }
 
 .product-card {

@@ -46,7 +46,7 @@
     const list = typeof getStoreProducts === 'function' ? getStoreProducts()
       : (typeof DEFAULT_PRODUCTS !== 'undefined' && Array.isArray(DEFAULT_PRODUCTS) ? DEFAULT_PRODUCTS : []);
     return list.map(p => (Array.isArray(p.gallery) && p.gallery.length
-      ? { ...p, gallery: p.gallery.map(cleanGalleryUrl) }
+      ? { ...p, gallery: dedupeGallery(p.gallery.map(cleanGalleryUrl)) }
       : p));
   }
 
@@ -86,9 +86,11 @@
   const CLEAN_GALLERY_PREFIX = '/storage/v1/object/public/product-media/';
   const cleanGalleryRaw = (typeof window !== 'undefined' && window.GALLERY_CLEAN_MAP) || null;
   let cleanGalleryLookup = null;
+  const duplicateGalleryRaw = (typeof window !== 'undefined' && window.GALLERY_DUPLICATE_MAP) || null;
+  let duplicateGalleryLookup = null;
   // The query string is what makes browsers fetch a rebuilt file instead of
   // a cached copy.
-  const CLEAN_GALLERY_VERSION = '20261201a';
+  const CLEAN_GALLERY_VERSION = '20261208a';
 
   function cleanGalleryName(path) {
     if (!cleanGalleryRaw) return null;
@@ -102,16 +104,46 @@
     return cleanGalleryLookup.get(path) || null;
   }
 
+  function duplicateGalleryName(name) {
+    if (!duplicateGalleryRaw || !name) return name;
+    if (!duplicateGalleryLookup) {
+      duplicateGalleryLookup = new Map();
+      for (const row of String(duplicateGalleryRaw).split('\n')) {
+        const at = row.indexOf('=');
+        if (at > 0) duplicateGalleryLookup.set(row.slice(0, at), row.slice(at + 1));
+      }
+    }
+    return duplicateGalleryLookup.get(name) || name;
+  }
+
   function cleanGalleryUrl(url) {
     if (typeof url !== 'string') return url;
     if (url.includes(CLEAN_GALLERY_BUCKET)) {
-      return url.includes('?') ? url : url + '?v=' + CLEAN_GALLERY_VERSION;
+      const base = url.split('?')[0];
+      const at = base.indexOf(CLEAN_GALLERY_BUCKET) + CLEAN_GALLERY_BUCKET.length;
+      const name = duplicateGalleryName(base.slice(at, base.length - '.webp'.length));
+      return url.slice(0, base.indexOf(CLEAN_GALLERY_BUCKET)) + CLEAN_GALLERY_BUCKET +
+        name + '.webp?v=' + CLEAN_GALLERY_VERSION;
     }
     const at = url.indexOf(CLEAN_GALLERY_PREFIX);
     if (at < 0) return url;
-    const name = cleanGalleryName(url.slice(at + CLEAN_GALLERY_PREFIX.length).split(/[?#]/)[0]);
+    const name = duplicateGalleryName(cleanGalleryName(url.slice(at + CLEAN_GALLERY_PREFIX.length).split(/[?#]/)[0]));
     if (!name) return url;
     return url.slice(0, at) + CLEAN_GALLERY_BUCKET + name + '.webp?v=' + CLEAN_GALLERY_VERSION;
+  }
+
+  // A product's gallery sometimes lists the same photo twice; keep the first.
+  function dedupeGallery(urls) {
+    const seen = new Set();
+    const out = [];
+    for (const url of urls) {
+      if (typeof url !== 'string' || !url) continue;
+      const key = url.split('?')[0];
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(url);
+    }
+    return out;
   }
 
   // Map database product row to frontend product format (matching products.js structure)
@@ -135,7 +167,7 @@
       inStock: dbProd.in_stock !== false && (dbProd.stock_qty === undefined || Number(dbProd.stock_qty) > 0),
       stockQty: dbProd.stock_qty !== undefined ? Number(dbProd.stock_qty) : 100,
       image: dbProd.image || '',
-      gallery: (Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl),
+      gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl)),
       fallbackImage: dbProd.fallback_image || '',
       shortDesc: dbProd.short_desc || '',
       specs: typeof dbProd.specs === 'object' && dbProd.specs !== null ? dbProd.specs : {},
