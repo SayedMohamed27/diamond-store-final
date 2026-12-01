@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hero parts layout fixture | Diamond Store</title>
+  <link rel="stylesheet" href="../../styles.css?v=fixture-20261203a" />
+</head>
+<body>
+  <main class="page-shell" style="padding:20px;">
+    <div class="sim3d-stage live-exhibition-mode" style="width:100%;max-width:520px;margin:0 auto;">
+      <div class="stage-product-spotlight" style="display:block;">
+        <div style="width:220px;height:260px;margin:0 auto;border-radius:24px;background:linear-gradient(160deg,#f5ede4,#e9dccd);"></div>
+      </div>
+      <div class="stage-hotspots-layer">
+        <div class="stage-hotspot-pin pos-top-right" style="animation:none;">
+          <span class="hotspot-beacon"><i class="fa-solid fa-bolt"></i></span>
+          <div class="hotspot-card"><small>القدرة</small><strong>2400 وات</strong></div>
+          <span class="hotspot-pointer-arrow" aria-hidden="true"></span>
+        </div>
+        <div class="stage-hotspot-pin pos-mid-left" style="animation:none;">
+          <span class="hotspot-beacon"><i class="fa-solid fa-box-open"></i></span>
+          <div class="hotspot-card"><small>السعة</small><strong>300 مل</strong></div>
+          <span class="hotspot-pointer-arrow" aria-hidden="true"></span>
+        </div>
+        <div class="stage-hotspot-pin pos-bottom-right" style="animation:none;">
+          <span class="hotspot-beacon"><i class="fa-solid fa-sliders"></i></span>
+          <div class="hotspot-card"><small>نظام التشغيل</small><strong>ديجيتال باللمس</strong></div>
+          <span class="hotspot-pointer-arrow" aria-hidden="true"></span>
+        </div>
+        <div class="stage-hotspot-pin pos-bottom-left" style="animation:none;">
+          <span class="hotspot-beacon"><i class="fa-solid fa-toolbox"></i></span>
+          <div class="hotspot-card"><small>الملحقات</small><strong>كوب قياس + قاعدة</strong></div>
+          <span class="hotspot-pointer-arrow" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+  <p id="probe" style="direction:ltr;font:12px monospace;color:#111;"></p>
+  <script>
+    requestAnimationFrame(() => {
+      const layer = document.querySelector(".stage-hotspots-layer");
+      const pins = Array.from(document.querySelectorAll(".stage-hotspot-pin"));
+      const cs = getComputedStyle(layer);
+      const boxes = pins.map(p => p.getBoundingClientRect());
+      let overlaps = 0;
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i], b = boxes[j];
+          if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) overlaps++;
+        }
+      }
+      const shown = pins.filter(p => {
+        const r = p.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1;
+      }).length;
+      const clipped = pins.filter(p => Array.from(p.querySelectorAll(".hotspot-card, .hotspot-card *")).some(c => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1)).length;
+      const pcs = getComputedStyle(pins[0]);
+      document.getElementById("probe").textContent =
+        `vw=${innerWidth} layer=${cs.position} pinned=${pins.length} shown=${shown} overlaps=${overlaps} clipped=${clipped} minW=${pcs.minWidth} minH=${pcs.minHeight} pad=${pcs.padding} | ` +
+        boxes.map((r, i) => `p${i}:${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}x${Math.round(r.height)}`).join(" ");
+    });
+  </script>
+</body>
+</html>

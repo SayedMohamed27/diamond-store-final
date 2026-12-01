@@ -35,7 +35,7 @@ let state = {
   activeHeroSlide: 0,
   heroTimer: null,
   heroPaused: false,
-  hero3DViewMode: 'photo', // 'live' (with explanation arrows) | 'exploded' (component breakdown) | 'photo' (clean, default)
+  hero3DViewMode: 'live', // 'live' (with explanation arrows, default) | 'exploded' (component breakdown) | 'photo' (clean)
   heroDrawerOpen: true,   // toggles the explanation arrows/callouts on the stage
   activeWorkspaceTab: 'catalog',
   compareDiffOnly: false,
@@ -981,7 +981,40 @@ function detectSlideSimType(s, product) {
   return 'generic';
 }
 
-const APPLIANCE_PART_POSITIONS = ['top-right', 'mid-left', 'bottom-right'];
+const APPLIANCE_PART_POSITIONS = ['top-right', 'mid-left', 'bottom-right', 'bottom-left'];
+
+/* The hero explanation is driven by the product's own technical table: power,
+   capacity, control system and accessories come first, in that order, and the
+   rest of the table fills any remaining arrow. */
+const HERO_SPEC_GROUPS = [
+  { label: 'القدرة', icon: 'fa-bolt', match: /^(القدرة|القوة|الواط|الوات)/ },
+  { label: 'السعة', icon: 'fa-box-open', match: /^(السعة|الحجم)|سعة|اللترية/ },
+  { label: 'نظام التشغيل', icon: 'fa-sliders', match: /^(نظام التشغيل|طريقة التشغيل|نوع التحكم|التحكم|السرعات?|عدد السرعات|مانوال)/ },
+  { label: 'الملحقات', icon: 'fa-toolbox', match: /^(الملحقات|القطع|الإكسسوار)/ }
+];
+
+function heroSpecParts(product, limit) {
+  const specs = (product && product.specs) || {};
+  const rows = Object.keys(specs)
+    .map(k => [String(k).trim(), String(specs[k] == null ? '' : specs[k]).trim()])
+    .filter(([k, v]) => k && v && !/^(الشحن|الضمان|الماركة|الموديل|اللون|الكود|SKU)$/.test(k));
+  const taken = new Set();
+  const parts = [];
+  HERO_SPEC_GROUPS.forEach((group) => {
+    if (parts.length >= limit) return;
+    const row = rows.find(([k]) => group.match.test(k) && !taken.has(k));
+    if (!row) return;
+    taken.add(row[0]);
+    parts.push({ label: group.label, icon: group.icon, text: row[1], fromSpec: true });
+  });
+  rows.forEach(([k, v]) => {
+    if (parts.length >= limit || taken.has(k)) return;
+    const hit = partKeyword(k);
+    taken.add(k);
+    parts.push({ label: k, icon: hit ? hit[1] : 'fa-circle-info', text: v, fromSpec: true });
+  });
+  return parts;
+}
 
 function specValue(product, keys) {
   const specs = (product && product.specs) || {};
@@ -1323,6 +1356,10 @@ function buildProductParts(product, s, count) {
     parts.push({ label, icon, text: String(text), fromSpec: !!fromSpec });
   };
 
+  heroSpecParts(product, target).forEach((part) => {
+    push(part.label, part.icon, part.text, true);
+  });
+
   descriptionChunks(product, s).slice(0, 2).forEach((clause) => {
     const part = partFromClause(clause);
     push(part.label, part.icon, part.text);
@@ -1352,7 +1389,7 @@ function buildProductParts(product, s, count) {
 
 function getHotspotsForAppliance(type, s, product) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
-  const descParts = buildProductParts(product, s, 3);
+  const descParts = buildProductParts(product, s, 4);
   if (descParts.length >= 2) {
     const usedLabels = new Set();
     const list = descParts.map((part, i) => {
@@ -1379,18 +1416,34 @@ function getHotspotsForAppliance(type, s, product) {
     return list;
   }
   if (lib) {
-    return lib.hot.map(([pos, icon, label, val]) => ({
+    const list = lib.hot.map(([pos, icon, label, val]) => ({
       pos,
       icon,
       label: partValue(label, s, product),
       val: partValue(val, s, product)
     }));
+    // A library entry only fills the fourth arrow when the product's technical
+    // table has no field of its own for it.
+    if (list.length < 4) {
+      const used = new Set(list.map(item => item.label));
+      heroSpecParts(product, 4).forEach((part) => {
+        if (list.length >= 4 || used.has(part.label)) return;
+        used.add(part.label);
+        list.push({
+          pos: APPLIANCE_PART_POSITIONS[list.length],
+          icon: part.icon,
+          label: part.label,
+          val: part.text
+        });
+      });
+    }
+    return list;
   }
   if (type === 'generic') {
-    const rows = productSpecRows(product, 3);
+    const rows = productSpecRows(product, 4);
     if (rows.length) {
-      const icons = ['fa-circle-info', 'fa-gears', 'fa-shield-halved'];
-      return rows.map((row, i) => ({ pos: APPLIANCE_PART_POSITIONS[i], icon: icons[i], label: row[0], val: row[1] }));
+      const icons = ['fa-circle-info', 'fa-gears', 'fa-shield-halved', 'fa-toolbox'];
+      return rows.map((row, i) => ({ pos: APPLIANCE_PART_POSITIONS[i], icon: icons[i] || 'fa-circle-info', label: row[0], val: row[1] }));
     }
     return [
       { pos: 'top-right', icon: 'fa-tag', label: 'الموديل', val: partValue('{model}', s, product) },
