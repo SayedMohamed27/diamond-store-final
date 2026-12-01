@@ -299,3 +299,28 @@ test("product descriptions lose links, broken placeholders and emoji before disp
   assert.ok(out.includes("<br><br>فقرة تانية"), "paragraph break was lost: " + out);
   assert.equal(api.formatDescription(null), "");
 });
+
+test("clean gallery urls carry the rebuild version and listed originals map to their cleaned file", async () => {
+  const host = "https://x.supabase.co";
+  const base = "/storage/v1/object/public/product-media/";
+  const clean = host + base + "clean-gallery/abc123.webp";
+  const original = host + base + "uploads/abc123.jpg";
+  const other = host + base + "uploads/zzz.jpg";
+  const rebuilt = host + base + "clean-gallery/9f2c1a7b3d4e5f60.webp";
+  const storage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const ctx = {
+    console,
+    setTimeout,
+    clearTimeout,
+    document: { addEventListener() {} },
+    sessionStorage: storage,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    GALLERY_CLEAN_MAP: "uploads/abc123.jpg=9f2c1a7b3d4e5f60",
+    getStoreProducts: () => [{ id: "TEST-1", gallery: [original, clean, other] }],
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read("store-data.js"), ctx, { filename: "store-data.js" });
+  const { products } = await ctx.DiamondStoreData.loadCatalog({ skipCache: true });
+  assert.deepEqual(products[0].gallery, [rebuilt + "?v=20261201a", clean + "?v=20261201a", other]);
+});
