@@ -1451,7 +1451,19 @@ function getHotspotsForAppliance(type, s, product, selectedFields) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
   const chosen = Array.isArray(selectedFields) ? hotspotsFromSelectedSpecs(product, selectedFields) : [];
   if (chosen.length) {
-    return chosen.map((part, i) => ({
+    // The hero always shows four arrows: a picked field this product does not
+    // carry must not leave the explanation short, so the rest of the technical
+    // table (then the description) fills the empty places.
+    const usedValues = new Set(chosen.map(part => part.val));
+    const fillFrom = (parts) => (parts || []).forEach((part) => {
+      const text = part.text || part.val;
+      if (chosen.length >= 4 || !text || usedValues.has(text)) return;
+      usedValues.add(text);
+      chosen.push({ icon: part.icon, label: part.label, val: text });
+    });
+    if (chosen.length < 4) fillFrom(heroSpecParts(product, 8));
+    if (chosen.length < 4) fillFrom(buildProductParts(product, s, 8));
+    return chosen.slice(0, 4).map((part, i) => ({
       pos: APPLIANCE_PART_POSITIONS[i],
       icon: part.icon,
       label: part.label,
