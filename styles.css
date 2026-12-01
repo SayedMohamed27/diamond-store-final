@@ -1640,7 +1640,7 @@ body {
 }
 
 /* Six cards to a row: tighten the card so nothing overflows. */
-@media (min-width: 992px) {
+@media (min-width: 769px) {
   .products-grid {
     gap: 14px;
   }
@@ -1689,25 +1689,45 @@ body {
   }
 
   .products-grid .card-footer-row {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
     flex-wrap: nowrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
+    gap: 6px;
     margin-top: auto;
   }
 
+  .products-grid .price-col {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
   .products-grid .price-now {
-    font-size: 0.88rem;
+    font-size: 0.88rem !important;
+    line-height: 1.2 !important;
     white-space: nowrap;
   }
 
+  .products-grid .price-now small {
+    font-size: 0.58rem !important;
+  }
+
   .products-grid .price-was {
-    font-size: 0.7rem;
+    font-size: 0.7rem !important;
   }
 
   .products-grid .card-footer-row > div:last-child {
-    gap: 3px !important;
+    gap: 4px !important;
     flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .products-grid .card-footer-row > div:last-child > button {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
   }
 
   .products-grid .btn-outline,
@@ -7455,12 +7475,18 @@ body {
     flex-direction: row;
     align-items: baseline;
     justify-content: space-between;
+    gap: 6px;
   }
-  .price-now {
-    font-size: 0.96rem;
+  .products-grid .price-now {
+    font-size: 0.92rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
   }
-  .price-was {
-    font-size: 0.66rem;
+  .products-grid .price-now small {
+    font-size: 0.6rem !important;
+  }
+  .products-grid .price-was {
+    font-size: 0.66rem !important;
   }
   .btn-card-add {
     width: 100%;
