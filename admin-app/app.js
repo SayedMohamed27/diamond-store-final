@@ -1265,6 +1265,49 @@
     return productsCache.find(p => String(p.id) === String(productId)) || null;
   }
 
+  const HERO_PARTS_LIMIT = 4;
+
+  function heroPartFieldsMap() {
+    const map = settingsCache && settingsCache.heroPartFields;
+    return map && typeof map === "object" ? map : {};
+  }
+
+  function heroSpecKeys(product) {
+    const specs = (product && product.specs) || {};
+    return Object.keys(specs).filter(key => String(specs[key] == null ? "" : specs[key]).trim());
+  }
+
+  function updateHeroPartsLimit() {
+    const boxes = Array.from(document.querySelectorAll("#hsPartsPicker input[type=checkbox]"));
+    if (!boxes.length) return;
+    const checked = boxes.filter(box => box.checked);
+    boxes.forEach(box => { box.disabled = !box.checked && checked.length >= HERO_PARTS_LIMIT; });
+    const counter = $("hsPartsCounter");
+    if (counter) counter.textContent = `${checked.length} / ${HERO_PARTS_LIMIT} محددة`;
+  }
+
+  function renderHeroPartsPicker(product, selected) {
+    const box = $("hsPartsPicker");
+    if (!box) return;
+    const keys = heroSpecKeys(product);
+    const picked = new Set((selected || []).filter(key => keys.includes(key)));
+    if (!product) {
+      box.innerHTML = '<p class="hs-parts-hint">اختر منتجاً أولاً لعرض حقول جدوله الفني.</p>';
+      return;
+    }
+    if (!keys.length) {
+      box.innerHTML = '<p class="hs-parts-hint">المنتج ده مالوش حقول في الجدول الفني، فالهيرو هيستخدم الوصف.</p>';
+      return;
+    }
+    box.innerHTML = keys.map(key => `
+      <label class="hs-part-option">
+        <input type="checkbox" value="${escapeHTML(key)}" ${picked.has(key) ? "checked" : ""} />
+        <span><strong>${escapeHTML(key)}</strong><em>${escapeHTML(String(product.specs[key]).slice(0, 46))}</em></span>
+      </label>
+    `).join("") + `<p class="hs-parts-hint" id="hsPartsCounter"></p>`;
+    updateHeroPartsLimit();
+  }
+
   function formatHeroPrice(value) {
     const num = Number(value);
     if (!Number.isFinite(num) || num <= 0) return "";
@@ -1384,6 +1427,7 @@
     $("hsSortInput").value = Number(s.sort_order) || heroSlidesCache.length + 1;
     $("hsNumInput").value = s.num || "";
     $("hsActiveInput").checked = s.is_active !== false;
+    renderHeroPartsPicker(heroProductById(s.product_id), heroPartFieldsMap()[String(s.id)] || []);
     window.openAdminModal("heroSlideModal");
   };
 
@@ -1397,6 +1441,7 @@
     $("hsSortInput").value = nextSort;
     $("hsNumInput").value = String(nextSort).padStart(2, "0");
     $("hsActiveInput").checked = true;
+    renderHeroPartsPicker(null, []);
     window.openAdminModal("heroSlideModal");
   };
 
@@ -1450,6 +1495,17 @@
   $("hsProductSelect")?.addEventListener("change", (e) => {
     const product = heroProductById(e.target.value);
     autofillHeroFromProduct(product);
+    renderHeroPartsPicker(product, []);
+  });
+
+  $("hsPartsPicker")?.addEventListener("change", (e) => {
+    if (!e.target.matches("input[type=checkbox]")) return;
+    const boxes = Array.from(document.querySelectorAll("#hsPartsPicker input[type=checkbox]:checked"));
+    if (boxes.length > HERO_PARTS_LIMIT) {
+      e.target.checked = false;
+      showAdminToast(`الحد الأقصى ${HERO_PARTS_LIMIT} أسهم للشرح`, "error");
+    }
+    updateHeroPartsLimit();
   });
 
   $("heroSlideForm")?.addEventListener("submit", async (e) => {
@@ -1488,8 +1544,24 @@
     if (error) {
       showAdminToast("تعذر حفظ الشريحة: " + error.message, "error");
     } else {
+      const picked = Array.from(document.querySelectorAll("#hsPartsPicker input[type=checkbox]:checked"))
+        .map(box => box.value)
+        .slice(0, HERO_PARTS_LIMIT);
+      const fieldMap = { ...heroPartFieldsMap() };
+      if (picked.length) fieldMap[slideId] = picked;
+      else delete fieldMap[slideId];
+      const nextSettings = { ...settingsCache, heroPartFields: fieldMap };
+      const { error: fieldsError } = await client
+        .from("store_settings")
+        .upsert({ id: "default", data: nextSettings });
+      if (!fieldsError) settingsCache = nextSettings;
       markCatalogDirty();
-      showAdminToast(isExisting ? "تم تحديث شريحة الهيرو بنجاح" : "تمت إضافة شريحة هيرو جديدة", "success");
+      showAdminToast(
+        fieldsError
+          ? "تم حفظ الشريحة بس تعذّر حفظ أسهم الشرح: " + fieldsError.message
+          : isExisting ? "تم تحديث شريحة الهيرو بنجاح" : "تمت إضافة شريحة هيرو جديدة",
+        fieldsError ? "error" : "success"
+      );
       window.closeAdminModal("heroSlideModal");
       await loadHeroSlides();
     }

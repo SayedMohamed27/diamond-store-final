@@ -11,10 +11,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261203g" />
+  <link rel="stylesheet" href="styles.css?v=20261203h" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=20261201d"></script>
+  <script defer src="app.js?v=20261203h"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -1037,6 +1037,13 @@
             <div class="form-group">
               <label for="hsNumInput">الرقم المعروض</label>
               <input id="hsNumInput" type="text" placeholder="06" />
+            </div>
+            <div class="form-group full">
+              <label>أسهم الشرح في الهيرو (اختيار من الجدول الفني)</label>
+              <div id="hsPartsPicker" class="hs-parts-picker">
+                <p class="hs-parts-hint">اختر منتجاً أولاً لعرض حقول جدوله الفني.</p>
+              </div>
+              <p class="hs-parts-hint">حدّد حتى 4 حقول بالترتيب اللي تحبه. لو سيبتها فاضية، الموقع يختار القدرة والسعة ونظام التشغيل والملحقات تلقائياً.</p>
             </div>
             <div class="form-group full">
               <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">

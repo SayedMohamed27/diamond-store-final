@@ -273,7 +273,7 @@ function loadAllStoreData() {
         sanitizeStoredSelections();
         syncPriceSliderBounds();
         if (typeof window.DiamondStoreData.mergeHeroSlides === 'function' && Array.isArray(state.heroSlides) && state.heroSlides.length) {
-          state.heroSlides = window.DiamondStoreData.mergeHeroSlides(state.heroSlides, state.products);
+          state.heroSlides = window.DiamondStoreData.mergeHeroSlides(state.heroSlides, state.products, state.settings);
           if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
         }
         applyDynamicCMSSettings();
@@ -1387,8 +1387,29 @@ function buildProductParts(product, s, count) {
   return parts;
 }
 
-function getHotspotsForAppliance(type, s, product) {
+function hotspotsFromSelectedSpecs(product, fields) {
+  const specs = (product && product.specs) || {};
+  const parts = [];
+  (fields || []).forEach((key) => {
+    const value = specs[key];
+    if (value == null || !String(value).trim()) return;
+    const hit = partKeyword(key);
+    parts.push({ label: key, icon: hit ? hit[1] : 'fa-circle-info', val: String(value).trim() });
+  });
+  return parts.slice(0, 4);
+}
+
+function getHotspotsForAppliance(type, s, product, selectedFields) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
+  const chosen = Array.isArray(selectedFields) ? hotspotsFromSelectedSpecs(product, selectedFields) : [];
+  if (chosen.length) {
+    return chosen.map((part, i) => ({
+      pos: APPLIANCE_PART_POSITIONS[i],
+      icon: part.icon,
+      label: part.label,
+      val: part.val
+    }));
+  }
   const descParts = buildProductParts(product, s, 4);
   if (descParts.length >= 2) {
     const usedLabels = new Set();
@@ -1783,7 +1804,7 @@ function buildHero3DApplianceHTML(s) {
   }
 
   // Mode 1 (Default): Interactive Exhibition Stage with Product Explanation Arrows & Callouts (No Fake Power/Steam)
-  const hotspots = getHotspotsForAppliance(simType, s, linkedProduct);
+  const hotspots = getHotspotsForAppliance(simType, s, linkedProduct, s.partFields);
 
   return `
     <div class="sim3d-stage live-exhibition-mode">
