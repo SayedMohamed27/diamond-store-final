@@ -2244,7 +2244,7 @@ td[data-label="الترتيب"] strong {
   #dashboardPanel > .admin-nav-bar {
     grid-area: nav;
     position: sticky;
-    top: 88px;
+    top: 98px;
     flex-direction: column;
     align-items: stretch;
     flex-wrap: nowrap;

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard shell fixture | Diamond Store admin</title>
+  <!--
+    Renders the real admin dashboard markup and stylesheet so the shell can be
+    checked in a browser without signing in to Supabase. The markup is fetched
+    from admin-app/index.html at runtime, so it never drifts from the source.
+  -->
+  <script>
+    (async () => {
+      const res = await fetch("../../admin-app/index.html");
+      const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+
+      const base = document.createElement("base");
+      base.href = "../../admin-app/";
+      document.head.appendChild(base);
+
+      doc.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+        document.head.appendChild(link.cloneNode(true));
+      });
+
+      document.body.innerHTML = doc.body.innerHTML;
+
+      document.getElementById("setupNotice").hidden = true;
+      document.getElementById("loginPanel").hidden = true;
+      document.getElementById("dashboardPanel").hidden = false;
+
+      window.switchTab = function (name) {
+        document.querySelectorAll(".nav-tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-tab") === name);
+        });
+        document.querySelectorAll(".tab-section").forEach(sec => {
+          sec.classList.toggle("active", sec.id === "tab-" + name);
+        });
+        const btn = document.querySelector('.nav-tab-btn[data-tab="' + name + '"]');
+        const title = document.getElementById("pageTitle");
+        if (btn && title) title.textContent = btn.textContent.replace(/\d+/g, "").trim();
+      };
+
+      document.body.dataset.fixtureReady = "1";
+
+      document.querySelector(".admin-nav-bar").addEventListener("click", event => {
+        const btn = event.target.closest(".nav-tab-btn");
+        if (btn) window.switchTab(btn.getAttribute("data-tab"));
+      });
+    })();
+  </script>
+</head>
+<body></body>
+</html>
