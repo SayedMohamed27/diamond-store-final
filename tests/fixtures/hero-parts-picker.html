@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hero parts picker fixture</title>
+  <link rel="stylesheet" href="../../vendor/css/all.min.css" />
+  <link rel="stylesheet" href="../../vendor/fonts/google-fonts.css" />
+  <link rel="stylesheet" href="../../admin-app/styles.css?v=picker-1" />
+  <style>
+    body { background: var(--bg-page); padding: 18px; }
+    .fixture-modal { max-width: 680px; margin: 0 auto; background: var(--bg-card); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.12); }
+  </style>
+</head>
+<body>
+  <div class="modal-box fixture-modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-images"></i> تعديل شريحة الهيرو</h3>
+    </div>
+    <form class="modal-form">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>أسهم الشرح في الهيرو (اختيار من الجدول الفني)</label>
+          <div id="hsPartsPicker" class="hs-parts-picker">
+            <label class="hs-part-option"><input type="checkbox" value="القدرة الكهربائية" checked /><span><strong>القدرة الكهربائية</strong><em>3000 وات</em></span></label>
+            <label class="hs-part-option"><input type="checkbox" value="السعة" checked /><span><strong>السعة</strong><em>25 لتر</em></span></label>
+            <label class="hs-part-option"><input type="checkbox" value="نظام التشغيل" checked /><span><strong>نظام التشغيل</strong><em>ديجيتال باللمس</em></span></label>
+            <label class="hs-part-option"><input type="checkbox" value="الملحقات" checked /><span><strong>الملحقات</strong><em>جريل صاج + شواية عصاية + درج للتسوية</em></span></label>
+            <label class="hs-part-option"><input type="checkbox" value="الخامة" disabled /><span><strong>الخامة</strong><em>ستانلس ستيل</em></span></label>
+            <label class="hs-part-option"><input type="checkbox" value="الضمان" disabled /><span><strong>الضمان</strong><em>سنتان</em></span></label>
+            <p class="hs-parts-hint" id="hsPartsCounter">4 / 4 محددة</p>
+          </div>
+          <p class="hs-parts-hint">حدّد حتى 4 حقول بالترتيب اللي تحبه. لو سيبتها فاضية، الموقع يختار القدرة والسعة ونظام التشغيل والملحقات تلقائياً.</p>
+        </div>
+      </div>
+    </form>
+  </div>
+  <p id="probe" style="direction:ltr;font:12px monospace;padding:10px;"></p>
+  <script>
+    requestAnimationFrame(() => {
+      const box = document.getElementById("hsPartsPicker");
+      const options = Array.from(box.querySelectorAll(".hs-part-option"));
+      const boxes = options.map(o => o.getBoundingClientRect());
+      let overlaps = 0;
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) overlaps++;
+      }
+      const clipped = options.filter(o => o.scrollWidth > o.clientWidth + 1).length;
+      const outside = boxes.filter(b => b.left < -1 || b.right > innerWidth + 1).length;
+      document.getElementById("probe").textContent =
+        `vw=${innerWidth} options=${options.length} overlaps=${overlaps} clippedX=${clipped} outside=${outside} h=${Math.round(box.getBoundingClientRect().height)}`;
+    });
+  </script>
+</body>
+</html>

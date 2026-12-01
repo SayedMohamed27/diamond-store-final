@@ -3180,3 +3180,71 @@ textarea:focus-visible {
     white-space: nowrap;
   }
 }
+
+/* Hero slide: pick which technical-table fields become the explanation arrows */
+.hs-parts-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.hs-part-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.hs-part-option:hover {
+  border-color: var(--brand);
+  background: rgba(255, 127, 0, 0.05);
+}
+
+.hs-part-option input {
+  width: auto;
+  margin-top: 3px;
+  accent-color: var(--brand);
+}
+
+.hs-part-option span {
+  min-width: 0;
+}
+
+.hs-part-option strong {
+  display: block;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.hs-part-option em {
+  display: block;
+  font-style: normal;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+}
+
+.hs-parts-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 620px) {
+  .hs-parts-picker {
+    grid-template-columns: 1fr;
+    max-height: 260px;
+  }
+}

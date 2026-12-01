@@ -127,24 +127,27 @@
   // capacity, image and price always come from the live product row, so any edit in
   // the dashboard shows up in the hero without re-saving the slide. A slide whose
   // product was deleted or switched off is dropped altogether.
-  function mergeHeroSlideWithProduct(slide, products) {
+  function mergeHeroSlideWithProduct(slide, products, settings) {
     if (!slide) return null;
-    if (!slide.productId) return slide;
+    const fieldMap = (settings && settings.heroPartFields) || {};
+    const picked = Array.isArray(fieldMap[String(slide.id)]) ? fieldMap[String(slide.id)].slice(0, 4) : [];
+    const withFields = picked.length ? { ...slide, partFields: picked } : slide;
+    if (!withFields.productId) return withFields;
     const catalog = products || [];
-    const product = catalog.find(p => String(p.id) === String(slide.productId));
-    if (!product) return catalog.length ? null : slide;
+    const product = catalog.find(p => String(p.id) === String(withFields.productId));
+    if (!product) return catalog.length ? null : withFields;
     const price = Number(product.price);
     const productImage = product.image || (Array.isArray(product.gallery) && product.gallery[0]) || '';
     return {
-      ...slide,
-      title: product.name || slide.title,
-      subtitle: String(product.shortDesc || '').split('\n')[0] || slide.subtitle,
+      ...withFields,
+      title: product.name || withFields.title,
+      subtitle: String(product.shortDesc || '').split('\n')[0] || withFields.subtitle,
       model: product.model || '',
-      power: product.wattage || slide.power || '',
-      capacity: product.capacity || slide.capacity || '',
-      price: price > 0 ? price.toLocaleString('en-US') + ' ج.م' : slide.price,
-      image: productImage || slide.image,
-      categoryId: product.category || slide.categoryId || null
+      power: product.wattage || withFields.power || '',
+      capacity: product.capacity || withFields.capacity || '',
+      price: price > 0 ? price.toLocaleString('en-US') + ' ج.م' : withFields.price,
+      image: productImage || withFields.image,
+      categoryId: product.category || withFields.categoryId || null
     };
   }
 
@@ -348,8 +351,8 @@
 
     // Hero slides can leave price/model blank and borrow them from the linked
     // product, which is only known once the catalog has arrived.
-    mergeHeroSlides(slides, products) {
-      return (slides || []).map(slide => mergeHeroSlideWithProduct(slide, products)).filter(Boolean);
+    mergeHeroSlides(slides, products, settings) {
+      return (slides || []).map(slide => mergeHeroSlideWithProduct(slide, products, settings)).filter(Boolean);
     },
 
     // Fetch store catalog from Supabase with fallback to local defaults.
@@ -406,18 +409,18 @@
           ? catRes.data.map(mapDbCategoryToLocal)
           : getLocalFallbackCategories();
 
-        const hasDbHero = !heroRes.error && Array.isArray(heroRes.data) && heroRes.data.length > 0;
-        const heroSlides = hasDbHero
-          ? heroRes.data
-              .map(mapDbHeroSlideToLocal)
-              .map(slide => mergeHeroSlideWithProduct(slide, products))
-              .filter(Boolean)
-          : getLocalFallbackHeroSlides();
-
         const defaultSettings = getLocalFallbackSettings();
         const settings = (!setRes.error && setRes.data && typeof setRes.data.data === 'object')
           ? { ...defaultSettings, ...setRes.data.data }
           : defaultSettings;
+
+        const hasDbHero = !heroRes.error && Array.isArray(heroRes.data) && heroRes.data.length > 0;
+        const heroSlides = hasDbHero
+          ? heroRes.data
+              .map(mapDbHeroSlideToLocal)
+              .map(slide => mergeHeroSlideWithProduct(slide, products, settings))
+              .filter(Boolean)
+          : getLocalFallbackHeroSlides();
 
         // Editable homepage content (admin-managed)
         const reviews = (!revRes.error && Array.isArray(revRes.data))

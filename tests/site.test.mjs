@@ -130,6 +130,49 @@ test("hero slider: an empty catalog keeps the last known slides instead of blank
   assert.deepEqual(mergeHeroSlides(slides, []).map((s) => s.title), ["آخر نسخة"]);
 });
 
+test("hero slider: the admin-picked technical fields ride along with the slide", () => {
+  const { mergeHeroSlides } = storeDataApi();
+  const slides = [{ id: "hero-01", title: "x", productId: "SK-10113" }];
+  const settings = { heroPartFields: { "hero-01": ["الملحقات", "القدرة الكهربائية", "السعة"] } };
+  const [merged] = mergeHeroSlides(slides, [heroProduct()], settings);
+  assert.equal(merged.partFields.join("|"), "الملحقات|القدرة الكهربائية|السعة");
+  const [unpicked] = mergeHeroSlides(slides, [heroProduct()], { heroPartFields: {} });
+  assert.equal(unpicked.partFields, undefined);
+  const [capped] = mergeHeroSlides(slides, [heroProduct()], { heroPartFields: { "hero-01": ["a", "b", "c", "d", "e"] } });
+  assert.equal(capped.partFields.length, 4);
+});
+
+test("hero arrows: picked fields drive the arrows in the chosen order", () => {
+  const api = appApi();
+  const product = {
+    model: "SK-11022",
+    specs: {
+      "القدرة الكهربائية": "2400 وات",
+      "السعة": "300 مل",
+      "نظام التشغيل": "ديجيتال باللمس",
+      "الملحقات": "كوب قياس + قاعدة",
+      "الخامة": "ستانلس ستيل"
+    }
+  };
+  const picked = api.getHotspotsForAppliance("steamer", {}, product, ["الملحقات", "الخامة"]);
+  assert.equal(picked.length, 2);
+  assert.equal(picked.map((h) => h.label).join("|"), "الملحقات|الخامة");
+  assert.equal(picked.map((h) => h.val).join("|"), "كوب قياس + قاعدة|ستانلس ستيل");
+  assert.equal(picked.map((h) => h.pos).join("|"), "top-right|mid-left");
+  const auto = api.getHotspotsForAppliance("steamer", {}, product, []);
+  assert.equal(auto.length, 4);
+  assert.equal(auto[0].label, "القدرة");
+});
+
+test("admin hero editor: the parts picker and its settings save exist", () => {
+  const html = read("admin-app/index.html");
+  const app = read("admin-app/app.js");
+  assert.match(html, /id="hsPartsPicker"/);
+  assert.match(app, /function renderHeroPartsPicker/);
+  assert.match(app, /heroPartFields/);
+  assert.match(app, /from\("store_settings"\)\s*\.upsert\(\{ id: "default", data: nextSettings \}\)/);
+});
+
 test("admin-app/app.js: saving a product pushes the new values to its hero slides", () => {
   const app = read("admin-app/app.js");
   assert.match(app, /function syncHeroSlidesForProduct/);
