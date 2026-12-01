@@ -164,6 +164,17 @@ test("hero arrows: picked fields drive the arrows in the chosen order", () => {
   assert.equal(auto[0].label, "القدرة");
 });
 
+test("hero arrows: a picked field whose table label differs still draws", () => {
+  const api = appApi();
+  const product = {
+    model: "SK-10113",
+    specs: { "القدرة الكهربائية": "2000 وات", "عدد القطع": "2 سخان", "الضمان": "سنة" }
+  };
+  const picked = api.getHotspotsForAppliance("airfryer", {}, product, ["القدرة", "الملحقات", "الضمان"]);
+  assert.equal(picked.map((h) => h.label).join("|"), "القدرة|الملحقات|الضمان");
+  assert.equal(picked.map((h) => h.val).join("|"), "2000 وات|2 سخان|سنة");
+});
+
 test("admin hero editor: the parts picker and its settings save exist", () => {
   const html = read("admin-app/index.html");
   const app = read("admin-app/app.js");
