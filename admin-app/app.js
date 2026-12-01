@@ -1277,6 +1277,36 @@
     return Object.keys(specs).filter(key => String(specs[key] == null ? "" : specs[key]).trim());
   }
 
+  // The hero reads these picks straight from store_settings, so a ticked box is
+  // saved on the spot instead of waiting for the slide's own save button.
+  // Writes go through a queue: ticking four boxes quickly must not let an earlier
+  // write land last and leave the hero showing three.
+  let heroPartsSaveQueue = Promise.resolve();
+
+  async function writeHeroPartsFields(slideId, picked) {
+    if (!slideId) return null;
+    if (!settingsCache) {
+      const { data } = await client.from("store_settings").select("data").eq("id", "default").maybeSingle();
+      settingsCache = (data && typeof data.data === "object" && data.data) || {};
+    }
+    const fieldMap = { ...heroPartFieldsMap() };
+    if (picked.length) fieldMap[slideId] = picked;
+    else delete fieldMap[slideId];
+    const nextSettings = { ...settingsCache, heroPartFields: fieldMap };
+    const { error } = await client.from("store_settings").upsert({ id: "default", data: nextSettings });
+    if (!error) {
+      settingsCache = nextSettings;
+      markCatalogDirty();
+    }
+    return error;
+  }
+
+  function saveHeroPartsFields(slideId, picked) {
+    const run = heroPartsSaveQueue.then(() => writeHeroPartsFields(slideId, picked));
+    heroPartsSaveQueue = run.catch(() => {});
+    return run;
+  }
+
   function updateHeroPartsLimit() {
     const boxes = Array.from(document.querySelectorAll("#hsPartsPicker input[type=checkbox]"));
     if (!boxes.length) return;
@@ -1498,7 +1528,7 @@
     renderHeroPartsPicker(product, []);
   });
 
-  $("hsPartsPicker")?.addEventListener("change", (e) => {
+  $("hsPartsPicker")?.addEventListener("change", async (e) => {
     if (!e.target.matches("input[type=checkbox]")) return;
     const boxes = Array.from(document.querySelectorAll("#hsPartsPicker input[type=checkbox]:checked"));
     if (boxes.length > HERO_PARTS_LIMIT) {
@@ -1506,6 +1536,13 @@
       showAdminToast(`الحد الأقصى ${HERO_PARTS_LIMIT} أسهم للشرح`, "error");
     }
     updateHeroPartsLimit();
+    const slideId = $("hsIdInput")?.value.trim();
+    const picked = Array.from(document.querySelectorAll("#hsPartsPicker input[type=checkbox]:checked"))
+      .map(box => box.value)
+      .slice(0, HERO_PARTS_LIMIT);
+    const error = await saveHeroPartsFields(slideId, picked);
+    if (error) showAdminToast("تعذّر حفظ أسهم الشرح: " + error.message, "error");
+    else showAdminToast("اتحفظت أسهم الشرح — هتظهر في الهيرو على طول", "success");
   });
 
   $("heroSlideForm")?.addEventListener("submit", async (e) => {
@@ -1547,15 +1584,7 @@
       const picked = Array.from(document.querySelectorAll("#hsPartsPicker input[type=checkbox]:checked"))
         .map(box => box.value)
         .slice(0, HERO_PARTS_LIMIT);
-      const fieldMap = { ...heroPartFieldsMap() };
-      if (picked.length) fieldMap[slideId] = picked;
-      else delete fieldMap[slideId];
-      const nextSettings = { ...settingsCache, heroPartFields: fieldMap };
-      const { error: fieldsError } = await client
-        .from("store_settings")
-        .upsert({ id: "default", data: nextSettings });
-      if (!fieldsError) settingsCache = nextSettings;
-      markCatalogDirty();
+      const fieldsError = await saveHeroPartsFields(slideId, picked);
       showAdminToast(
         fieldsError
           ? "تم حفظ الشريحة بس تعذّر حفظ أسهم الشرح: " + fieldsError.message

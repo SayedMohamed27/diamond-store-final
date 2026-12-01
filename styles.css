@@ -566,6 +566,10 @@ body {
 .kinetic-mask {
   overflow: hidden;
   perspective: 800px;
+  /* Arabic descenders sit below the line box; the reveal needs the extra
+     room, and the negative margin keeps the hero spacing unchanged. */
+  padding-bottom: 18px;
+  margin-bottom: -18px;
 }
 
 .hero-heading {
