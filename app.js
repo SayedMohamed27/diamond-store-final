@@ -1390,14 +1390,50 @@ function buildProductParts(product, s, count) {
   return parts;
 }
 
+function specFieldGroup(label) {
+  const name = String(label || '').trim();
+  // "عدد القطع" is the accessories field even though the group pattern is
+  // anchored on "القطع", so a key may match anywhere in its name.
+  const group = HERO_SPEC_GROUPS.find(item => item.match.test(name))
+    || HERO_SPEC_GROUPS.find(item => new RegExp(item.match.source.replace(/^\^/, '')).test(name));
+  if (group) return group.label;
+  const hit = partKeyword(name);
+  return hit ? hit[2] : '';
+}
+
+/* The dashboard stores the label it showed, but the product's technical table
+   may name the same field slightly differently ("القدرة" against "القدرة
+   الكهربائية"). Resolve the pick against the real keys instead of dropping the
+   arrow, then fall back to the field's own group. */
+function findSpecField(specs, wanted) {
+  const keys = Object.keys(specs || {}).filter(key => String(specs[key] == null ? '' : specs[key]).trim());
+  if (!wanted || !keys.length) return '';
+  const name = String(wanted).trim();
+  const exact = keys.find(key => key.trim() === name);
+  if (exact) return exact;
+  const sameGroup = specFieldGroup(name);
+  if (sameGroup) {
+    const byGroup = keys.find(key => specFieldGroup(key) === sameGroup);
+    if (byGroup) return byGroup;
+  }
+  return keys.find(key => key.includes(name) || name.includes(key.trim())) || '';
+}
+
 function hotspotsFromSelectedSpecs(product, fields) {
   const specs = (product && product.specs) || {};
   const parts = [];
+  const seen = new Set();
   (fields || []).forEach((key) => {
-    const value = specs[key];
-    if (value == null || !String(value).trim()) return;
+    const field = findSpecField(specs, key);
+    if (!field || seen.has(field)) return;
+    seen.add(field);
     const hit = partKeyword(key);
-    parts.push({ label: key, icon: hit ? hit[1] : 'fa-circle-info', val: String(value).trim() });
+    parts.push({
+      key: field,
+      label: String(key).trim(),
+      icon: hit ? hit[1] : 'fa-circle-info',
+      val: String(specs[field]).trim()
+    });
   });
   return parts.slice(0, 4);
 }
