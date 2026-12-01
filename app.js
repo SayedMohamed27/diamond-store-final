@@ -268,6 +268,26 @@ function loadAllStoreData() {
     const heroSpecIds = (state.heroSlides || [])
       .map(slide => slide && slide.productId)
       .filter(Boolean);
+    // Switching back from the dashboard should show the arrows it just saved,
+    // without asking the shopper for a reload.
+    let lastHeroSyncAt = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastHeroSyncAt < 30000) return;
+      lastHeroSyncAt = Date.now();
+      if (!window.DiamondStoreData || typeof window.DiamondStoreData.loadShell !== 'function') return;
+      window.DiamondStoreData.loadShell().then(shell => {
+        if (!shell || !Array.isArray(shell.heroSlides) || !shell.heroSlides.length) return;
+        if (shell.settings) state.settings = shell.settings;
+        state.heroSlides = typeof window.DiamondStoreData.mergeHeroSlides === 'function'
+          ? window.DiamondStoreData.mergeHeroSlides(shell.heroSlides, state.products || [], state.settings)
+          : shell.heroSlides;
+        if (!state.heroSlides.length) return;
+        state.activeHeroSlide = Math.min(state.activeHeroSlide || 0, state.heroSlides.length - 1);
+        if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
+      }).catch(() => {});
+    });
+
     const productsReady = window.DiamondStoreData.loadProducts({ specIds: heroSpecIds }).then(res => {
       state.catalogLoading = false;
       const products = (res && Array.isArray(res.products)) ? res.products : [];

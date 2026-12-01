@@ -185,6 +185,9 @@ test("admin hero editor: the parts picker and its settings save exist", () => {
   assert.match(app, /function renderHeroPartsPicker/);
   assert.match(app, /heroPartFields/);
   assert.match(app, /from\("store_settings"\)\s*\.upsert\(\{ id: "default", data: nextSettings \}\)/);
+  // ticked boxes save on the spot, not only with the slide's save button
+  assert.match(app, /hsPartsPicker"?\)\?\.addEventListener\("change", async/);
+  assert.match(app, /await saveHeroPartsFields\(slideId, picked\)/);
 });
 
 test("admin-app/app.js: saving a product pushes the new values to its hero slides", () => {
