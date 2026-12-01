@@ -928,9 +928,18 @@ function renderHeroSlide(index) {
     const activeThumb = thumbs[state.activeHeroSlide];
     if (activeThumb && navStrip.dataset.lastActive !== String(state.activeHeroSlide)) {
       navStrip.dataset.lastActive = String(state.activeHeroSlide);
-      try {
-        activeThumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      } catch (e) { /* older browsers: keep the list where it is */ }
+      // scrollIntoView dragged the whole page back up to the hero whenever the
+      // slider advanced while a visitor was reading further down, so only the
+      // rail itself moves, and only when it actually overflows.
+      if (navStrip.scrollWidth > navStrip.clientWidth + 4) {
+        const stripRect = navStrip.getBoundingClientRect();
+        const thumbRect = activeThumb.getBoundingClientRect();
+        const target = navStrip.scrollLeft + (thumbRect.left - stripRect.left)
+          - (navStrip.clientWidth - thumbRect.width) / 2;
+        if (Math.abs(navStrip.scrollLeft - target) > 4) {
+          navStrip.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+        }
+      }
     }
   }
 }
@@ -1442,7 +1451,19 @@ function getHotspotsForAppliance(type, s, product, selectedFields) {
   const lib = APPLIANCE_PARTS_LIBRARY[type];
   const chosen = Array.isArray(selectedFields) ? hotspotsFromSelectedSpecs(product, selectedFields) : [];
   if (chosen.length) {
-    return chosen.map((part, i) => ({
+    // The hero always shows four arrows: a picked field this product does not
+    // carry must not leave the explanation short, so the rest of the technical
+    // table (then the description) fills the empty places.
+    const usedValues = new Set(chosen.map(part => part.val));
+    const fillFrom = (parts) => (parts || []).forEach((part) => {
+      const text = part.text || part.val;
+      if (chosen.length >= 4 || !text || usedValues.has(text)) return;
+      usedValues.add(text);
+      chosen.push({ icon: part.icon, label: part.label, val: text });
+    });
+    if (chosen.length < 4) fillFrom(heroSpecParts(product, 8));
+    if (chosen.length < 4) fillFrom(buildProductParts(product, s, 8));
+    return chosen.slice(0, 4).map((part, i) => ({
       pos: APPLIANCE_PART_POSITIONS[i],
       icon: part.icon,
       label: part.label,

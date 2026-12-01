@@ -155,10 +155,13 @@ test("hero arrows: picked fields drive the arrows in the chosen order", () => {
     }
   };
   const picked = api.getHotspotsForAppliance("steamer", {}, product, ["الملحقات", "الخامة"]);
-  assert.equal(picked.length, 2);
-  assert.equal(picked.map((h) => h.label).join("|"), "الملحقات|الخامة");
-  assert.equal(picked.map((h) => h.val).join("|"), "كوب قياس + قاعدة|ستانلس ستيل");
-  assert.equal(picked.map((h) => h.pos).join("|"), "top-right|mid-left");
+  // The hero always keeps four arrows: the picked ones come first, in order,
+  // and the rest of the technical table fills the remaining places.
+  assert.equal(picked.length, 4);
+  assert.equal(picked.slice(0, 2).map((h) => h.label).join("|"), "الملحقات|الخامة");
+  assert.equal(picked.slice(0, 2).map((h) => h.val).join("|"), "كوب قياس + قاعدة|ستانلس ستيل");
+  assert.equal(picked.map((h) => h.pos).join("|"), "top-right|mid-left|bottom-right|bottom-left");
+  assert.equal(new Set(picked.map((h) => h.val)).size, 4);
   const auto = api.getHotspotsForAppliance("steamer", {}, product, []);
   assert.equal(auto.length, 4);
   assert.equal(auto[0].label, "القدرة");
