@@ -316,11 +316,13 @@ test("clean gallery urls carry the rebuild version and listed originals map to t
     sessionStorage: storage,
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     GALLERY_CLEAN_MAP: "uploads/abc123.jpg=9f2c1a7b3d4e5f60",
-    getStoreProducts: () => [{ id: "TEST-1", gallery: [original, clean, other] }],
+    GALLERY_DUPLICATE_MAP: "9f2c1a7b3d4e5f60=abc123",
+    getStoreProducts: () => [{ id: "TEST-1", gallery: [original, rebuilt, clean, other] }],
   };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read("store-data.js"), ctx, { filename: "store-data.js" });
+  const version = read("store-data.js").match(/CLEAN_GALLERY_VERSION = '([^']+)'/)[1];
   const { products } = await ctx.DiamondStoreData.loadCatalog({ skipCache: true });
-  assert.deepEqual(products[0].gallery, [rebuilt + "?v=20261201a", clean + "?v=20261201a", other]);
+  assert.deepEqual([...products[0].gallery], [clean + "?v=" + version, other]);
 });

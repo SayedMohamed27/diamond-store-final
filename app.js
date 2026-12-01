@@ -2483,7 +2483,8 @@ function getFilteredProducts() {
     });
 }
 
-// أميز المنتجات: الأجهزة اللي عليها شارة أو خصم أو تقييم عالي وعدد تقييمات كبير،
+// أميز المنتجات: كل قسم بياخد دوره، فالمعروض بيغطي الأقسام كلها بدل ما يتكدس
+// في أقوى قسم. جوه كل قسم بنرتب بالأولوية (شارة، خصم، تقييم، عدد تقييمات).
 // ولما الزائر يفلتر أو يغيّر الترتيب بنرجع للفلترة العادية زي ما هي.
 function getHomeFeaturedProducts() {
   const list = getFilteredProducts();
@@ -2496,7 +2497,26 @@ function getHomeFeaturedProducts() {
     const discount = p.oldPrice && p.oldPrice > p.price ? Math.min((p.oldPrice - p.price) / p.oldPrice, 0.6) : 0;
     return (p.badge ? 2 : 0) + discount * 2 + (Number(p.rating) >= 4.8 ? 1 : 0) + reviews;
   };
-  return list.slice().sort((a, b) => score(b) - score(a));
+  const groups = new Map();
+  for (const p of list) {
+    const key = p.category || 'other';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  const sorted = [...groups.values()].map(g => g.slice().sort((a, b) => score(b) - score(a)));
+  sorted.sort((a, b) => score(b[0]) - score(a[0]));
+  const out = [];
+  for (let round = 0; out.length < list.length; round++) {
+    let added = false;
+    for (const g of sorted) {
+      if (round < g.length) {
+        out.push(g[round]);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return out;
 }
 
 function buildProductCardHTML(prod, idx = 0) {
