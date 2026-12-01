@@ -45,6 +45,20 @@ for (const file of styles) {
   });
 }
 
+test("styles.css: catalog card price keeps its compact size instead of the global 1.55rem price", () => {
+  const css = read("styles.css");
+  assert.match(
+    css,
+    /\.products-grid \.price-now \{[^}]*font-size:[^;}]*!important/,
+    "the grid price must win over the global .price-now !important rule"
+  );
+  assert.match(
+    css,
+    /\.products-grid \.card-footer-row \{[^}]*flex-direction: column/,
+    "price and the two card buttons must stack so neither overflows the card"
+  );
+});
+
 test("index.html: featured grid and cart trigger are present for the purchase journey", () => {
   const html = read("index.html");
   assert.match(html, /id="productsGrid"/);
