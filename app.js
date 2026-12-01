@@ -928,9 +928,18 @@ function renderHeroSlide(index) {
     const activeThumb = thumbs[state.activeHeroSlide];
     if (activeThumb && navStrip.dataset.lastActive !== String(state.activeHeroSlide)) {
       navStrip.dataset.lastActive = String(state.activeHeroSlide);
-      try {
-        activeThumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      } catch (e) { /* older browsers: keep the list where it is */ }
+      // scrollIntoView dragged the whole page back up to the hero whenever the
+      // slider advanced while a visitor was reading further down, so only the
+      // rail itself moves, and only when it actually overflows.
+      if (navStrip.scrollWidth > navStrip.clientWidth + 4) {
+        const stripRect = navStrip.getBoundingClientRect();
+        const thumbRect = activeThumb.getBoundingClientRect();
+        const target = navStrip.scrollLeft + (thumbRect.left - stripRect.left)
+          - (navStrip.clientWidth - thumbRect.width) / 2;
+        if (Math.abs(navStrip.scrollLeft - target) > 4) {
+          navStrip.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+        }
+      }
     }
   }
 }
