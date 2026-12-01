@@ -1632,6 +1632,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   margin-bottom: 10px;
   z-index: 2;
 }
@@ -1640,7 +1642,7 @@ body {
   background: var(--brand-soft);
   color: var(--brand-text);
   border: 1px solid var(--brand-tint);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 800;
   padding: 4px 11px;
   border-radius: 99px;
@@ -1741,6 +1743,10 @@ body {
   background: var(--brand-soft);
   padding: 2px 8px;
   border-radius: 6px;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
 }
 
 .spec-mini {
@@ -2487,7 +2493,7 @@ body {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin: 4px 0 14px;
 }
 
 .pdp-title {
@@ -6646,7 +6652,7 @@ body {
     white-space: nowrap;
   }
   .brand-tagline {
-    font-size: 0.58rem;
+    font-size: 0.75rem;
     line-height: 1.2;
     white-space: normal;
     overflow-wrap: break-word;
@@ -7282,7 +7288,7 @@ body {
   }
   .card-badge,
   .discount-pill {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     padding: 2px 7px;
   }
   .card-hover-tools {
@@ -9728,7 +9734,7 @@ h1, h2, h3, h4, h5, h6,
 .brand-name-group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -9790,7 +9796,7 @@ h1, h2, h3, h4, h5, h6,
 
   .primary-nav a {
     padding: 4px 9px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -10071,12 +10077,16 @@ h1, h2, h3, h4, h5, h6,
 
   .pdp-badges-top {
     gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .pdp-badges-top > * {
     font-size: 0.7rem;
     padding: 4px 9px;
-    line-height: 1.5;
+    line-height: 1.4;
+    max-width: 100%;
+    margin: 0;
   }
 }
 
@@ -10502,4 +10512,71 @@ h1, h2, h3, h4, h5, h6,
 .hero-3d-mode-bar .hero-mode-btn.active i,
 .hero-3d-mode-bar .hero-mode-btn.active strong {
   color: #241300 !important;
+}
+
+/* Product page placeholder: reserves the product box while the catalog loads */
+.pdp-skel-block,
+.pdp-skel-line {
+  background: linear-gradient(100deg, #f4ece3 20%, #fbf6f1 40%, #f4ece3 60%);
+  background-size: 220% 100%;
+  animation: pdp-skel-shimmer 1.4s linear infinite;
+}
+
+.pdp-skel-line {
+  height: 14px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.pdp-skel-w40 { width: 40%; }
+.pdp-skel-w60 { width: 60%; }
+.pdp-skel-w80 { width: 80%; }
+
+.pdp-skel-price {
+  height: 46px;
+  border-radius: 12px;
+  margin: 10px 0 16px;
+}
+
+.pdp-skel-btn {
+  height: 54px;
+  border-radius: 14px;
+  margin-top: 8px;
+}
+
+.pdp-skel-info {
+  padding: 22px 20px;
+}
+
+@keyframes pdp-skel-shimmer {
+  from { background-position: 140% 0; }
+  to { background-position: -40% 0; }
+}
+
+/* Store name / warranty inline pieces: keep each on a single box */
+.js-store-name-inline,
+.js-warranty-text {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdp-skel-block,
+  .pdp-skel-line { animation: none; }
+}
+
+/* Product page: its own sticky buy bar replaces the bottom nav on phones */
+@media (max-width: 768px) {
+  body.pdp-page .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  body.pdp-page .pdp-sticky-buybar {
+    bottom: 0 !important;
+  }
+
+  body.pdp-page {
+    padding-bottom: 0 !important;
+  }
 }

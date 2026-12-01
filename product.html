@@ -12,9 +12,9 @@
   <!-- FontAwesome 6 -->
   <link rel="stylesheet" href="vendor/css/all.min.css" />
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203b" />
+  <link rel="stylesheet" href="styles.css?v=20261204e" />
 </head>
-<body>
+<body class="pdp-page">
 
   <!-- ==================== 1. TOP UTILITY BAR (100% AUTO-ANIMATED RIGHT FLOW) ==================== -->
   <div class="top-utility-bar">
@@ -120,7 +120,23 @@
   <main class="pdp-section">
     <div class="container">
       <!-- Dynamic Product Detail Container -->
-      <div id="productDetailPageRoot"></div>
+      <div id="productDetailPageRoot">
+        <div class="pdp-main-card" aria-hidden="true">
+          <div class="pdp-grid">
+            <div class="pdp-gallery-sticky">
+              <div class="pdp-main-img-stage pdp-skel-block"></div>
+            </div>
+            <div class="pdp-skel-info">
+              <div class="pdp-skel-line pdp-skel-w40"></div>
+              <div class="pdp-skel-line pdp-skel-w80"></div>
+              <div class="pdp-skel-line pdp-skel-w60"></div>
+              <div class="pdp-skel-block pdp-skel-price"></div>
+              <div class="pdp-skel-line pdp-skel-w80"></div>
+              <div class="pdp-skel-block pdp-skel-btn"></div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- ==================== 5. RELATED PRODUCTS SECTION ==================== -->
       <section class="related-products-section" style="margin-top:20px;">
