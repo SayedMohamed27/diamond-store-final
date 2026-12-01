@@ -320,15 +320,23 @@
           });
         }
 
-        return { source: 'supabase', categories, heroSlides, settings, reviews, siteContent };
+        return {
+          source: 'supabase', categories, settings, reviews, siteContent,
+          // The dashboard's picked explanation arrows ride on the slide from the
+          // first paint, before the product list arrives.
+          heroSlides: heroSlides.map(slide => mergeHeroSlideWithProduct(slide, [], settings))
+        };
       } catch (err) {
         console.warn('[Diamond StoreData] Shell fetch failed, using local fallback:', err);
         return localShell();
       }
     },
 
-    // Product list only, on the slim column set above.
-    async loadProducts() {
+    // Product list only, on the slim column set above. specIds pulls the
+    // technical table for just those products (the hero's linked slides), so
+    // the dashboard's picked arrows can be read without sending every specs
+    // blob to the browser.
+    async loadProducts({ specIds = [] } = {}) {
       const client = getClient();
       if (!client) return { source: 'local_fallback', products: getLocalFallbackProducts() };
 
@@ -341,6 +349,19 @@
 
         const hasDbProducts = !error && Array.isArray(data) && data.length > 0;
         const products = hasDbProducts ? data.map(mapDbProductToLocal) : getLocalFallbackProducts();
+
+        const wanted = [...new Set(specIds.filter(Boolean).map(String))];
+        if (hasDbProducts && wanted.length) {
+          const specRes = await client.from('products').select('id,specs').in('id', wanted);
+          if (!specRes.error && Array.isArray(specRes.data)) {
+            const byId = new Map(specRes.data.map(row => [String(row.id), row.specs]));
+            products.forEach(prod => {
+              const specs = byId.get(String(prod.id));
+              if (specs && typeof specs === 'object') prod.specs = specs;
+            });
+          }
+        }
+
         if (hasDbProducts) window.DIAMOND_DB_PRODUCTS = products;
         return { source: hasDbProducts ? 'supabase' : 'local_fallback', products };
       } catch (err) {

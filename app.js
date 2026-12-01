@@ -265,7 +265,10 @@ function loadAllStoreData() {
     });
 
     // Products stream in on their own, in parallel with the shell.
-    const productsReady = window.DiamondStoreData.loadProducts().then(res => {
+    const heroSpecIds = (state.heroSlides || [])
+      .map(slide => slide && slide.productId)
+      .filter(Boolean);
+    const productsReady = window.DiamondStoreData.loadProducts({ specIds: heroSpecIds }).then(res => {
       state.catalogLoading = false;
       const products = (res && Array.isArray(res.products)) ? res.products : [];
       if (products.length) {
