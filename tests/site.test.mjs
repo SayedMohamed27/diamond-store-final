@@ -168,7 +168,7 @@ test("hero parts come from the product description instead of a fixed script", (
   const parts = api.buildProductParts(product, {}, 3);
   assert.ok(parts.some((p) => p.text.includes("السخانين")), "description clause is not used");
   const hotspots = api.getHotspotsForAppliance("airfryer", {}, product);
-  assert.equal(hotspots.length, 3);
+  assert.equal(hotspots.length, 4);
   assert.ok(hotspots.some((h) => h.val.includes("السخانين")));
   assert.ok(hotspots.some((h) => h.val.includes("شاشة ديجيتال")));
 });
@@ -187,10 +187,31 @@ test("a one-line product description still drives the parts and the type library
   const parts = api.buildProductParts(product, {}, 3);
   assert.ok(parts.some((p) => p.text.includes("ألواح")), "one-line description gave no parts");
   const hotspots = api.getHotspotsForAppliance("sandwich", {}, product);
-  assert.equal(hotspots.length, 3);
+  assert.equal(hotspots.length, 4);
   const text = [parts, hotspots].flat().map((p) => `${p.label || ""} ${p.text || ""} ${p.val || ""}`).join(" | ");
   assert.ok(!/7 غيارات|7 أطقم/.test(text), "type-library copy contradicts the product: " + text);
   assert.ok(hotspots.some((h) => /ألواح|مقبض/.test(h.val)), "features are not used: " + text);
+});
+
+test("hero arrows follow the technical table: power, capacity, control, accessories", () => {
+  const api = appApi();
+  const product = {
+    model: "SK-11022", shortDesc: "مكواة بخار سوكاني بقدرة عالية.",
+    specs: {
+      "الموديل": "SK-11022",
+      "القدرة الكهربائية": "2400 وات",
+      "السعة": "300 مل",
+      "نظام التشغيل": "ديجيتال باللمس",
+      "الملحقات": "كوب قياس + قاعدة",
+      "الضمان": "سنتان"
+    }
+  };
+  const hotspots = api.getHotspotsForAppliance("steamer", {}, product);
+  assert.equal(hotspots.length, 4);
+  assert.equal(hotspots.map((h) => h.label).join("|"), "القدرة|السعة|نظام التشغيل|الملحقات");
+  assert.equal(hotspots.map((h) => h.val).join("|"), "2400 وات|300 مل|ديجيتال باللمس|كوب قياس + قاعدة");
+  assert.equal(hotspots.map((h) => h.pos).join("|"), "top-right|mid-left|bottom-right|bottom-left");
+  assert.ok(!hotspots.some((h) => /SK-11022|سنتان/.test(h.val)), "model and warranty must not take an arrow");
 });
 
 function productsApi() {
