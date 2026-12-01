@@ -103,6 +103,11 @@
     document.querySelectorAll(".tab-section").forEach(sec => {
       sec.classList.toggle("active", sec.id === `tab-${tabName}`);
     });
+    const activeBtn = document.querySelector(`.nav-tab-btn[data-tab="${tabName}"]`);
+    const title = document.getElementById("pageTitle");
+    if (activeBtn && title) {
+      title.textContent = activeBtn.textContent.replace(/\d+/g, "").trim();
+    }
     if (tabName === "accounting") renderAccounting();
     if (tabName === "invoices") renderInvoicesTable();
   };
@@ -120,6 +125,7 @@
       });
       const empty = document.getElementById("navSearchEmpty");
       if (empty) empty.hidden = visible > 0;
+      document.querySelector(".admin-nav-bar")?.classList.toggle("is-searching", Boolean(query));
     });
   }
 
@@ -1047,7 +1053,7 @@
 
     const recent = ordersCache.slice(0, 5);
     if (recent.length === 0) {
-      body.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px;" class="muted">لا توجد طلبات مسجلة بعد في قاعدة البيانات.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px;" class="muted">لا توجد طلبات مسجلة بعد في قاعدة البيانات.</td></tr>`;
       return;
     }
 
@@ -1060,7 +1066,44 @@
         <td><strong>${formatEGP(o.total)}</strong></td>
         <td><span class="status-pill ${getStatusPillClass(o.status)}">${escapeHTML(o.status)}</span></td>
         <td style="font-size:0.75rem; color:var(--text-muted);">${new Date(o.created_at).toLocaleDateString('ar-EG')}</td>
+        <td>
+          <button type="button" class="row-action" title="تفاصيل الطلب" onclick="viewOrderDetailsModal('${escapeHTML(o.id)}')">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </button>
+        </td>
       </tr>
+    `).join("");
+  }
+
+  function renderTopCategories() {
+    const list = $("topCategoriesList");
+    if (!list) return;
+
+    const counts = new Map();
+    productsCache.forEach(p => {
+      const key = p.category_label || p.category;
+      if (!key) return;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+
+    if (counts.size === 0) {
+      list.innerHTML = `<p class="muted" style="font-size:0.82rem; margin:0;">لا توجد منتجات بعد.</p>`;
+      return;
+    }
+
+    const groups = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const max = groups[0][1] || 1;
+    const palette = ["#6D28D9", "#0EA5E9", "#15803D", "#B45309"];
+
+    list.innerHTML = groups.map(([name, count], i) => `
+      <div class="top-cat-row">
+        <span class="top-cat-dot" style="background:${palette[i % palette.length]}"></span>
+        <div class="top-cat-body">
+          <strong class="top-cat-name">${escapeHTML(name)}</strong>
+          <span class="top-cat-bar"><i style="width:${Math.round((count / max) * 100)}%; background:${palette[i % palette.length]}"></i></span>
+        </div>
+        <span class="top-cat-count">${count}</span>
+      </div>
     `).join("");
   }
 
@@ -2769,6 +2812,7 @@
       .filter(o => o.status === 'تم التوصيل' || o.status === 'تم الشحن' || o.status === 'قيد التجهيز')
       .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
     $("kpiTotalRevenue").textContent = formatEGP(revenue);
+    renderTopCategories();
   }
 
   // ============================

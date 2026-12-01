@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261202c" />
+  <link rel="stylesheet" href="styles.css?v=20261203g" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="app.js?v=20261201d"></script>
@@ -58,10 +58,9 @@
       <!-- Top Header -->
       <header class="dashboard-header">
         <div class="header-user-info">
-          <div class="brand-mark" style="width:44px; height:44px; font-size:20px;"><i class="fa-solid fa-gem"></i></div>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <h1 style="font-size:1.3rem; margin:0;">لوحة تحكم Diamond Store</h1>
+              <h1 id="pageTitle" style="font-size:1.2rem; margin:0;">نظرة عامة</h1>
               <span id="roleBadge" class="user-badge">مشرف</span>
             </div>
             <p id="signedInAs" class="muted" style="font-size:0.8rem; margin:0;"></p>
@@ -83,9 +82,18 @@
 
       <!-- Navigation Tabs -->
       <nav class="admin-nav-bar">
+        <div class="side-brand">
+          <div class="side-brand-mark"><i class="fa-solid fa-gem"></i></div>
+          <div class="side-brand-text">
+            <strong>Diamond Store</strong>
+            <span>لوحة التحكم</span>
+          </div>
+        </div>
+        <p class="nav-group-label">الرئيسية</p>
         <button class="nav-tab-btn active" data-tab="overview">
           <i class="fa-solid fa-chart-pie"></i> نظرة عامة
         </button>
+        <p class="nav-group-label">إدارة المتجر</p>
         <button class="nav-tab-btn" data-tab="products">
           <i class="fa-solid fa-boxes-stacked"></i> المنتجات
           <span id="badgeProductsCount" class="nav-badge-pill">0</span>
@@ -97,12 +105,14 @@
           <i class="fa-solid fa-bag-shopping"></i> الطلبات
           <span id="badgeOrdersCount" class="nav-badge-pill">0</span>
         </button>
+        <p class="nav-group-label">المالية</p>
         <button class="nav-tab-btn" data-tab="accounting">
           <i class="fa-solid fa-calculator"></i> المحاسبة
         </button>
         <button class="nav-tab-btn" data-tab="invoices">
           <i class="fa-solid fa-file-invoice"></i> الفواتير
         </button>
+        <p class="nav-group-label">المحتوى</p>
         <button class="nav-tab-btn" data-tab="hero">
           <i class="fa-solid fa-images"></i> سلايدر الهيرو
         </button>
@@ -119,6 +129,7 @@
         <button class="nav-tab-btn" data-tab="homepage">
           <i class="fa-solid fa-table-columns"></i> الصفحة الرئيسية
         </button>
+        <p class="nav-group-label">الإعدادات</p>
         <button class="nav-tab-btn" data-tab="settings">
           <i class="fa-solid fa-sliders"></i> إعدادات المتجر والنسخ
         </button>
@@ -161,6 +172,45 @@
           </div>
         </div>
 
+        <div class="dash-row">
+          <div class="section-card quick-actions-card">
+            <div class="section-header">
+              <h2><i class="fa-solid fa-bolt"></i> إجراءات سريعة</h2>
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="quick-tile" onclick="switchTab('products'); document.getElementById('btnAddProduct')?.click();">
+                <span class="quick-icon"><i class="fa-solid fa-plus"></i></span>
+                <span class="quick-label">إضافة منتج</span>
+              </button>
+              <button type="button" class="quick-tile" onclick="switchTab('orders')">
+                <span class="quick-icon"><i class="fa-solid fa-bag-shopping"></i></span>
+                <span class="quick-label">الطلبات</span>
+              </button>
+              <button type="button" class="quick-tile" onclick="switchTab('accounting')">
+                <span class="quick-icon"><i class="fa-solid fa-chart-line"></i></span>
+                <span class="quick-label">المحاسبة</span>
+              </button>
+              <button type="button" class="quick-tile" onclick="switchTab('invoices')">
+                <span class="quick-icon"><i class="fa-solid fa-file-invoice"></i></span>
+                <span class="quick-label">الفواتير</span>
+              </button>
+              <button type="button" class="quick-tile" onclick="switchTab('hero')">
+                <span class="quick-icon"><i class="fa-solid fa-images"></i></span>
+                <span class="quick-label">سلايدر الهيرو</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-card top-cats-card">
+            <div class="section-header">
+              <h2><i class="fa-solid fa-layer-group"></i> أبرز الأقسام</h2>
+            </div>
+            <div id="topCategoriesList" class="top-cats-list">
+              <p class="muted" style="font-size:0.82rem; margin:0;">جارٍ حساب الأقسام...</p>
+            </div>
+          </div>
+        </div>
+
         <div class="section-card">
           <div class="section-header">
             <h2><i class="fa-solid fa-clock-rotate-left"></i> أحدث الطلبات الواردة</h2>
@@ -177,10 +227,11 @@
                   <th>الإجمالي</th>
                   <th>الحالة</th>
                   <th>التاريخ</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody id="overviewOrdersBody">
-                <tr><td colspan="7" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل أحدث الطلبات...</td></tr>
+                <tr><td colspan="8" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل أحدث الطلبات...</td></tr>
               </tbody>
             </table>
           </div>
