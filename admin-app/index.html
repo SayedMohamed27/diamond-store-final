@@ -708,7 +708,6 @@
           <div id="localDataInspectBox" style="margin-top:14px; font-size:0.85rem;" hidden></div>
         </div>
       </section>
-    </section>
 
     <!-- MODAL: ADD / EDIT PRODUCT -->
     <div class="modal-overlay" id="productModal">
@@ -1164,34 +1163,36 @@
         <div id="featuresEditor" style="display:flex; flex-direction:column; gap:12px; margin-top:12px;"></div>
         <button class="btn-primary" id="btnSaveHomepage" style="margin-top:16px;"><i class="fa-solid fa-check"></i> حفظ الصفحة الرئيسية</button>
       </div>
+
     </section>
 
     <!-- TAB 8: ADMIN USERS (super admin only) -->
     <section id="tab-users" class="tab-section">
-      <div class="section-card">
-        <div class="section-header">
-          <h2><i class="fa-solid fa-users-gear"></i> مستخدمو لوحة الإدارة</h2>
-          <button class="btn-brand" id="btnAddAdminUser"><i class="fa-solid fa-user-plus"></i> إضافة مشرف</button>
+        <div class="section-card">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-users-gear"></i> مستخدمو لوحة الإدارة</h2>
+            <button class="btn-brand" id="btnAddAdminUser"><i class="fa-solid fa-user-plus"></i> إضافة مشرف</button>
+          </div>
+          <p class="muted" style="font-size:0.85rem;">الإضافات والتعديلات تُطبَّق مباشرة على Supabase Auth وجدول الصلاحيات.</p>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>البريد الإلكتروني</th>
+                  <th>الاسم المعروض</th>
+                  <th>الصلاحية</th>
+                  <th>الحالة</th>
+                  <th>آخر دخول</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersTableBody">
+                <tr><td colspan="6" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل المستخدمين...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <p class="muted" style="font-size:0.85rem;">الإضافات والتعديلات تُطبَّق مباشرة على Supabase Auth وجدول الصلاحيات.</p>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>البريد الإلكتروني</th>
-                <th>الاسم المعروض</th>
-                <th>الصلاحية</th>
-                <th>الحالة</th>
-                <th>آخر دخول</th>
-                <th>إجراءات</th>
-              </tr>
-            </thead>
-            <tbody id="adminUsersTableBody">
-              <tr><td colspan="6" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل المستخدمين...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </section>
     </section>
 
     <!-- MODAL: ADMIN USER -->

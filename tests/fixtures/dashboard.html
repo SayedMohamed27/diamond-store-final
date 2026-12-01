@@ -46,6 +46,33 @@
         const btn = event.target.closest(".nav-tab-btn");
         if (btn) window.switchTab(btn.getAttribute("data-tab"));
       });
+
+      if (location.hash) window.switchTab(location.hash.slice(1));
+
+      const runProbe = () => {
+        const nav = document.querySelector(".admin-nav-bar");
+        const sec = document.querySelector(".tab-section.active");
+        const probe = document.getElementById("layoutProbe") || document.createElement("p");
+        probe.id = "layoutProbe";
+        if (!nav || !sec) {
+          probe.textContent = "probe: missing";
+        } else {
+          const n = nav.getBoundingClientRect();
+          const s = sec.getBoundingClientRect();
+          const besideNav = s.left >= n.right - 1 || s.right <= n.left + 1;
+          probe.textContent = besideNav && s.top < n.bottom ? "probe: beside-nav" : "probe: below-nav";
+        }
+        document.body.appendChild(probe);
+      };
+
+      Promise.all(Array.from(document.styleSheets).map(sheet => new Promise(done => {
+        let tries = 0;
+        const tick = () => {
+          if (sheet.cssRules || ++tries > 100) done();
+          else setTimeout(tick, 50);
+        };
+        tick();
+      }))).then(() => setTimeout(runProbe, 300));
     })();
   </script>
 </head>
