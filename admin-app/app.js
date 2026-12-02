@@ -388,6 +388,32 @@
     }
   };
 
+  $("btnSetStockTwo").addEventListener("click", async () => {
+    const btn = $("btnSetStockTwo");
+    if (!window.confirm("تحويل كمية المخزون لكل المنتجات إلى قطعتين؟")) return;
+    btn.disabled = true;
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ التحديث...';
+
+    const { error } = await client
+      .from("products")
+      .update({ stock_qty: 2 })
+      .not("id", "is", null);
+
+    btn.disabled = false;
+    btn.innerHTML = original;
+
+    if (error) {
+      console.error("bulk stock update error:", error);
+      showAdminToast("تعذر تحديث كمية المخزون", "error");
+      return;
+    }
+
+    productsCache = productsCache.map(p => ({ ...p, stock_qty: 2 }));
+    renderProductsTable();
+    showAdminToast("تم تحويل كمية المخزون لكل المنتجات إلى قطعتين");
+  });
+
   $("btnAddProduct").addEventListener("click", () => {
     $("productModalTitle").innerHTML = `<i class="fa-solid fa-plus"></i> إضافة جهاز جديد إلى المتجر`;
     $("pIsEdit").value = "false";
