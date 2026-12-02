@@ -1758,7 +1758,7 @@ body {
     font-size: 1.5rem !important;
     line-height: 1.15 !important;
     font-weight: 900 !important;
-    color: var(--brand-dark) !important;
+    color: var(--text-dark) !important;
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
@@ -1766,7 +1766,7 @@ body {
   .products-grid .price-now small {
     font-size: 0.82rem !important;
     font-weight: 800 !important;
-    color: var(--brand-dark) !important;
+    color: var(--text-dark) !important;
     margin-inline-start: 2px;
   }
 
@@ -7553,13 +7553,13 @@ body {
     font-size: 1.28rem !important;
     line-height: 1.15 !important;
     font-weight: 900 !important;
-    color: var(--brand-dark) !important;
+    color: var(--text-dark) !important;
     white-space: nowrap;
   }
   .products-grid .price-now small {
     font-size: 0.7rem !important;
     font-weight: 800 !important;
-    color: var(--brand-dark) !important;
+    color: var(--text-dark) !important;
   }
   .products-grid .price-was {
     font-size: 0.72rem !important;
