@@ -10750,30 +10750,50 @@ h1, h2, h3, h4, h5, h6,
   .cat-marquee .cat-showcard[aria-hidden="true"] {
     display: none;
   }
+}
 
-  .egy-reviews-carousel-viewport {
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
+/* ============================================================================
+   HOME «أميز المنتجات» — one endless moving row
+   The cards sit in a rail that is repeated once; the animation slides by half
+   its width so the loop restarts with the same frame.
+   ============================================================================ */
+#productsGrid.is-moving-rail {
+  display: block;
+  overflow: hidden;
+  padding-block: 6px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+}
 
-  .egy-reviews-track {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    width: auto;
+#productsGrid.is-moving-rail .featured-rail-track {
+  display: flex;
+  width: max-content;
+  animation: featuredRailGlide 70s linear infinite;
+}
+
+#productsGrid.is-moving-rail .featured-rail-track:hover,
+#productsGrid.is-moving-rail .featured-rail-track:focus-within {
+  animation-play-state: paused;
+}
+
+#productsGrid.is-moving-rail .product-card {
+  flex: 0 0 262px;
+  width: 262px;
+  margin-inline-end: 18px;
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+@keyframes featuredRailGlide {
+  from { transform: translate3d(-50%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #productsGrid.is-moving-rail .featured-rail-track {
     animation: none;
-    transform: none;
-    will-change: auto;
-  }
-
-  .egy-reviews-track .egy-review-card {
+    flex-wrap: wrap;
     width: auto;
-    max-width: none;
-    margin-right: 0;
-  }
-
-  .egy-reviews-track .egy-review-card.is-marquee-clone {
-    display: none;
   }
 }
