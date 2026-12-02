@@ -10797,3 +10797,25 @@ h1, h2, h3, h4, h5, h6,
     width: auto;
   }
 }
+
+/* ============================================================================
+   PHONE LEGIBILITY — nothing in the product panel or the footer drops below
+   a readable size. On a 390px screen these chips were rendering at ~11px.
+   ============================================================================ */
+@media (max-width: 768px) {
+  .footer-pay-badges span,
+  .pdp-thumb-btn span,
+  .pdp-badges-top .card-badge,
+  .pdp-trust-card strong,
+  .pdp-trust-card span,
+  .pdp-feature-list li,
+  .footer-bottom-bar,
+  .footer-links a,
+  .footer-contact-line {
+    font-size: 0.79rem;
+  }
+
+  .pdp-trust-card strong {
+    font-size: 0.84rem;
+  }
+}
