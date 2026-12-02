@@ -50,6 +50,16 @@ const CATALOG_PAGE_SIZE = 16;
 const HOME_FEATURED_INITIAL = 12;
 const HOME_FEATURED_STEP = 12;
 
+// الكمية المتاحة لكل منتج: قطعتان فقط.
+const MAX_PIECES_PER_PRODUCT = 2;
+
+function maxPiecesFor(prod) {
+  const stock = Number(prod && prod.stockQty);
+  return Number.isFinite(stock) && stock > 0
+    ? Math.min(MAX_PIECES_PER_PRODUCT, stock)
+    : MAX_PIECES_PER_PRODUCT;
+}
+
 function formatEGP(val) {
   return Number(val || 0).toLocaleString('en-US') + ' ج.م';
 }
@@ -70,10 +80,16 @@ function sanitizeStoredSelections() {
   if (!Array.isArray(state.cart)) state.cart = [];
   if (!Array.isArray(state.wishlist)) state.wishlist = [];
   if (!Array.isArray(state.compare)) state.compare = [];
-  const cleanCart = state.cart.filter(c => c && ids.has(c.id) && Number(c.qty) > 0);
+  const cleanCart = state.cart
+    .filter(c => c && ids.has(c.id) && Number(c.qty) > 0)
+    .map(c => {
+      const cap = maxPiecesFor(state.products.find(p => p.id === c.id));
+      return Number(c.qty) > cap ? { ...c, qty: cap } : c;
+    });
   const cleanWish = state.wishlist.filter(id => ids.has(id));
   const cleanCompare = state.compare.filter(id => ids.has(id)).slice(0, 4);
-  if (cleanCart.length !== state.cart.length) {
+  if (cleanCart.length !== state.cart.length
+      || cleanCart.some((c, i) => c.qty !== state.cart[i].qty)) {
     state.cart = cleanCart;
     localStorage.setItem('diamond_cart', JSON.stringify(state.cart));
   }
@@ -3436,7 +3452,9 @@ window.switchPdpGalleryImage = function(productId, imgUrl, btnEl) {
 };
 
 window.changePdpQty = function(delta) {
-  state.pdpQty = Math.max(1, state.pdpQty + delta);
+  const wasAtMax = state.pdpQty >= MAX_PIECES_PER_PRODUCT;
+  state.pdpQty = Math.max(1, Math.min(MAX_PIECES_PER_PRODUCT, state.pdpQty + delta));
+  if (delta > 0 && wasAtMax) showToast('الكمية المتاحة قطعتان فقط لكل منتج');
   const el = document.getElementById('pdpQtyVal');
   if (el) el.textContent = state.pdpQty;
   const subEl = document.getElementById('pdpQtySubtotal');
@@ -3454,9 +3472,18 @@ window.addPdpProductToCart = function(productId, openCheckoutImmediately = false
     return;
   }
 
-  const qtyToAdd = Math.max(1, Number(state.pdpQty) || 1);
+  const cap = maxPiecesFor(prod);
   const found = state.cart.find(c => c.id === productId);
-  if (found) found.qty += qtyToAdd;
+  const inCart = found ? Number(found.qty) || 0 : 0;
+  const qtyToAdd = Math.min(
+    Math.max(1, Number(state.pdpQty) || 1),
+    Math.max(0, cap - inCart)
+  );
+  if (qtyToAdd <= 0) {
+    showToast('الكمية المتاحة قطعتان فقط لكل منتج');
+    return;
+  }
+  if (found) found.qty = inCart + qtyToAdd;
   else state.cart.push({ id: prod.id, qty: qtyToAdd });
 
   localStorage.setItem('diamond_cart', JSON.stringify(state.cart));
@@ -3886,8 +3913,14 @@ window.addToCart = function(productId, notify = true) {
     if (notify) showToast('عذراً، هذا المنتج غير متوفر حالياً');
     return;
   }
+  const cap = maxPiecesFor(prod);
   const found = state.cart.find(c => c.id === productId);
-  if (found) found.qty += 1;
+  const inCart = found ? Number(found.qty) || 0 : 0;
+  if (inCart >= cap) {
+    if (notify) showToast('الكمية المتاحة قطعتان فقط لكل منتج');
+    return;
+  }
+  if (found) found.qty = inCart + 1;
   else state.cart.push({ id: prod.id, qty: 1 });
 
   localStorage.setItem('diamond_cart', JSON.stringify(state.cart));
@@ -3898,7 +3931,11 @@ window.addToCart = function(productId, notify = true) {
 window.updateCartQty = function(productId, delta) {
   const item = state.cart.find(c => c.id === productId);
   if (!item) return;
-  item.qty += delta;
+  const prod = state.products.find(p => p.id === productId);
+  item.qty = Math.min(maxPiecesFor(prod), item.qty + delta);
+  if (delta > 0 && item.qty >= maxPiecesFor(prod)) {
+    showToast('الكمية المتاحة قطعتان فقط لكل منتج');
+  }
   if (item.qty <= 0) {
     state.cart = state.cart.filter(c => c.id !== productId);
   }
