@@ -2822,6 +2822,90 @@ window.focusMobileSearch = function() {
   }
 };
 
+// ==================== VOICE SEARCH ====================
+// Uses the browser Speech Recognition API (Chrome / Android). The mic button sits
+// inside the search bar; speaking fills the field and opens the results.
+let voiceSearchRecognition = null;
+
+window.startVoiceSearch = function() {
+  const input = document.getElementById('headerSearchInput');
+  const btn = document.getElementById('voiceSearchBtn');
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!Recognition || !input) {
+    showToast('البحث الصوتي غير مدعوم في هذا المتصفح — جرّب Chrome أو متصفح الموبايل');
+    return;
+  }
+
+  if (voiceSearchRecognition) {
+    voiceSearchRecognition.onend = null;
+    voiceSearchRecognition.abort();
+    voiceSearchRecognition = null;
+    if (btn) {
+      btn.classList.remove('listening');
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    return;
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = 'ar-EG';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  const setListening = (on) => {
+    if (!btn) return;
+    btn.classList.toggle('listening', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? 'جاري الاستماع… اضغط للإلغاء' : 'البحث بالصوت';
+  };
+
+  recognition.onstart = () => {
+    setListening(true);
+    showToast('اتكلم دلوقتي… قول اسم المنتج');
+  };
+
+  recognition.onresult = (event) => {
+    const transcript = Array.from(event.results)
+      .map((result) => result[0].transcript)
+      .join(' ')
+      .trim();
+    if (!transcript) return;
+    input.value = transcript;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const last = event.results[event.results.length - 1];
+    if (last.isFinal) {
+      setTimeout(() => submitHeaderSearch(), 250);
+    }
+  };
+
+  recognition.onerror = (event) => {
+    const code = event && event.error;
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      showToast('لازم تسمح للموقع باستخدام المايك من إعدادات المتصفح');
+    } else if (code === 'no-speech') {
+      showToast('مسِمتش صوت — اضغط المايك وجرّب تاني');
+    } else if (code !== 'aborted') {
+      showToast('حصلت مشكلة في البحث الصوتي — جرّب تاني');
+    }
+  };
+
+  recognition.onend = () => {
+    voiceSearchRecognition = null;
+    setListening(false);
+  };
+
+  voiceSearchRecognition = recognition;
+  try {
+    recognition.start();
+  } catch (err) {
+    voiceSearchRecognition = null;
+    setListening(false);
+    showToast('حصلت مشكلة في تشغيل المايك — جرّب تاني');
+  }
+};
+
 // ==================== PRODUCT VIDEO EMBED & SHOWCASE ENGINE ====================
 function parseVideoEmbedInfo(rawUrl) {
   const url = String(rawUrl || '').trim();
