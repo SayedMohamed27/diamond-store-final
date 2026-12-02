@@ -8,11 +8,11 @@
   <link rel="icon" href="assets/logo.jpg" />
   <!-- Google Fonts: Readex Pro + Tajawal + Cairo + Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="vendor/fonts/google-fonts.css?v=20261211e" rel="stylesheet">
+  <link href="vendor/fonts/google-fonts.css?v=20261211f" rel="stylesheet">
   <!-- FontAwesome 6 -->
-  <link rel="stylesheet" href="vendor/css/all.min.css?v=20261211e" />
+  <link rel="stylesheet" href="vendor/css/all.min.css?v=20261211f" />
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261211e" />
+  <link rel="stylesheet" href="styles.css?v=20261211f" />
 </head>
 <body>
 
@@ -54,6 +54,10 @@
                placeholder="ابحث بأي كلمة أو حرف: قلايه، قلاية، ميكر، فرن، خلاط، SK-..." />
         <button type="button" class="search-submit-btn" onclick="submitHeaderSearch()" title="بحث">
           <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+        <button type="button" class="voice-search-btn" id="voiceSearchBtn" onclick="startVoiceSearch()"
+                title="البحث بالصوت" aria-label="البحث بالصوت" aria-pressed="false">
+          <i class="fa-solid fa-microphone"></i>
         </button>
         <!-- Instant Smart Search Results Dropdown -->
         <div class="search-live-dropdown" id="headerLiveSearchDropdown"></div>
@@ -1079,12 +1083,12 @@
   <div class="toast-stack" id="toastStack"></div>
 
   <!-- Scripts -->
-  <script src="vendor/supabase.min.js?v=20261211e"></script>
-  <script src="supabase-config.js?v=20261211e"></script>
+  <script src="vendor/supabase.min.js?v=20261211f"></script>
+  <script src="supabase-config.js?v=20261211f"></script>
   <script src="gallery-clean.js?v=20261208a"></script>
   <script src="gallery-duplicates.js?v=20261208a"></script>
   <script src="store-data.js?v=20261209c"></script>
   <script src="products.js?v=20261202a"></script>
-  <script src="app.js?v=20261211e"></script>
+  <script src="app.js?v=20261211f"></script>
 </body>
 </html>
