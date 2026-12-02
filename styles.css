@@ -1422,9 +1422,9 @@ body {
   text-transform: uppercase;
   padding: 4px 11px;
   border-radius: 99px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .cat-showcard-titlerow {
@@ -1463,7 +1463,7 @@ body {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--brand-text);
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .cat-showcard-btn {
@@ -10712,5 +10712,68 @@ h1, h2, h3, h4, h5, h6,
 
   body.pdp-page {
     padding-bottom: 0 !important;
+  }
+}
+
+/* ============================================================================
+   DESKTOP: the two auto-moving rails become static grids
+   A moving rail always leaves a card half outside its clipped viewport, so the
+   text of whichever card sits at the edge is cut. Wide screens have room for a
+   plain grid, so nothing is cut there.
+   ============================================================================ */
+@media (min-width: 1100px) {
+  .cat-marquee {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .cat-marquee-track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    width: auto;
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .cat-marquee-track > * {
+    margin-inline-end: 0;
+  }
+
+  .cat-marquee .cat-showcard {
+    width: auto;
+    flex: none;
+  }
+
+  .cat-marquee .cat-showcard[aria-hidden="true"] {
+    display: none;
+  }
+
+  .egy-reviews-carousel-viewport {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .egy-reviews-track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    width: auto;
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .egy-reviews-track .egy-review-card {
+    width: auto;
+    max-width: none;
+    margin-right: 0;
+  }
+
+  .egy-reviews-track .egy-review-card.is-marquee-clone {
+    display: none;
   }
 }
