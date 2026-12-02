@@ -2600,21 +2600,6 @@ function buildProductCardHTML(prod, idx = 0) {
   `;
 }
 
-// The home «أميز المنتجات» rail only loops when there are enough cards to fill
-// a wide screen and the visitor has not asked for reduced motion.
-function prefersReducedMotion() {
-  return typeof window !== 'undefined'
-    && typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function isHomeFeaturedRail(grid, cardCount) {
-  return Boolean(grid)
-    && grid.id === 'productsGrid'
-    && cardCount >= 6
-    && !prefersReducedMotion();
-}
-
 function renderCatalogGrid() {
   const grid = document.getElementById('productsGrid');
   const countEl = document.getElementById('catalogCountText');
@@ -2649,20 +2634,10 @@ function renderCatalogGrid() {
     return;
   }
 
-  // «أميز المنتجات» on the home page is one endless moving row: the cards are
-  // laid in a rail, repeated until it is wide enough, then a copy is appended so
-  // the loop slides back seamlessly (the copy is hidden from screen readers).
+  // «أميز المنتجات» on the home page is a static grid, four cards to a row.
   const cards = list.slice(0, state.visibleCount).map((prod, idx) => buildProductCardHTML(prod, idx));
-  if (isHomeFeaturedRail(grid, cards.length)) {
-    let rail = cards.slice();
-    while (rail.length < 8) rail = rail.concat(cards);
-    const copy = rail.join('').replace(/\sid="img-[^"]*"/g, '').replace(/<article /g, '<article aria-hidden="true" tabindex="-1" ');
-    grid.classList.add('is-moving-rail');
-    grid.innerHTML = `<div class="featured-rail-track">${rail.join('')}${copy}</div>`;
-  } else {
-    grid.classList.remove('is-moving-rail');
-    grid.innerHTML = cards.join('');
-  }
+  grid.classList.remove('is-moving-rail');
+  grid.innerHTML = cards.join('');
   observeNewElements();
   renderLoadMoreButton(list.length);
 }

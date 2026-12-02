@@ -1608,28 +1608,28 @@ body {
   border-color: var(--brand);
 }
 
-/* Products Grid */
+/* Products Grid — four cards to a row */
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 
 @media (max-width: 1199px) {
   .products-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 991px) {
   .products-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
   .products-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1639,39 +1639,39 @@ body {
   }
 }
 
-/* Six cards to a row: tighten the card so nothing overflows. */
+/* Four cards to a row: roomier cards, still no overflow at any width. */
 @media (min-width: 769px) {
   .products-grid {
-    gap: 14px;
+    gap: 18px;
   }
 
   .products-grid .product-card {
-    padding: 12px;
-    border-radius: 16px;
+    padding: 14px;
+    border-radius: 18px;
   }
 
   .products-grid .card-image-stage {
-    height: 158px;
-    margin-bottom: 10px;
+    height: 200px;
+    margin-bottom: 12px;
   }
 
   .products-grid .card-badge,
   .products-grid .discount-pill {
-    font-size: 0.68rem;
-    padding: 3px 8px;
+    font-size: 0.74rem;
+    padding: 4px 9px;
   }
 
   .products-grid .card-meta-row {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
   }
 
   .products-grid .card-title {
-    font-size: 0.86rem;
+    font-size: 0.95rem;
     line-height: 1.4;
   }
 
   .products-grid .card-desc {
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     -webkit-line-clamp: 2;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -1684,8 +1684,8 @@ body {
   }
 
   .products-grid .trust-mini-pill {
-    font-size: 0.64rem;
-    padding: 3px 6px;
+    font-size: 0.7rem;
+    padding: 3px 7px;
   }
 
   .products-grid .card-footer-row {
@@ -1731,8 +1731,8 @@ body {
 
   .products-grid .btn-outline,
   .products-grid .btn-card-add {
-    font-size: 0.64rem !important;
-    padding: 6px 6px !important;
+    font-size: 0.74rem !important;
+    padding: 8px 8px !important;
     white-space: nowrap;
     min-width: 0;
   }
@@ -10716,85 +10716,19 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ============================================================================
-   DESKTOP: the two auto-moving rails become static grids
-   A moving rail always leaves a card half outside its clipped viewport, so the
-   text of whichever card sits at the edge is cut. Wide screens have room for a
-   plain grid, so nothing is cut there.
+   STORE SECTIONS — one endless moving row at every width
+   .cat-marquee keeps the track on a single line and loops it; the mask fades
+   the card half outside the viewport instead of cutting it with a hard edge.
    ============================================================================ */
-@media (min-width: 1100px) {
-  .cat-marquee {
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  .cat-marquee-track {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-    width: auto;
-    animation: none;
-    transform: none;
-    will-change: auto;
-  }
-
-  .cat-marquee-track > * {
-    margin-inline-end: 0;
-  }
-
-  .cat-marquee .cat-showcard {
-    width: auto;
-    flex: none;
-  }
-
-  .cat-marquee .cat-showcard[aria-hidden="true"] {
-    display: none;
-  }
-}
-
-/* ============================================================================
-   HOME «أميز المنتجات» — one endless moving row
-   The cards sit in a rail that is repeated once; the animation slides by half
-   its width so the loop restarts with the same frame.
-   ============================================================================ */
-#productsGrid.is-moving-rail {
-  display: block;
+.cat-marquee {
   overflow: hidden;
-  padding-block: 6px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
-}
-
-#productsGrid.is-moving-rail .featured-rail-track {
-  display: flex;
-  width: max-content;
-  animation: featuredRailGlide 70s linear infinite;
-}
-
-#productsGrid.is-moving-rail .featured-rail-track:hover,
-#productsGrid.is-moving-rail .featured-rail-track:focus-within {
-  animation-play-state: paused;
-}
-
-#productsGrid.is-moving-rail .product-card {
-  flex: 0 0 262px;
-  width: 262px;
-  margin-inline-end: 18px;
-  opacity: 1;
-  transform: none;
-  animation: none;
-}
-
-@keyframes featuredRailGlide {
-  from { transform: translate3d(-50%, 0, 0); }
-  to { transform: translate3d(0, 0, 0); }
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #productsGrid.is-moving-rail .featured-rail-track {
+  .cat-marquee-track {
     animation: none;
-    flex-wrap: wrap;
-    width: auto;
   }
 }
 
