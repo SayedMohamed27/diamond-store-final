@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="styles.css?v=20261204e" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=20261205c"></script>
+  <script defer src="app.js?v=20261211h"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -243,7 +243,12 @@
         <div class="section-card">
           <div class="section-header">
             <h2><i class="fa-solid fa-boxes-stacked"></i> كتالوج منتجات سوكاني</h2>
-            <button class="btn-brand" id="btnAddProduct"><i class="fa-solid fa-plus"></i> إضافة جهاز جديد</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-outline btn-sm" id="btnSetStockTwo" title="تحويل كمية المخزون لكل المنتجات إلى قطعتين">
+                <i class="fa-solid fa-layer-group"></i> توحيد المخزون = 2
+              </button>
+              <button class="btn-brand" id="btnAddProduct"><i class="fa-solid fa-plus"></i> إضافة جهاز جديد</button>
+            </div>
           </div>
 
           <div class="toolbar">
