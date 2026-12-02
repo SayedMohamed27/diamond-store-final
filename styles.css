@@ -1693,28 +1693,46 @@ body {
     align-items: stretch;
     justify-content: flex-start;
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 10px;
     margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid rgba(120, 78, 30, 0.14);
   }
 
   .products-grid .price-col {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
     gap: 0;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255, 148, 26, 0.16), rgba(255, 127, 0, 0.07));
+    border: 1px solid rgba(255, 127, 0, 0.28);
   }
 
   .products-grid .price-now {
-    font-size: 0.88rem !important;
-    line-height: 1.2 !important;
+    font-size: 1.5rem !important;
+    line-height: 1.15 !important;
+    font-weight: 900 !important;
+    color: var(--brand-dark) !important;
+    letter-spacing: -0.01em;
     white-space: nowrap;
   }
 
   .products-grid .price-now small {
-    font-size: 0.58rem !important;
+    font-size: 0.82rem !important;
+    font-weight: 800 !important;
+    color: var(--brand-dark) !important;
+    margin-inline-start: 2px;
   }
 
   .products-grid .price-was {
-    font-size: 0.7rem !important;
+    font-size: 0.78rem !important;
+    color: var(--text-muted) !important;
+    order: -1;
   }
 
   .products-grid .card-footer-row > div:last-child {
@@ -7467,26 +7485,38 @@ body {
   .card-footer-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
-    padding-top: 8px;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(120, 78, 30, 0.14);
   }
-  .price-col {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 2px 6px;
+  .products-grid .price-col {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 7px 10px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, rgba(255, 148, 26, 0.16), rgba(255, 127, 0, 0.07));
+    border: 1px solid rgba(255, 127, 0, 0.28);
+    width: 100%;
   }
   .products-grid .price-now {
-    font-size: 0.92rem !important;
-    line-height: 1.2 !important;
+    font-size: 1.28rem !important;
+    line-height: 1.15 !important;
+    font-weight: 900 !important;
+    color: var(--brand-dark) !important;
     white-space: nowrap;
   }
   .products-grid .price-now small {
-    font-size: 0.6rem !important;
+    font-size: 0.7rem !important;
+    font-weight: 800 !important;
+    color: var(--brand-dark) !important;
   }
   .products-grid .price-was {
-    font-size: 0.66rem !important;
+    font-size: 0.72rem !important;
+    color: var(--text-muted) !important;
+    order: -1;
   }
   .btn-card-add {
     width: 100%;
