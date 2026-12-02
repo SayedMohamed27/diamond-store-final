@@ -2006,31 +2006,50 @@ function deriveQueryFromSubItem(sub) {
 }
 
 const SUB_CATEGORY_ICON_RULES = [
+  [/عرض\s*كل|كل\s*الأجهزة|كل\s*اجهزة/, 'fa-border-all'],
+  [/مكانس|مكنسة|شفاط/, 'fa-broom'],
+  [/مكاوي\s*بخار|مكواة\s*بخار|كوي/, 'fa-temperature-high'],
+  [/مكواه\s*شعر|مكواة\s*شعر|بيبي\s*ليس/, 'fa-wand-magic-sparkles'],
+  [/اسشوار|استشوار|مجفف\s*شعر|سيشوار/, 'fa-wind'],
+  [/فرشاة\s*شعر|مصفف/, 'fa-brush'],
+  [/ازالة\s*شعر|إزالة\s*شعر/, 'fa-spray-can-sparkles'],
+  [/حلاقة|حلاق/, 'fa-scissors'],
+  [/عناي[ةه]\s*شخصي/, 'fa-hand-sparkles'],
+  [/مزيل\s*وبر|وبرة|وبر/, 'fa-feather'],
+  [/اجهزة\s*بخار|أجهزة\s*بخار|بخار/, 'fa-water'],
+  [/مراوح|مبرد|تكييف/, 'fa-fan'],
+  [/شاشات|شاشة|تلفزيون/, 'fa-tv'],
+  [/قلاي[ةه]\s*هوائي|قلايات/, 'fa-fire-flame-curved'],
+  [/ساندوتش|وافل|جريل/, 'fa-bread-slice'],
+  [/خلاط/, 'fa-blender'],
+  [/كبات|كبة|فرامة/, 'fa-utensils'],
+  [/عجان|عجانات/, 'fa-bowl-food'],
+  [/ميكروويف/, 'fa-temperature-high'],
+  [/فرن|أفران|افران/, 'fa-fire-burner'],
   [/نسكافيه|كابتشينو|اسبريسو|إسبريسو/, 'fa-mug-hot'],
   [/قهوة|قهوه/, 'fa-mug-hot'],
   [/غلاي|كاتل/, 'fa-mug-saucer'],
   [/هاند\s*بلندر/, 'fa-blender'],
+  [/مفرم|مفرمه|فرم\s*لحم/, 'fa-drumstick-bite'],
   [/عصار|عصير/, 'fa-lemon'],
   [/حل[ةه]\s*ضغط/, 'fa-temperature-arrow-up'],
   [/سخان|تسخين/, 'fa-fire-flame-simple'],
   [/مضرب\s*بيض|خفق|بيض/, 'fa-egg'],
-  [/مطحن|طاحون|فرم/, 'fa-mortar-pestle'],
-  [/مراوح|مبرد|تكييف/, 'fa-fan'],
-  [/ازالة\s*شعر|إزالة\s*شعر/, 'fa-wand-magic-sparkles'],
-  [/حلاقة|حلاق/, 'fa-scissors'],
-  [/عناي[ةه]\s*شخصي/, 'fa-hand-sparkles'],
+  [/مطحن|طاحون/, 'fa-mortar-pestle'],
   [/متنوع|أخرى|اخرى/, 'fa-shapes'],
   [/قط[عا]ع\s*غيار|اكسسوار|إكسسوار/, 'fa-screwdriver-wrench']
 ];
 
 function resolveSubItemIcon(sub, fallbackIcon) {
   const raw = String((sub && sub.icon) || '').replace(/[^a-zA-Z0-9_-]/g, '');
-  const isGeneric = !raw || raw === 'fa-tag' || raw === 'fa-angle-left' || raw === 'fa-circle-info';
-  if (!isGeneric) return raw;
   const label = String((sub && sub.label) || '');
+  // The icon follows the subcategory name: the stored icon is often a leftover
+  // tag/placeholder that does not describe the appliance it sits next to.
   for (const [pattern, iconName] of SUB_CATEGORY_ICON_RULES) {
     if (pattern.test(label)) return iconName;
   }
+  const isGeneric = !raw || raw === 'fa-tag' || raw === 'fa-angle-left' || raw === 'fa-circle-info';
+  if (!isGeneric) return raw;
   return raw || fallbackIcon || 'fa-tag';
 }
 
