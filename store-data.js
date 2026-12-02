@@ -147,6 +147,22 @@
   }
 
   // Map database product row to frontend product format (matching products.js structure)
+  // Source copy from the supplier feed sometimes starts with a bare video link
+  // and lost its emoji as runs of question marks. Both read as broken text on
+  // the product page, so they are cleaned on the way in.
+  function leadingVideoUrl(text) {
+    const match = String(text || '').match(/^\s*(https?:\/\/\S+)/i);
+    return match ? match[1] : null;
+  }
+
+  function cleanProductCopy(text) {
+    return String(text || '')
+      .replace(/^\s*https?:\/\/\S+\s*/i, '')
+      .replace(/[?\u200d\ufe0f]{2,}/g, ' ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+  }
+
   function mapDbProductToLocal(dbProd) {
     if (!dbProd) return null;
     return {
@@ -169,10 +185,10 @@
       image: dbProd.image || '',
       gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl)),
       fallbackImage: dbProd.fallback_image || '',
-      shortDesc: dbProd.short_desc || '',
+      shortDesc: cleanProductCopy(dbProd.short_desc),
       specs: typeof dbProd.specs === 'object' && dbProd.specs !== null ? dbProd.specs : {},
       features: Array.isArray(dbProd.features) ? dbProd.features : [],
-      videoUrl: dbProd.video_url || null,
+      videoUrl: dbProd.video_url || leadingVideoUrl(dbProd.short_desc),
       sortOrder: Number(dbProd.sort_order) || 0
     };
   }
