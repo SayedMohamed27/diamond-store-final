@@ -5439,7 +5439,7 @@ function renderEditableSiteSections() {
         date: r.date,
         text: r.comment,
         rating: r.rating,
-        tag: `${p.name || ''}${p.model ? ' ' + p.model : ''}`.trim(),
+        tag: `${p.name || ''}${p.model && !String(p.name || '').includes(p.model) ? ' ' + p.model : ''}`.trim(),
         productId: p.id
       });
     });
@@ -5448,29 +5448,55 @@ function renderEditableSiteSections() {
 
   const savedReviews = Array.isArray(state.reviews) ? state.reviews : [];
   const TARGET_REVIEWS = 320;
-  const carouselReviews = [...savedReviews, ...buildCatalogReviews(Math.max(0, TARGET_REVIEWS - savedReviews.length), 1)];
+  const shuffleReviews = arr => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const carouselReviews = shuffleReviews([
+    ...savedReviews,
+    ...buildCatalogReviews(Math.max(0, TARGET_REVIEWS - savedReviews.length), 1)
+  ]);
 
   if (carouselReviews.length) {
     const track = document.getElementById('egyReviewsTrack');
     if (track) {
       const starHTML = n => Array.from({ length: 5 }, (_, i) =>
         `<i class="fa-solid fa-star${i < n ? '' : ' fa-star-half-stroke opacity-star'}"></i>`).join('');
+      // قص عند نهاية جملة كاملة بدل قطع الكلام في النص
+      const reviewSnippet = value => {
+        const text = String(value || '').trim();
+        const sentenceWords = text.split(/\s+/);
+        if (sentenceWords.length <= 26) return text;
+        const sentences = text.split(/(?<=[.!؟])\s+/);
+        let out = '';
+        for (const sentence of sentences) {
+          if (out && (out + ' ' + sentence).split(/\s+/).length > 26) break;
+          out = out ? `${out} ${sentence}` : sentence;
+        }
+        return out || sentenceWords.slice(0, 24).join(' ');
+      };
       track.innerHTML = carouselReviews.map((r, i) => `
         <article class="egy-review-card ${i % 2 === 0 ? 'egy-card-orange' : 'egy-card-navy'}">
           <div class="egy-review-top">
             <div class="egy-avatar">${escapeHTML(r.initials || (r.name || 'م').trim().charAt(0))}</div>
             <div class="egy-author-meta">
-              <strong>${escapeHTML(r.name)}</strong>
-              <div class="egy-stars">${starHTML(r.rating || 5)}</div>
-              ${(r.meta || r.date) ? `<span class="egy-review-loc"><i class="fa-solid fa-location-dot"></i> ${escapeHTML(r.meta)}${r.meta && r.date ? ' • ' : ''}${escapeHTML(r.date || '')}</span>` : ''}
+              <div class="egy-author-line">
+                <strong>${escapeHTML(r.name)}</strong>
+                <div class="egy-stars" aria-label="${r.rating || 5} من 5">${starHTML(r.rating || 5)}</div>
+              </div>
+              ${(r.meta || r.date) ? `<span class="egy-review-loc"><i class="fa-solid fa-location-dot"></i> ${escapeHTML(r.meta)}${r.meta && r.date ? '<i class="fa-solid fa-circle egy-dot-sep"></i>' : ''}${escapeHTML(r.date || '')}</span>` : ''}
             </div>
           </div>
-          <p class="egy-review-text">${escapeHTML(String(r.short || r.text || '').split(/\s+/).slice(0, 34).join(' '))}</p>
+          <p class="egy-review-text">${escapeHTML(reviewSnippet(r.short || r.text))}</p>
           <div class="egy-review-foot">
-            <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
             ${r.productId
-              ? `<a class="egy-prod-tag" href="product.html?id=${encodeURIComponent(r.productId)}"><i class="fa-solid fa-cart-shopping"></i> ${escapeHTML(r.tag)}</a>`
-              : `<span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> ${escapeHTML(r.tag)}</span>`}
+              ? `<a class="egy-prod-tag" href="product.html?id=${encodeURIComponent(r.productId)}" title="${escapeHTML(r.tag)}"><i class="fa-solid fa-cart-shopping"></i> <span>${escapeHTML(r.tag)}</span></a>`
+              : `<span class="egy-prod-tag" title="${escapeHTML(r.tag)}"><i class="fa-solid fa-cart-shopping"></i> <span>${escapeHTML(r.tag)}</span></span>`}
+            <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> شراء موثّق</span>
           </div>
         </article>
       `).join('');

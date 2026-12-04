@@ -1860,6 +1860,10 @@
     reviewsCache = data || [];
     const badge = $("badgeReviewsCount");
     if (badge) badge.textContent = String(reviewsCache.filter(r => r.is_active !== false).length);
+    const hint = $("reviewsImportHint");
+    if (hint) {
+      hint.textContent = `${reviewsCache.length} رأي مسجّل — الهدف 320 رأي مربوط بمنتج.`;
+    }
     renderReviewsTable();
   }
 
@@ -1909,6 +1913,76 @@
     $("reviewActiveInput").checked = r.is_active !== false;
     window.openAdminModal("reviewModal");
   };
+
+  async function importCatalogReviews() {
+    if (!window.ProductReviews) {
+      showAdminToast("ملف التقييمات مش محمّل، حدّث الصفحة", "error");
+      return;
+    }
+    const btn = $("btnImportCatalogReviews");
+    if (btn) { btn.disabled = true; btn.textContent = "جارٍ الإضافة..."; }
+
+    try {
+      if (!productsCache.length) await loadProducts();
+      if (!productsCache.length) {
+        showAdminToast("مفيش منتجات في المتجر لإضافة آراء لها", "error");
+        return;
+      }
+
+      const TARGET = 320;
+      let maxOrder = reviewsCache.reduce((m, r) => Math.max(m, Number(r.sort_order) || 0), 0);
+      const takenTags = new Set(reviewsCache.map(r => String(r.product_tag || "").trim()).filter(Boolean));
+      const rows = [];
+
+      productsCache.forEach((p, i) => {
+        if (reviewsCache.length + rows.length >= TARGET) return;
+        const tag = `${p.name || ""}${p.model && !String(p.name || "").includes(p.model) ? " " + p.model : ""}`.trim();
+        if (!tag || takenTags.has(tag)) return;
+        const reviews = window.ProductReviews.list(p);
+        const r = reviews[(i + 1) % reviews.length];
+        if (!r) return;
+        const parts = String(r.author).split("—");
+        const name = (parts[0] || "").trim();
+        takenTags.add(tag);
+        maxOrder += 10;
+        rows.push({
+          author_name: name || "عميل",
+          avatar_initials: name.charAt(0) || "م",
+          location_line: (parts[1] || "").trim(),
+          review_text: r.comment,
+          product_tag: tag,
+          rating: r.rating,
+          is_active: true,
+          sort_order: maxOrder
+        });
+      });
+
+      if (!rows.length) {
+        showAdminToast("كل الأجهزة ليها تقييمات مسجّلة بالفعل", "info");
+        return;
+      }
+
+      for (let i = 0; i < rows.length; i += 40) {
+        const { error } = await client.from("customer_reviews").insert(rows.slice(i, i + 40));
+        if (error) {
+          console.error("importCatalogReviews error:", error);
+          showAdminToast("تعذر إضافة الآراء: " + error.message, "error");
+          return;
+        }
+      }
+
+      markCatalogDirty();
+      await loadReviews();
+      showAdminToast(`تمت إضافة ${rows.length} رأي من الكتالوج`, "success");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> إضافة آراء الكتالوج (320)';
+      }
+    }
+  }
+
+  $("btnImportCatalogReviews")?.addEventListener("click", importCatalogReviews);
 
   $("btnAddReview")?.addEventListener("click", () => {
     $("reviewModalTitle").innerHTML = '<i class="fa-solid fa-plus"></i> تقييم جديد';

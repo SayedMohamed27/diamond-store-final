@@ -8264,14 +8264,18 @@ h1, h2, h3, h4, h5, h6,
 .egy-review-card {
   background: #ffffff;
   border: 1.5px solid var(--border);
-  border-radius: 18px;
-  padding: 16px 18px;
+  border-radius: 20px;
+  padding: 18px 20px 16px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  min-height: 250px;
   transition: transform 0.28s var(--ease-spring), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.egy-review-card .egy-review-foot {
+  margin-top: auto;
 }
 
 .egy-review-card.egy-card-orange { background: var(--brand); border-color: var(--brand); }
@@ -8329,9 +8333,22 @@ h1, h2, h3, h4, h5, h6,
 .egy-review-top {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  row-gap: 8px;
+  gap: 12px;
+}
+
+.egy-author-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.egy-author-line strong {
+  font-size: 0.95rem;
+}
+
+.egy-author-line .egy-stars {
+  margin: 0;
 }
 
 .egy-avatar {
@@ -8383,8 +8400,8 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .egy-review-text {
-  font-size: 0.8rem;
-  line-height: 1.6;
+  font-size: 0.86rem;
+  line-height: 1.7;
   color: var(--text-body);
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -8392,25 +8409,47 @@ h1, h2, h3, h4, h5, h6,
 
 .egy-review-foot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  row-gap: 6px;
-  padding-top: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: 10px;
   border-top: 1px dashed var(--border);
   font-size: 0.75rem;
+}
+
+.egy-review-foot .egy-prod-tag {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.egy-review-loc .egy-dot-sep {
+  font-size: 0.32rem;
+  opacity: 0.7;
+  margin: 0 2px;
 }
 
 .egy-prod-tag {
   color: var(--brand-dark);
   font-weight: 800;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
   white-space: normal;
   overflow-wrap: anywhere;
+  max-width: 100%;
+  min-width: 0;
   text-decoration: none;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.egy-prod-tag i {
+  margin-top: 0.28em;
+  flex: none;
+}
+
+.egy-prod-tag span {
+  white-space: normal;
 }
 
 a.egy-prod-tag:hover,
@@ -8990,9 +9029,9 @@ a.egy-prod-tag:focus-visible {
 .egy-reviews-track .egy-review-card {
   direction: rtl;
   text-align: right;
-  flex: 0 0 295px;
-  width: 295px;
-  max-width: 295px;
+  flex: 0 0 320px;
+  width: 320px;
+  max-width: 320px;
   margin-right: 16px;
 }
 
@@ -9007,9 +9046,9 @@ a.egy-prod-tag:focus-visible {
 
 @media (max-width: 1024px) {
   .egy-reviews-track .egy-review-card {
-    flex: 0 0 272px;
-    width: 272px;
-    max-width: 272px;
+    flex: 0 0 288px;
+    width: 288px;
+    max-width: 288px;
     margin-right: 12px;
   }
 }
@@ -9020,9 +9059,9 @@ a.egy-prod-tag:focus-visible {
   }
   /* 270px width on mobile so 1 full review card + ~35% of the next review card are visible moving together! */
   .egy-reviews-track .egy-review-card {
-    flex: 0 0 240px;
-    width: 240px;
-    max-width: 240px;
+    flex: 0 0 248px;
+    width: 248px;
+    max-width: 248px;
     margin-right: 10px;
   }
 }
