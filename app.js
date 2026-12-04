@@ -122,7 +122,65 @@ function syncPriceSliderBounds() {
 }
 
 // ==================== INITIALIZATION ====================
+// Registers the service worker so the store can be installed as an app and
+// keeps working offline; failures (private mode, file://) are non-fatal.
+function registerStoreAppWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') return;
+  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+}
+
+// The browser fires this once the site qualifies as installable; only then is
+// the "install app" button worth showing, and the same event is replayed on tap.
+let deferredInstallPrompt = null;
+
+function showInstallAppButton() {
+  initInstallAppButton();
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  showInstallAppButton();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  const btn = document.getElementById('installAppBtn');
+  if (btn) btn.remove();
+});
+
+function promptInstallApp() {
+  if (!deferredInstallPrompt) {
+    showToast('لتثبيت التطبيق: افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية»');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.finally(() => {
+    deferredInstallPrompt = null;
+    const btn = document.getElementById('installAppBtn');
+    if (btn) btn.remove();
+  });
+}
+
+// Already installed (or opened from the home screen): no button needed.
+function initInstallAppButton() {
+  const standalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+  if (standalone || document.getElementById('installAppBtn')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'installAppBtn';
+  btn.className = 'install-app-fab';
+  btn.setAttribute('aria-label', 'تثبيت تطبيق المتجر');
+  btn.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i><span>ثبّت التطبيق</span>';
+  btn.addEventListener('click', promptInstallApp);
+  document.body.appendChild(btn);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  registerStoreAppWorker();
+  initInstallAppButton();
   loadAllStoreData();
   applyDynamicCMSSettings();
 

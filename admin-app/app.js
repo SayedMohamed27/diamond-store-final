@@ -1263,7 +1263,7 @@
 
     const groups = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
     const max = groups[0][1] || 1;
-    const palette = ["#6D28D9", "#0EA5E9", "#15803D", "#B45309"];
+    const palette = ["#EA580C", "#0EA5E9", "#15803D", "#B45309"];
 
     list.innerHTML = groups.map(([name, count], i) => `
       <div class="top-cat-row">

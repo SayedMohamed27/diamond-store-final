@@ -382,6 +382,42 @@ body {
   box-shadow: 0 8px 20px var(--brand-glow);
 }
 
+/* Install-the-app launcher: one floating chip on every width, so a shopper can
+   add the store to their home screen without hunting through browser menus. */
+.install-app-fab {
+  position: fixed;
+  inset-inline-end: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(24, 21, 18, 0.16);
+}
+
+.install-app-fab i {
+  color: var(--brand);
+}
+
+.install-app-fab:hover {
+  background: var(--brand-tint);
+}
+
+@media (min-width: 1100px) {
+  .install-app-fab {
+    bottom: 24px;
+  }
+}
+
 .tool-btn.cart-trigger i {
   color: var(--on-brand);
 }

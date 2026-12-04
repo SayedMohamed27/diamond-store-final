@@ -1,0 +1,22 @@
+{
+  "name": "Diamond Store — متجر أجهزة سوكاني",
+  "short_name": "Diamond Store",
+  "description": "متجر داياموند لأجهزة سوكاني المنزلية: مطبخ، عناية، ومنزل — شحن مجاني وضمان سنة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ff7f00",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "الكتالوج الكامل", "url": "./index.html?source=pwa#catalogSection" },
+    { "name": "عروض المجموعات", "url": "./index.html?source=pwa#bundleSection" }
+  ]
+}
