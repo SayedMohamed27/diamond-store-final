@@ -323,6 +323,7 @@
   }
 
   const CATALOG_CACHE_KEY = 'diamond_catalog_cache_v1';
+  const PRODUCTS_CACHE_KEY = 'diamond_products_cache_v1';
   const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
   // Set by the admin panel right after a successful save: the cached catalog is
   // stale, so the storefront must refetch from Supabase on its next load.
@@ -332,7 +333,7 @@
 
   function readCatalogCache() {
     try {
-      const raw = sessionStorage.getItem(CATALOG_CACHE_KEY);
+      const raw = sessionStorage.getItem(CATALOG_CACHE_KEY) || localStorage.getItem(CATALOG_CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || !parsed.ts || (Date.now() - parsed.ts) > CATALOG_CACHE_TTL_MS) return null;
@@ -346,12 +347,56 @@
 
   function writeCatalogCache(data) {
     try {
-      sessionStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+      const payload = JSON.stringify({ ts: Date.now(), data });
+      sessionStorage.setItem(CATALOG_CACHE_KEY, payload);
+      // Share the catalog with other tabs and with the next visit, so a shopper
+      // hopping home > category > product does not refetch ~230KB every time.
+      try { localStorage.setItem(CATALOG_CACHE_KEY, payload); } catch (e) { /* quota */ }
       // Fresh data just arrived from Supabase: clear the dirty marker.
       localStorage.removeItem(CATALOG_DIRTY_KEY);
       sessionStorage.removeItem(CATALOG_DIRTY_KEY);
     } catch (e) {
       // Storage full or unavailable: caching is best-effort only
+    }
+  }
+
+  // Product list cache: the storefront list is ~230KB, so remember it for the
+  // same 5 minutes as the catalog. Shared through localStorage because the
+  // shopper moves between index/category/product in separate navigations.
+  function readProductsCache() {
+    try {
+      const raw = localStorage.getItem(PRODUCTS_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.ts || !Array.isArray(parsed.products)) return null;
+      if ((Date.now() - parsed.ts) > CATALOG_CACHE_TTL_MS) return null;
+      const dirtyAt = Number(localStorage.getItem(CATALOG_DIRTY_KEY) || sessionStorage.getItem(CATALOG_DIRTY_KEY) || 0);
+      if (dirtyAt && dirtyAt > parsed.ts) return null;
+      return parsed.products;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeProductsCache(products) {
+    try {
+      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ ts: Date.now(), products }));
+    } catch (e) {
+      // best-effort only
+    }
+  }
+
+  async function mergeSpecs(client, products, wanted) {
+    try {
+      const specRes = await client.from('products').select('id,specs').in('id', wanted);
+      if (specRes.error || !Array.isArray(specRes.data)) return;
+      const byId = new Map(specRes.data.map(row => [String(row.id), row.specs]));
+      products.forEach(prod => {
+        const specs = byId.get(String(prod.id));
+        if (specs && typeof specs === 'object') prod.specs = specs;
+      });
+    } catch (e) {
+      // specs are optional decoration
     }
   }
 
@@ -426,6 +471,16 @@
       const client = getClient();
       if (!client) return { source: 'local_fallback', products: getLocalFallbackProducts() };
 
+      const wanted = [...new Set(specIds.filter(Boolean).map(String))];
+
+      const cached = readProductsCache();
+      if (cached) {
+        const cachedProducts = cached.map(p => ({ ...p }));
+        if (wanted.length) await mergeSpecs(client, cachedProducts, wanted);
+        window.DIAMOND_DB_PRODUCTS = cachedProducts;
+        return { source: 'supabase', products: cachedProducts };
+      }
+
       try {
         const { data, error } = await client
           .from('products')
@@ -436,19 +491,12 @@
         const hasDbProducts = !error && Array.isArray(data) && data.length > 0;
         const products = hasDbProducts ? data.map(mapDbProductToLocal) : getLocalFallbackProducts();
 
-        const wanted = [...new Set(specIds.filter(Boolean).map(String))];
-        if (hasDbProducts && wanted.length) {
-          const specRes = await client.from('products').select('id,specs').in('id', wanted);
-          if (!specRes.error && Array.isArray(specRes.data)) {
-            const byId = new Map(specRes.data.map(row => [String(row.id), row.specs]));
-            products.forEach(prod => {
-              const specs = byId.get(String(prod.id));
-              if (specs && typeof specs === 'object') prod.specs = specs;
-            });
-          }
-        }
+        if (hasDbProducts && wanted.length) await mergeSpecs(client, products, wanted);
 
-        if (hasDbProducts) window.DIAMOND_DB_PRODUCTS = products;
+        if (hasDbProducts) {
+          window.DIAMOND_DB_PRODUCTS = products;
+          writeProductsCache(products);
+        }
         return { source: hasDbProducts ? 'supabase' : 'local_fallback', products };
       } catch (err) {
         console.warn('[Diamond StoreData] Product list fetch failed, using local fallback:', err);
