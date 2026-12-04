@@ -122,7 +122,16 @@ function syncPriceSliderBounds() {
 }
 
 // ==================== INITIALIZATION ====================
+// Registers the service worker so the store can be installed as an app and
+// keeps working offline; failures (private mode, file://) are non-fatal.
+function registerStoreAppWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') return;
+  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  registerStoreAppWorker();
   loadAllStoreData();
   applyDynamicCMSSettings();
 
