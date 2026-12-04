@@ -8410,6 +8410,13 @@ h1, h2, h3, h4, h5, h6,
   gap: 5px;
   white-space: normal;
   overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+a.egy-prod-tag:hover,
+a.egy-prod-tag:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .egy-date {
