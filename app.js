@@ -5470,14 +5470,14 @@ function renderEditableSiteSections() {
       const reviewSnippet = value => {
         const text = String(value || '').trim();
         const sentenceWords = text.split(/\s+/);
-        if (sentenceWords.length <= 26) return text;
+        if (sentenceWords.length <= 40) return text;
         const sentences = text.split(/(?<=[.!؟])\s+/);
         let out = '';
         for (const sentence of sentences) {
-          if (out && (out + ' ' + sentence).split(/\s+/).length > 26) break;
+          if (out && (out + ' ' + sentence).split(/\s+/).length > 40) break;
           out = out ? `${out} ${sentence}` : sentence;
         }
-        return out || sentenceWords.slice(0, 24).join(' ');
+        return out || sentenceWords.slice(0, 36).join(' ');
       };
       track.innerHTML = carouselReviews.map((r, i) => `
         <article class="egy-review-card ${i % 2 === 0 ? 'egy-card-orange' : 'egy-card-navy'}">
