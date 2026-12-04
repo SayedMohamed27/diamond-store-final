@@ -11,10 +11,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261212c" />
+  <link rel="stylesheet" href="styles.css?v=20261212j" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=20261212c"></script>
+  <script defer src="../product-reviews.js?v=20261212j"></script>
+  <script defer src="app.js?v=20261212j"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -1110,9 +1111,13 @@
       <div class="section-card">
         <div class="section-header">
           <h2><i class="fa-solid fa-star"></i> تقييمات عملاء Diamond Store</h2>
-          <button class="btn-primary btn-sm" id="btnAddReview"><i class="fa-solid fa-plus"></i> تقييم جديد</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-brand btn-sm" id="btnImportCatalogReviews"><i class="fa-solid fa-wand-magic-sparkles"></i> إضافة آراء الكتالوج (320)</button>
+            <button class="btn-primary btn-sm" id="btnAddReview"><i class="fa-solid fa-plus"></i> تقييم جديد</button>
+          </div>
         </div>
-        <p class="muted" style="font-size:0.85rem;">أضف أو عدّل أو أخفِ أي تقييم — التغييرات تظهر في الموقع مباشرة.</p>
+        <p class="muted" style="font-size:0.85rem;">أضف أو عدّل أو أخفِ أي تقييم — التغييرات تظهر في الموقع مباشرة. زر «إضافة آراء الكتالوج» بينشئ تقييم لكل جهاز من منتجاتك لغاية 320 رأي، وبيتخطى الأجهزة اللي ليها رأي مسجّل.</p>
+        <p class="muted" id="reviewsImportHint" style="font-size:0.8rem;"></p>
         <div class="table-responsive">
           <table>
             <thead>
