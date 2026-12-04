@@ -5583,12 +5583,16 @@ function renderEditableSiteSections() {
   if (Array.isArray(sc.social_links) && sc.social_links.length) {
     const wrap = document.querySelector('.js-footer-social');
     if (wrap) {
-      wrap.innerHTML = sc.social_links.map(l => `
-        <a href="${escapeHTML(l.url || '#')}" target="_blank" rel="noopener noreferrer"
-           aria-label="${escapeHTML(l.label)}" title="${escapeHTML(l.label)}">
-          <i class="fa-brands ${escapeHTML(l.icon || 'fa-link')}"></i>
-        </a>
-      `).join('');
+      // Keep the same circular button markup the other pages ship statically,
+      // otherwise the home footer icons render as bare small icons.
+      wrap.innerHTML = sc.social_links.map(l => {
+        const label = escapeHTML(l.label || '');
+        const isWhatsapp = /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '');
+        const attrs = isWhatsapp || !l.url
+          ? 'href="#" onclick="openStoreWhatsappChat(); return false;"'
+          : `href="${escapeHTML(l.url)}" target="_blank" rel="noopener noreferrer"`;
+        return `<a ${attrs} class="footer-social-btn" aria-label="${label}" title="${label}"><i class="fa-brands ${escapeHTML(l.icon || 'fa-link')}"></i></a>`;
+      }).join('');
     }
   }
 
