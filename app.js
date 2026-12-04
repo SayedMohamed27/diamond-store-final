@@ -5419,12 +5419,43 @@ function renderEditableSiteSections() {
   }
 
   // --- Customer reviews carousel ---
-  if (Array.isArray(state.reviews) && state.reviews.length) {
+  // Reviews saved in the dashboard come first; the rest are built from the real
+  // catalog so every card points at a product you can open.
+  function buildCatalogReviews(limit, offset = 0) {
+    if (limit <= 0 || !window.ProductReviews || !Array.isArray(state.products) || !state.products.length) return [];
+    const out = [];
+    state.products.forEach((p, i) => {
+      if (out.length >= limit) return;
+      const reviews = window.ProductReviews.list(p);
+      const r = reviews[(i + offset) % reviews.length];
+      if (!r) return;
+      const parts = String(r.author).split('—');
+      const name = (parts[0] || '').trim();
+      out.push({
+        id: `gen-${p.id}`,
+        name,
+        initials: name.charAt(0) || 'م',
+        meta: (parts[1] || '').trim(),
+        date: r.date,
+        text: r.comment,
+        rating: r.rating,
+        tag: `${p.name || ''}${p.model ? ' ' + p.model : ''}`.trim(),
+        productId: p.id
+      });
+    });
+    return out;
+  }
+
+  const savedReviews = Array.isArray(state.reviews) ? state.reviews : [];
+  const TARGET_REVIEWS = 320;
+  const carouselReviews = [...savedReviews, ...buildCatalogReviews(Math.max(0, TARGET_REVIEWS - savedReviews.length), 1)];
+
+  if (carouselReviews.length) {
     const track = document.getElementById('egyReviewsTrack');
     if (track) {
       const starHTML = n => Array.from({ length: 5 }, (_, i) =>
         `<i class="fa-solid fa-star${i < n ? '' : ' fa-star-half-stroke opacity-star'}"></i>`).join('');
-      track.innerHTML = state.reviews.map((r, i) => `
+      track.innerHTML = carouselReviews.map((r, i) => `
         <article class="egy-review-card ${i % 2 === 0 ? 'egy-card-orange' : 'egy-card-navy'}">
           <div class="egy-review-top">
             <div class="egy-avatar">${escapeHTML(r.initials || (r.name || 'م').trim().charAt(0))}</div>
@@ -5437,10 +5468,14 @@ function renderEditableSiteSections() {
           <p class="egy-review-text">${escapeHTML(String(r.short || r.text || '').split(/\s+/).slice(0, 34).join(' '))}</p>
           <div class="egy-review-foot">
             <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-            <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> ${escapeHTML(r.tag)}</span>
+            ${r.productId
+              ? `<a class="egy-prod-tag" href="product.html?id=${encodeURIComponent(r.productId)}"><i class="fa-solid fa-cart-shopping"></i> ${escapeHTML(r.tag)}</a>`
+              : `<span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> ${escapeHTML(r.tag)}</span>`}
           </div>
         </article>
       `).join('');
+      // Keep the glide speed constant no matter how many cards are on the track.
+      track.style.animationDuration = `${Math.round(Math.max(42, carouselReviews.length * 5.7))}s`;
       track.removeAttribute('data-marquee-cloned');
       initReviewsCarousel();
     }
