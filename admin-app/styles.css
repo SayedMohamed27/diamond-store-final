@@ -416,6 +416,97 @@ button:disabled {
   padding-right: 38px;
 }
 
+/* Bridal bundle product picker */
+.bundle-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.bundle-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.bundle-pick-row.picked {
+  border-color: var(--brand);
+  background: var(--brand-light);
+}
+
+.bundle-pick-row > input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand-deep);
+  flex: none;
+}
+
+.bundle-pick-row img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+  background: #f6f2ed;
+}
+
+.bundle-pick-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.bundle-pick-info strong {
+  font-size: 0.92rem;
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bundle-pick-info span {
+  font-size: 0.78rem;
+}
+
+.bundle-default-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--brand-deep);
+  cursor: pointer;
+  flex: none;
+}
+
+.bundle-default-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-deep);
+}
+
+.bundle-default-toggle.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .bundle-pick-row {
+    flex-wrap: wrap;
+  }
+  .bundle-default-toggle {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
 /* Data Tables */
 .table-responsive {
   overflow-x: auto;

@@ -2565,11 +2565,31 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-height: 22px;
   list-style: none;
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-muted);
+  overflow: hidden;
+}
+
+/* The product name arrives after the shell paints: keep it on one line so the bar keeps its height */
+.breadcrumb-list .current {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumb-list > li {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.breadcrumb-list > li.current {
+  flex: 0 1 auto;
 }
 
 .breadcrumb-list a {
@@ -6787,6 +6807,9 @@ body {
   .top-utility-bar {
     font-size: 0.68rem;
     padding: 4px 0;
+    min-height: 45px;
+    display: flex;
+    align-items: center;
   }
   .utility-inner {
     justify-content: center;
@@ -9625,8 +9648,11 @@ h1, h2, h3, h4, h5, h6,
 .category-page-head { text-align: center; margin-bottom: 22px; }
 .category-page-head .section-kicker { display: inline-block; color: var(--gold, #c9a24b); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
 .category-page-head .section-title { font-size: clamp(1.5rem, 4vw, 2.2rem); margin: 0; }
-.cat-page-count { color: var(--text-dim, #9a9a9a); margin: 8px 0 2px; font-size: 0.95rem; }
+.cat-page-count { color: var(--text-dim, #9a9a9a); margin: 8px 0 2px; font-size: 0.95rem; min-height: 1.4em; }
 .cat-price-range-note { color: var(--text-dim, #9a9a9a); font-size: 0.8rem; margin: 0; min-height: 1em; }
+
+/* Reserve the grid's height before the catalog arrives so the footer never jumps */
+#categoryProductsGrid:empty { min-height: 70vh; }
 
 .category-filter-bar {
   display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center;

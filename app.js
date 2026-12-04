@@ -1849,6 +1849,8 @@ function buildHero3DApplianceHTML(s) {
              src="${escapeHTML(heroImage)}"
              alt="${escapeHTML(alt)}"
              class="stage-centerpiece-img"
+             width="600" height="600"
+             decoding="async" fetchpriority="high"
              onerror="this.onerror=null;this.style.display='none'" />`;
 
   // Support real interactive 3D <model-viewer> if a .glb/.gltf model URL is configured on the slide,
@@ -2440,7 +2442,7 @@ function renderCategoriesGrid() {
         </span>
       </span>
       <span class="cat-showcard-media">
-        <img src="${escapeHTML(it.image)}" alt="${escapeHTML(it.label)}" loading="eager" fetchpriority="low" decoding="async" width="240" height="240"
+        <img src="${escapeHTML(it.image)}" alt="${escapeHTML(it.label)}" loading="lazy" decoding="async" width="240" height="240"
              onerror="this.onerror=null;this.remove();" />
         <i class="fa-solid ${it.icon}" aria-hidden="true"></i>
       </span>
@@ -3223,13 +3225,13 @@ async function initProductDetailsPage() {
         <!-- Right Column: Studio Image Gallery -->
         <div class="pdp-gallery-sticky">
           <div class="pdp-main-img-stage" id="pdpMainImgStage">
-            <img id="img-${product.id}" src="${escapeHTML(galleryImages[0])}" alt="${escapeHTML(product.name)}" width="600" height="600" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
+            <img id="img-${product.id}" src="${escapeHTML(galleryImages[0])}" alt="${escapeHTML(product.name)}" width="600" height="600" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
           </div>
 
           <div class="pdp-thumbs-row" id="pdpThumbsRow">
             ${galleryImages.map((imgUrl, idx) => `
               <button type="button" class="pdp-thumb-btn ${idx === 0 ? 'active' : ''}" data-img="${escapeHTML(imgUrl)}" onclick="switchPdpGalleryImage('${product.id}', this.dataset.img, this)">
-                <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(product.name)}" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
+                <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async" width="80" height="80" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
               </button>
             `).join('')}
             <button type="button" class="pdp-thumb-btn pdp-video-thumb-shortcut" onclick="openPdpVideoTab()" title="مشاهدة فيديو توضيحي للمنتج">

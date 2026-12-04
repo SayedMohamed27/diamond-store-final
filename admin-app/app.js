@@ -29,6 +29,15 @@
     }
   });
 
+  // الكمية المتاحة من كل منتج (قطعتان)
+  const AVAILABLE_STOCK_QTY = 2;
+
+  // المنتجات الافتراضية لباكدج العروسة (نفس قائمة المتجر عند عدم الحفظ من اللوحة)
+  const DEFAULT_BUNDLE_POOL_IDS = ['sk-10085', 'sk-b907', 'sk-999n', 'sk-10071', 'sk-7027n', 'sk-4007', 'sk-09122'];
+  let bundlePoolDraft = [];
+  let bundleDefaultDraft = [];
+  let bundleDraftsReady = false;
+
   // State
   let currentAdmin = null;
   let productsCache = [];
@@ -110,6 +119,7 @@
     }
     if (tabName === "accounting") renderAccounting();
     if (tabName === "invoices") renderInvoicesTable();
+    if (tabName === "bridal") renderBundlePicker();
   };
 
   // Filter the sidebar menu from the header search
@@ -222,10 +232,144 @@
     }
 
     productsCache = data || [];
+
+    // وحّد الكمية المتاحة إلى قطعتين لأي منتج مخزونه مختلف
+    const staleIds = productsCache
+      .filter(p => Number(p.stock_qty) !== AVAILABLE_STOCK_QTY)
+      .map(p => p.id);
+    if (staleIds.length) {
+      const { error: stockError } = await client
+        .from("products")
+        .update({ stock_qty: AVAILABLE_STOCK_QTY })
+        .in("id", staleIds);
+      if (stockError) {
+        console.error("stock normalization error:", stockError);
+      } else {
+        productsCache = productsCache.map(p => ({ ...p, stock_qty: AVAILABLE_STOCK_QTY }));
+      }
+    }
+
     $("badgeProductsCount").textContent = productsCache.length;
     renderProductsTable();
     if (heroSlidesCache.length) renderHeroSlidesTable();
+    renderBundlePicker();
   }
+
+  // ==========================================================================
+  // BRIDAL BUNDLE (باكدج العروسة) — اختيار المنتجات من لوحة التحكم
+  // ==========================================================================
+  function resetBundleDrafts() {
+    const savedPool = Array.isArray(settingsCache.bundleProductIds) ? settingsCache.bundleProductIds : [];
+    const savedDefaults = Array.isArray(settingsCache.bundleDefaultSelectedIds)
+      ? settingsCache.bundleDefaultSelectedIds
+      : [];
+    const knownIds = new Set(productsCache.map(p => p.id));
+    const pool = savedPool.length ? savedPool : DEFAULT_BUNDLE_POOL_IDS;
+    bundlePoolDraft = knownIds.size ? pool.filter(id => knownIds.has(id)) : [...pool];
+    const defaults = savedDefaults.length ? savedDefaults : pool.slice(0, 3);
+    bundleDefaultDraft = defaults.filter(id => bundlePoolDraft.includes(id));
+    bundleDraftsReady = true;
+  }
+
+  function renderBundlePicker() {
+    const picker = $("bundleProductPicker");
+    if (!picker) return;
+    if (!bundleDraftsReady) resetBundleDrafts();
+
+    const term = ($("bundleSearch")?.value || "").trim().toLowerCase();
+    const list = productsCache.filter(p =>
+      !term ||
+      (p.name && p.name.toLowerCase().includes(term)) ||
+      (p.model && String(p.model).toLowerCase().includes(term)) ||
+      (p.id && p.id.toLowerCase().includes(term))
+    );
+
+    if (!list.length) {
+      picker.innerHTML = '<p class="muted" style="padding:18px; text-align:center;">مفيش منتجات مطابقة للبحث.</p>';
+      $("bundleCount").textContent = "";
+      return;
+    }
+
+    const visible = list.slice(0, 80);
+    picker.innerHTML = visible.map(p => {
+      const inPool = bundlePoolDraft.includes(p.id);
+      const isDefault = bundleDefaultDraft.includes(p.id);
+      const price = Number(p.price || 0);
+      return `
+        <div class="bundle-pick-row${inPool ? " picked" : ""}" data-id="${p.id}">
+          <input type="checkbox" class="bundle-pool-check" data-id="${p.id}" ${inPool ? "checked" : ""} aria-label="ضمن الباكدج" />
+          <img src="${escapeHTML(resolveAdminImageUrl(p.image))}" alt="" width="44" height="44" loading="lazy" onerror="this.src='../assets/products/airfryer.jpg'" />
+          <div class="bundle-pick-info">
+            <strong>${escapeHTML(p.name || p.id)}</strong>
+            <span class="muted">${escapeHTML(p.model || p.id)}${price ? " · " + price.toLocaleString("ar-EG") + " ج.م" : ""}</span>
+          </div>
+          <label class="bundle-default-toggle${inPool ? "" : " disabled"}">
+            <input type="checkbox" class="bundle-default-check" data-id="${p.id}" ${isDefault ? "checked" : ""} ${inPool ? "" : "disabled"} />
+            <span>أساسي</span>
+          </label>
+        </div>`;
+    }).join("");
+
+    const moreHint = list.length > visible.length
+      ? ` · بتعرض ${visible.length} من ${list.length} (استخدم البحث للوصول للباقي)`
+      : "";
+    $("bundleCount").textContent = `${bundlePoolDraft.length} جهاز داخل الباكدج · ${bundleDefaultDraft.length} أساسي${moreHint}`;
+  }
+
+  function toggleBundlePick(id, inPool) {
+    const idx = bundlePoolDraft.indexOf(id);
+    if (inPool && idx === -1) bundlePoolDraft.push(id);
+    if (!inPool && idx !== -1) {
+      bundlePoolDraft.splice(idx, 1);
+      bundleDefaultDraft = bundleDefaultDraft.filter(x => x !== id);
+    }
+    renderBundlePicker();
+  }
+
+  function toggleBundleDefault(id, isDefault) {
+    const idx = bundleDefaultDraft.indexOf(id);
+    if (isDefault && idx === -1 && bundlePoolDraft.includes(id)) bundleDefaultDraft.push(id);
+    if (!isDefault && idx !== -1) bundleDefaultDraft.splice(idx, 1);
+    renderBundlePicker();
+  }
+
+  async function saveBundleSettings() {
+    if (!bundlePoolDraft.length) {
+      showAdminToast("اختر جهازاً واحداً على الأقل للباكدج", "error");
+      return;
+    }
+    const btn = $("btnSaveBundle");
+    if (btn) { btn.disabled = true; btn.textContent = "جارٍ الحفظ..."; }
+
+    const updatedData = {
+      ...settingsCache,
+      bundleEnabled: !!$("setBundleEnabled")?.checked,
+      bundleTier2: Number($("setBundleTier2")?.value) || 0,
+      bundleTier3: Number($("setBundleTier3")?.value) || 0,
+      bundleTier4: Number($("setBundleTier4")?.value) || 0,
+      bundleCustomFixedPrice: Number($("setBundleCustomFixedPrice")?.value) || 0,
+      bundleProductIds: [...bundlePoolDraft],
+      bundleDefaultSelectedIds: [...bundleDefaultDraft]
+    };
+
+    const { error } = await client
+      .from("store_settings")
+      .upsert({ id: "default", data: updatedData, updated_at: new Date().toISOString() });
+
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ الباكدج'; }
+
+    if (error) {
+      console.error("saveBundleSettings error:", error);
+      showAdminToast("تعذر حفظ الباكدج", "error");
+      return;
+    }
+
+    settingsCache = updatedData;
+    bundleDraftsReady = false;
+    markCatalogDirty();
+    showAdminToast("تم حفظ باكدج العروسة", "success");
+  }
+
 
   function renderProductsTable() {
     const body = $("productsTableBody");
@@ -268,7 +412,7 @@
           ${p.old_price ? `<div style="text-decoration:line-through; font-size:0.75rem; color:var(--text-muted);">${formatEGP(p.old_price)}</div>` : ''}
         </td>
         <td>
-          <span style="font-weight:800;">${p.stock_qty ?? 100}</span> قطعة
+          <span style="font-weight:800;">${p.stock_qty ?? AVAILABLE_STOCK_QTY}</span> قطعة
         </td>
         <td>
           <button type="button" class="badge ${p.in_stock ? 'badge-success' : 'badge-danger'}" style="cursor:pointer;" onclick="toggleProductStock('${escapeHTML(p.id)}', ${!p.in_stock})">
@@ -347,7 +491,7 @@
     $("pWattage").value = p.wattage || "";
     $("pCapacity").value = p.capacity || "";
     $("pBadge").value = p.badge || "";
-    $("pStockQty").value = p.stock_qty ?? 100;
+    $("pStockQty").value = Math.min(Number(p.stock_qty ?? AVAILABLE_STOCK_QTY), AVAILABLE_STOCK_QTY);
     $("pImage").value = p.image || "";
     // Gallery: skip the first entry if it is just the main image repeated
     const gallery = Array.isArray(p.gallery) ? p.gallery.filter(Boolean) : [];
@@ -430,7 +574,7 @@
     renderFeaturesRows();
     $("pVideoUrl").value = "";
     $("pInStock").checked = true;
-    $("pStockQty").value = 100;
+    $("pStockQty").value = AVAILABLE_STOCK_QTY;
     window.openAdminModal("productModal");
   });
 
@@ -676,7 +820,7 @@
       wattage: $("pWattage").value.trim(),
       capacity: $("pCapacity").value.trim(),
       badge: $("pBadge").value.trim(),
-      stock_qty: Number($("pStockQty").value) || 0,
+      stock_qty: Math.min(Number($("pStockQty").value) || AVAILABLE_STOCK_QTY, AVAILABLE_STOCK_QTY),
       image: $("pImage").value.trim(),
       gallery: [$("pImage").value.trim(), ...galleryUrls.map((u) => String(u || "").trim()).filter(Boolean)],
       short_desc: $("pShortDesc").value.trim(),
@@ -2126,6 +2270,9 @@
     if ($("setBundleTier3")) $("setBundleTier3").value = settingsCache.bundleTier3 ?? 18;
     if ($("setBundleTier4")) $("setBundleTier4").value = settingsCache.bundleTier4 ?? 25;
     if ($("setBundleCustomFixedPrice")) $("setBundleCustomFixedPrice").value = settingsCache.bundleCustomFixedPrice ?? 0;
+
+    bundleDraftsReady = false;
+    renderBundlePicker();
   }
 
   $("storeSettingsForm")?.addEventListener("submit", async (e) => {
@@ -2146,12 +2293,7 @@
       topBarText2: $("setTopBar2").value.trim(),
       rateLimitEnabled: $("setRateLimitEnabled") ? $("setRateLimitEnabled").checked : true,
       rateLimitMaxOrders: Math.max(1, Number($("setRateLimitMaxOrders")?.value) || 3),
-      rateLimitWindowMinutes: Math.max(1, Number($("setRateLimitWindowMinutes")?.value) || 10),
-      bundleEnabled: $("setBundleEnabled") ? $("setBundleEnabled").checked : true,
-      bundleTier2: Math.max(0, Number($("setBundleTier2")?.value) || 10),
-      bundleTier3: Math.max(0, Number($("setBundleTier3")?.value) || 18),
-      bundleTier4: Math.max(0, Number($("setBundleTier4")?.value) || 25),
-      bundleCustomFixedPrice: Math.max(0, Number($("setBundleCustomFixedPrice")?.value) || 0)
+      rateLimitWindowMinutes: Math.max(1, Number($("setRateLimitWindowMinutes")?.value) || 10)
     };
 
     const { error } = await client
@@ -2167,6 +2309,28 @@
       settingsCache = updatedData;
       markCatalogDirty(); showAdminToast("تم حفظ إعدادات المتجر بنجاح على السيرفر", "success");
     }
+  });
+
+  // Bridal bundle (باكدج العروسة)
+  $("btnSaveBundle")?.addEventListener("click", saveBundleSettings);
+  $("bundleSearch")?.addEventListener("input", renderBundlePicker);
+  $("btnBundleSelectAll")?.addEventListener("click", () => {
+    bundlePoolDraft = productsCache.map(p => p.id);
+    renderBundlePicker();
+  });
+  $("btnBundleClearAll")?.addEventListener("click", () => {
+    bundlePoolDraft = [];
+    bundleDefaultDraft = [];
+    renderBundlePicker();
+  });
+  $("btnBundleAddProduct")?.addEventListener("click", () => {
+    $("btnAddProduct")?.click();
+  });
+  $("bundleProductPicker")?.addEventListener("change", (e) => {
+    const poolCheck = e.target.closest(".bundle-pool-check");
+    if (poolCheck) { toggleBundlePick(poolCheck.dataset.id, poolCheck.checked); return; }
+    const defCheck = e.target.closest(".bundle-default-check");
+    if (defCheck) toggleBundleDefault(defCheck.dataset.id, defCheck.checked);
   });
 
   // LocalStorage Migration Tool
