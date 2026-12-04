@@ -1420,13 +1420,13 @@ input:focus, select:focus, textarea:focus {
 
 button {
   border-radius: 12px;
-  background: linear-gradient(135deg, #F97316, #C2410C);
+  background: linear-gradient(135deg, #C2410C, #9A3412);
   box-shadow: 0 10px 18px -14px rgba(194, 65, 12, 0.9);
   transition: transform 0.18s, box-shadow 0.18s, background 0.18s, color 0.18s, border-color 0.18s;
 }
 
 button:hover {
-  background: linear-gradient(135deg, #EA580C, #9A3412);
+  background: linear-gradient(135deg, #B23A0C, #8A2C08);
   box-shadow: 0 14px 24px -16px rgba(154, 52, 18, 0.95);
 }
 
@@ -1922,21 +1922,21 @@ label {
 /* Buttons */
 button {
   border-radius: 12px;
-  background: linear-gradient(135deg, #FF9A4C, #F06400);
-  color: #1A1206;
+  background: linear-gradient(135deg, #C2410C, #9A3412);
+  color: #FFFFFF;
   font-weight: 800;
-  box-shadow: 0 12px 22px -16px rgba(240, 100, 0, 0.95);
+  box-shadow: 0 12px 22px -16px rgba(154, 52, 18, 0.95);
   transition: transform 0.18s, box-shadow 0.18s, background 0.18s, color 0.18s, border-color 0.18s;
 }
 
 button:hover {
-  background: linear-gradient(135deg, #FFAB66, #E85D00);
-  box-shadow: 0 16px 26px -18px rgba(240, 100, 0, 0.95);
+  background: linear-gradient(135deg, #B23A0C, #8A2C08);
+  box-shadow: 0 16px 26px -18px rgba(154, 52, 18, 0.95);
 }
 
 .btn-brand,
 .btn-primary {
-  color: #1A1206;
+  color: #FFFFFF;
 }
 
 .btn-secondary {
@@ -2446,7 +2446,7 @@ body {
 }
 
 .eyebrow {
-  color: var(--brand);
+  color: var(--brand-dark);
   background: var(--brand-light);
 }
 
@@ -2714,14 +2714,14 @@ td[data-label="الترتيب"] strong {
 
 /* --- Buttons ------------------------------------------------------------ */
 button {
-  background: var(--brand);
+  background: #C2410C;
   color: #FFFFFF;
   box-shadow: none;
 }
 
 button:hover {
-  background: var(--brand-dark);
-  box-shadow: 0 14px 26px -18px rgba(234, 88, 12, 0.9);
+  background: #9A3412;
+  box-shadow: 0 14px 26px -18px rgba(154, 52, 18, 0.9);
 }
 
 .btn-primary,
