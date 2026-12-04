@@ -3611,12 +3611,18 @@ function renderRelatedProducts(currentProduct) {
   const relGrid = document.getElementById('relatedProductsGrid');
   if (!relGrid) return;
 
-  // First get products from the same category, then fill up to 4 with top sellers
-  const sameCategory = state.products.filter(p => p.category === currentProduct.category && p.id !== currentProduct.id);
-  const otherPopular = state.products.filter(p => p.category !== currentProduct.category && p.id !== currentProduct.id);
-  const relatedList = [...sameCategory, ...otherPopular].slice(0, 4);
+  // Related products stay inside the product's own sub-category (the badge on
+  // the card), so the row never mixes a meat grinder with a sandwich maker.
+  // When nothing else shares the sub-category the row is hidden instead of
+  // falling back to the broader category, which used to mix devices.
+  const wantLabel = normalizeArabicText(currentProduct.categoryLabel || '');
+  const relatedList = !wantLabel ? [] : state.products
+    .filter(p => p.id !== currentProduct.id && normalizeArabicText(p.categoryLabel || '') === wantLabel)
+    .slice(0, 4);
 
   relGrid.innerHTML = relatedList.map((prod, idx) => buildProductCardHTML(prod, idx)).join('');
+  const section = relGrid.closest('.related-products-section');
+  if (section) section.hidden = relatedList.length === 0;
   observeNewElements();
 }
 
