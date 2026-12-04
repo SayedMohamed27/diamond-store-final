@@ -3196,28 +3196,17 @@ async function initProductDetailsPage() {
     </tr>
   `).join('');
 
-  // Load saved customer reviews or default realistic Egyptian colloquial reviews
+  // تقييمات المنتج: تقييمات عملاء محفوظة محليًا + 5 تقييمات مولّدة لكل منتج
   const storedReviews = readJSONStorage(`diamond_reviews_${product.id}`, null);
-  const savedReviews = (Array.isArray(storedReviews) && storedReviews.length) ? storedReviews : [
-    {
-      author: 'أحمد محمود — القاهرة',
-      rating: 5,
-      date: 'منذ 3 أيام',
-      comment: 'الجهاز بجد تحفة وخامته أصلية وتقيلة جداً، وصلني في أقل من 24 ساعة والشحن فعلاً مجاني ومعاه ضمان معتمد رسمي من شركة المغربي لمدة سنة.'
-    },
-    {
-      author: 'مريم عادل — الإسكندرية',
-      rating: 5,
-      date: 'منذ أسبوع',
-      comment: `تجربة شراء ممتازة من ${storeName}، الموديل نفس المواصفات والصور بالظبط وأداؤه قوي وسريع جداً في الاستخدام اليومي.`
-    },
-    {
-      author: 'محمد سعيد — المنصورة',
-      rating: 5,
-      date: 'منذ أسبوعين',
-      comment: 'ناس ذوق ومحترمين جداً في التعامل وخلوني أفتح الكرتونة وأعاين الجهاز بنفسي عند الاستلام قبل ما أدفع. ربنا يباركلكم.'
-    }
-  ];
+  const localReviews = Array.isArray(storedReviews) ? storedReviews : [];
+  const generatedReviews = window.ProductReviews ? window.ProductReviews.list(product) : [];
+  const savedReviews = [...localReviews, ...generatedReviews];
+  const reviewSummary = savedReviews.length
+    ? {
+        rating: Math.round((savedReviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / savedReviews.length) * 10) / 10,
+        count: savedReviews.length
+      }
+    : { rating: 4.8, count: 0 };
 
   root.innerHTML = `
     <div class="pdp-main-card">
@@ -3260,9 +3249,9 @@ async function initProductDetailsPage() {
               <i class="fa-solid fa-star"></i>
               <i class="fa-solid fa-star"></i>
               <i class="fa-solid fa-star"></i>
-              <span style="color:var(--text-dark); margin-right:6px;">${Number(product.rating) || 4.9}</span>
+              <span style="color:var(--text-dark); margin-right:6px;">${reviewSummary.rating}</span>
             </div>
-            <span style="color:var(--text-muted);">(${Number(product.reviewsCount) || 180} تقييم من عملاء اشتروا المنتج)</span>
+            <span style="color:var(--text-muted);">(${reviewSummary.count} تقييم من عملاء اشتروا المنتج)</span>
             <span style="color:var(--brand-dark); font-weight:800;"><i class="fa-solid fa-bolt"></i> القدرة: ${escapeHTML(normalizeDigits(product.wattage))}</span>
           </div>
 
