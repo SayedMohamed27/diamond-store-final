@@ -11,10 +11,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261204e" />
+  <link rel="stylesheet" href="styles.css?v=20261212c" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=20261211h"></script>
+  <script defer src="app.js?v=20261212c"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -100,6 +100,9 @@
         </button>
         <button class="nav-tab-btn" data-tab="categories">
           <i class="fa-solid fa-layer-group"></i> الأقسام والفئات
+        </button>
+        <button class="nav-tab-btn" data-tab="bridal" id="navBridalTab">
+          <i class="fa-solid fa-gift"></i> باكدج العروسة
         </button>
         <button class="nav-tab-btn" data-tab="orders">
           <i class="fa-solid fa-bag-shopping"></i> الطلبات
@@ -291,6 +294,68 @@
                 <tr><td colspan="8" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل المنتجات...</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: BRIDAL BUNDLE -->
+      <section id="tab-bridal" class="tab-section">
+        <div class="section-card">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-gift"></i> إعدادات باكدج العروسة</h2>
+            <button class="btn-brand" id="btnSaveBundle" type="button">
+              <i class="fa-solid fa-floppy-disk"></i> حفظ الباكدج
+            </button>
+          </div>
+          <p class="muted" style="margin-bottom:14px;">
+            تحكم في تفعيل القسم وشرائح الخصم، واختر الأجهزة التي تظهر داخل باكدج العروسة في المتجر.
+          </p>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="setBundleEnabled" checked style="width:auto;" />
+                <span>تفعيل قسم وخصومات باكدج العروسة في المتجر</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label for="setBundleTier2">خصم جهازين (%)</label>
+              <input id="setBundleTier2" type="number" min="0" max="90" value="10" />
+            </div>
+            <div class="form-group">
+              <label for="setBundleTier3">خصم 3 أجهزة (%)</label>
+              <input id="setBundleTier3" type="number" min="0" max="90" value="18" />
+            </div>
+            <div class="form-group">
+              <label for="setBundleTier4">خصم 4 أجهزة فأكثر (%)</label>
+              <input id="setBundleTier4" type="number" min="0" max="90" value="25" />
+            </div>
+            <div class="form-group">
+              <label for="setBundleCustomFixedPrice">سعر ثابت مخصص للباكدج الافتراضي (0 = نسبة مئوية)</label>
+              <input id="setBundleCustomFixedPrice" type="number" min="0" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-boxes-stacked"></i> منتجات الباكدج</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-outline btn-sm" id="btnBundleSelectAll" type="button">تحديد الكل</button>
+              <button class="btn-outline btn-sm" id="btnBundleClearAll" type="button">مسح التحديد</button>
+              <button class="btn-brand btn-sm" id="btnBundleAddProduct" type="button">
+                <i class="fa-solid fa-plus"></i> إضافة منتج جديد
+              </button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="bundleSearch" placeholder="بحث بالاسم أو الموديل..." />
+            </div>
+            <div id="bundleCount" class="muted"></div>
+          </div>
+          <div id="bundleProductPicker" class="bundle-picker">
+            <p class="muted" style="padding:18px; text-align:center;">جارٍ تحميل منتجات الباكدج...</p>
           </div>
         </div>
       </section>
@@ -667,30 +732,6 @@
                 <input id="setRateLimitWindowMinutes" type="number" min="1" max="1440" value="10" required />
               </div>
 
-              <!-- Bride Bundle Configuration -->
-              <div class="form-group full" style="margin-top:10px; padding-top:14px; border-top:1px solid var(--border);">
-                <h3 style="font-size:1rem; margin-bottom:8px; color:var(--brand-dark);"><i class="fa-solid fa-gift"></i> إعدادات خصم باكدج العروسة</h3>
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                  <input type="checkbox" id="setBundleEnabled" checked style="width:auto;" />
-                  <span>تفعيل قسم وخصومات باكدج العروسة في المتجر</span>
-                </label>
-              </div>
-              <div class="form-group">
-                <label for="setBundleTier2">خصم جهازين (%)</label>
-                <input id="setBundleTier2" type="number" min="0" max="90" value="10" />
-              </div>
-              <div class="form-group">
-                <label for="setBundleTier3">خصم 3 أجهزة (%)</label>
-                <input id="setBundleTier3" type="number" min="0" max="90" value="18" />
-              </div>
-              <div class="form-group">
-                <label for="setBundleTier4">خصم 4 أجهزة فأكثر (%)</label>
-                <input id="setBundleTier4" type="number" min="0" max="90" value="25" />
-              </div>
-              <div class="form-group">
-                <label for="setBundleCustomFixedPrice">سعر ثابت مخصص للباكدج الافتراضي (0 = نسبة مئوية)</label>
-                <input id="setBundleCustomFixedPrice" type="number" min="0" value="0" />
-              </div>
             </div>
             <div style="margin-top:20px; display:flex; justify-content:flex-end;">
               <button type="submit" id="btnSaveSettings"><i class="fa-solid fa-floppy-disk"></i> حفظ الإعدادات</button>
@@ -775,7 +816,7 @@
             </div>
             <div class="form-group">
               <label for="pStockQty">الكمية بالمخزن</label>
-              <input id="pStockQty" type="number" min="0" value="100" />
+              <input id="pStockQty" type="number" min="0" max="2" value="2" />
             </div>
             <div class="form-group full">
               <label for="pImage">رابط الصورة الرئيسية</label>
