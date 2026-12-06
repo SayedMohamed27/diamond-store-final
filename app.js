@@ -12,6 +12,85 @@ function readJSONStorage(key, fallback) {
   }
 }
 
+// ============================================================================
+// SEO — per-page title, description, canonical, social cards and JSON-LD.
+// The three static pages ship sensible defaults; these helpers rewrite them
+// for the category or product actually requested so every URL indexes and
+// shares as its own page instead of the generic one.
+// ============================================================================
+const SEO_SITE_URL = 'https://sayedmohamed27.github.io/diamond-store-final/';
+const SEO_OG_IMAGE = SEO_SITE_URL + 'assets/og-image.jpg';
+
+function seoAbsoluteUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return SEO_OG_IMAGE;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return SEO_SITE_URL + raw.replace(/^\.?\//, '');
+}
+
+function seoSetMeta(attrName, attrValue, content) {
+  if (!content) return;
+  let el = document.head.querySelector(`meta[${attrName}="${attrValue}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function seoSetLink(rel, href) {
+  let el = document.head.querySelector(`link[rel="${rel}"]`);
+  if (!el) {
+    el = document.createElement('link');
+    el.rel = rel;
+    document.head.appendChild(el);
+  }
+  el.href = href;
+}
+
+function setPageSeo({ title, description, canonical, image, imageAlt, type, robots, jsonLd } = {}) {
+  if (title) {
+    document.title = title;
+    seoSetMeta('property', 'og:title', title);
+    seoSetMeta('name', 'twitter:title', title);
+  }
+  if (description) {
+    const desc = String(description).replace(/\s+/g, ' ').trim().slice(0, 300);
+    seoSetMeta('name', 'description', desc);
+    seoSetMeta('property', 'og:description', desc);
+    seoSetMeta('name', 'twitter:description', desc);
+  }
+  if (canonical) {
+    const url = seoAbsoluteUrl(canonical);
+    seoSetLink('canonical', url);
+    seoSetMeta('property', 'og:url', url);
+  }
+  const img = seoAbsoluteUrl(image);
+  seoSetMeta('property', 'og:image', img);
+  seoSetMeta('name', 'twitter:image', img);
+  // The 1200×630 dimensions belong to the site card only; a product photo has
+  // its own size, and a wrong width/height makes some sharers crop it badly.
+  document.head.querySelectorAll('meta[property="og:image:width"], meta[property="og:image:height"]').forEach(el => el.remove());
+  if (img === SEO_OG_IMAGE) {
+    seoSetMeta('property', 'og:image:width', '1200');
+    seoSetMeta('property', 'og:image:height', '630');
+  }
+  if (imageAlt) seoSetMeta('property', 'og:image:alt', imageAlt);
+  if (type) seoSetMeta('property', 'og:type', type);
+  if (robots) seoSetMeta('name', 'robots', robots);
+  if (jsonLd) {
+    let script = document.getElementById('seoStructuredData');
+    if (!script) {
+      script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.id = 'seoStructuredData';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(jsonLd, null, 2);
+  }
+}
+
 let state = {
   products: [],
   categories: [],
@@ -451,7 +530,10 @@ function applyDynamicCMSSettings() {
 
   const homeTitle = document.getElementById('homePageTitle');
   if (homeTitle) {
-    document.title = `${storeName} | ${s.tagline || 'متجر أجهزة سوكاني SOKANY المنزلية'} — شحن مجاني و${warrantyText}`;
+    setPageSeo({
+      title: `${storeName} | ${s.tagline || 'متجر أجهزة سوكاني SOKANY المنزلية'} — شحن مجاني و${warrantyText}`,
+      canonical: SEO_SITE_URL
+    });
   }
 
   const navBrideTxt = document.getElementById('navBridePromoTxt');
@@ -511,8 +593,6 @@ function initCategoryDetailsPage() {
       <li><span class="bc-sep">/</span></li>
       <li class="bc-current">${escapeHTML(name + qLabel)}</li>`;
   }
-  document.title = `${name}${qLabel} — Diamond Store`;
-
   const catProducts = state.products.filter(p => doesProductMatchCategory(p, catId));
   const prices = catProducts.map(p => Number(p.price)).filter(v => v > 0);
   state.priceFloor = prices.length ? Math.max(0, Math.floor(Math.min(...prices))) : 0;
@@ -521,6 +601,57 @@ function initCategoryDetailsPage() {
   state.minPrice = state.priceFloor;
   state.maxPrice = state.priceCeiling;
   state.catVisibleCount = 16;
+
+  // Per-category SEO: the query string makes each category its own indexable URL.
+  const catUrl = catId === 'all'
+    ? SEO_SITE_URL + 'category.html'
+    : SEO_SITE_URL + 'category.html?cat=' + encodeURIComponent(catId);
+  const catCount = catProducts.length;
+  const catFrom = prices.length ? Math.floor(Math.min(...prices)) : 0;
+  const catDesc = q
+    ? `نتائج البحث عن "${q}" في متجر Diamond Store — ${catCount} جهاز من أجهزة سوكاني المنزلية بعروض وضمان سنة.`
+    : `${name} من سوكاني SOKANY في متجر Diamond Store — ${catCount || 'كل'} جهاز${catFrom ? ` بأسعار تبدأ من ${catFrom.toLocaleString('en-US')} ج.م` : ''}، ضمان سنة وشحن لكل محافظات مصر.`;
+  setPageSeo({
+    title: `${name}${qLabel} — Diamond Store`,
+    description: catDesc,
+    canonical: catUrl,
+    image: 'assets/og-image.jpg',
+    imageAlt: `${name} — أجهزة سوكاني من متجر Diamond Store`,
+    type: 'website',
+    robots: q ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': catUrl,
+          'name': `${name}${qLabel} | Diamond Store`,
+          'description': catDesc,
+          'url': catUrl,
+          'inLanguage': 'ar',
+          'isPartOf': { '@id': SEO_SITE_URL + '#website' }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          'itemListElement': [
+            { '@type': 'ListItem', 'position': 1, 'name': 'الرئيسية', 'item': SEO_SITE_URL },
+            { '@type': 'ListItem', 'position': 2, 'name': name, 'item': catUrl }
+          ]
+        },
+        ...(catCount ? [{
+          '@type': 'ItemList',
+          'name': name,
+          'numberOfItems': catCount,
+          'itemListElement': catProducts.slice(0, 20).map((p, i) => ({
+            '@type': 'ListItem',
+            'position': i + 1,
+            'url': SEO_SITE_URL + 'product.html?id=' + encodeURIComponent(p.id),
+            'name': p.name
+          }))
+        }] : [])
+      ]
+    }
+  });
 
   const minSlider = document.getElementById('catPriceMin');
   const maxSlider = document.getElementById('catPriceMax');
@@ -3170,9 +3301,9 @@ async function initProductDetailsPage() {
 
   const params = new URLSearchParams(window.location.search);
   const prodId = params.get('id') || params.get('model');
-  let product = prodId
-    ? findCatalogProductByKey(prodId)
-    : state.products[0];
+  // No ?id= means there is no product to show; never fall back to an
+  // arbitrary catalog row, or every bare product.html link looks like a bug.
+  let product = prodId ? findCatalogProductByKey(prodId) : null;
 
   // A deep link can point at a product that is not in the active catalog
   // (hidden SKU, or an old link/bookmark). Ask Supabase for that exact row so
@@ -3189,9 +3320,59 @@ async function initProductDetailsPage() {
   }
 
   if (!product) {
-    root.innerHTML = `<div style="padding:60px; text-align:center;"><h3 style="margin-bottom:16px;">المنتج غير موجود أو تم حذفه من المتجر</h3><a href="index.html" class="btn-brand">العودة للرئيسية</a></div>`;
+    // A dead ?id= is a soft 404: keep it out of the index and never let it
+    // advertise a Product that does not exist.
+    setPageSeo({
+      title: 'المنتج غير موجود | Diamond Store',
+      description: 'هذا المنتج غير متاح حاليًا في متجر Diamond Store — تصفح باقي أجهزة سوكاني المنزلية بأسعار المصنع وشحن لكل المحافظات.',
+      image: 'assets/og-image.jpg',
+      robots: 'noindex, follow',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        'name': 'المنتج غير موجود | Diamond Store',
+        'inLanguage': 'ar',
+        'isPartOf': { '@id': SEO_SITE_URL + '#website' }
+      }
+    });
+    const bcCurrent = document.getElementById('bcProductName');
+    if (bcCurrent) bcCurrent.textContent = 'المنتج غير موجود';
+    const bcCat = document.getElementById('bcCategoryLink');
+    if (bcCat) {
+      bcCat.textContent = 'كل الأجهزة';
+      bcCat.href = 'index.html#catalogSection';
+    }
+    root.innerHTML = `
+      <div class="pdp-notfound">
+        <span class="pdp-notfound-icon"><i class="fa-solid fa-box-open"></i></span>
+        <h1 class="pdp-notfound-title">المنتج غير موجود</h1>
+        <p class="pdp-notfound-text">
+          الرابط قديم أو الجهاز ده لم يعد متاحًا في المتجر.
+          تقدر تتصفح كل أجهزة سوكاني المنزلية، أو تدور على الموديل من البحث فوق.
+        </p>
+        <div class="pdp-notfound-actions">
+          <a href="index.html#catalogSection" class="btn-brand">تصفح كل المنتجات <i class="fa-solid fa-arrow-left"></i></a>
+          <a href="index.html#bundleSection" class="btn-outline">باكدج التوفير (خصم 25%)</a>
+          <a href="index.html#contactSection" class="btn-outline">تواصل معنا</a>
+        </div>
+        <div class="pdp-notfound-cats">
+          <a href="category.html?cat=kitchen"><i class="fa-solid fa-utensils"></i> أجهزة المطبخ</a>
+          <a href="category.html?cat=home"><i class="fa-solid fa-house"></i> الأجهزة المنزلية</a>
+          <a href="category.html?cat=care"><i class="fa-solid fa-sparkles"></i> العناية الشخصية</a>
+        </div>
+      </div>`;
     const relGrid = document.getElementById('relatedProductsGrid');
-    if (relGrid) relGrid.innerHTML = '';
+    const relSection = relGrid ? relGrid.closest('.related-products-section') : null;
+    if (relGrid) {
+      const suggestions = state.products.filter(p => isProductAvailable(p)).slice(0, 4);
+      relGrid.innerHTML = suggestions.map(p => `
+        <a class="pdp-notfound-suggestion" href="product.html?id=${encodeURIComponent(p.id)}">
+          <img src="${escapeHTML(p.image || 'assets/products/placeholder.jpg')}" alt="${escapeHTML(normalizeDigits(p.name))}" loading="lazy" />
+          <span>${escapeHTML(normalizeDigits(p.name))}</span>
+          <strong>${formatEGP(p.price)}</strong>
+        </a>`).join('');
+      if (relSection) relSection.hidden = suggestions.length === 0;
+    }
     return;
   }
 
@@ -3265,6 +3446,103 @@ async function initProductDetailsPage() {
         count: savedReviews.length
       }
     : { rating: 4.8, count: 0 };
+
+  // Product SEO: each ?id= URL gets its own title, description, card and rich result.
+  const pdpUrl = SEO_SITE_URL + 'product.html?id=' + encodeURIComponent(product.id);
+  const pdpPrice = Number(product.price) || 0;
+  const pdpOldPrice = Number(product.oldPrice) || 0;
+  // Real copy from the catalogue row (short_desc) beats a generated filler line.
+  const pdpDesc = typeof sanitizeDescription === 'function'
+    ? sanitizeDescription(product.shortDesc || product.description || '').slice(0, 200)
+    : String(product.shortDesc || product.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const pdpShort = pdpDesc || `${product.categoryLabel ? product.categoryLabel + ' — ' : ''}جهاز سوكاني SOKANY بمواصفات كاملة وضمان سنة من شركة المغربي.`;
+  const pdpWarranty = String(product.warranty || '').trim();
+  const pdpShipping = String(product.shipping || '').trim();
+  const pdpMetaDesc = [
+    `${normalizeDigits(product.name)} بسعر ${pdpPrice.toLocaleString('en-US')} ج.م${pdpOldPrice > pdpPrice ? ` بدل ${pdpOldPrice.toLocaleString('en-US')}` : ''}`,
+    pdpShort,
+    pdpWarranty,
+    pdpShipping
+  ].filter(Boolean).join(' — ').slice(0, 300);
+  // The rating and count the catalogue shows are the real ones; only fall back
+  // to locally rendered reviews when the row carries none.
+  const pdpRating = Number(product.rating) || 0;
+  const pdpReviews = Number(product.reviewsCount) || 0;
+  const pdpAggregate = pdpReviews > 0 && pdpRating > 0
+    ? { ratingValue: pdpRating, reviewCount: pdpReviews }
+    : (reviewSummary.count > 0 ? { ratingValue: reviewSummary.rating, reviewCount: reviewSummary.count } : null);
+  const pdpSpecs = [
+    product.wattage ? { '@type': 'PropertyValue', 'name': 'القدرة', 'value': String(product.wattage) } : null,
+    product.capacity ? { '@type': 'PropertyValue', 'name': 'السعة', 'value': String(product.capacity) } : null,
+    pdpWarranty ? { '@type': 'PropertyValue', 'name': 'الضمان', 'value': pdpWarranty } : null
+  ].filter(Boolean);
+  setPageSeo({
+    title: `${normalizeDigits(product.name)} | ${storeName}`,
+    description: pdpMetaDesc,
+    canonical: pdpUrl,
+    image: galleryImages[0],
+    imageAlt: normalizeDigits(product.name),
+    type: 'product',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Product',
+          '@id': pdpUrl + '#product',
+          'name': normalizeDigits(product.name),
+          'description': pdpShort,
+          'sku': String(product.id),
+          ...(product.model ? { 'mpn': String(product.model) } : {}),
+          'image': galleryImages.map(seoAbsoluteUrl),
+          'brand': { '@type': 'Brand', 'name': 'SOKANY' },
+          'url': pdpUrl,
+          ...(product.categoryLabel ? { 'category': product.categoryLabel } : {}),
+          ...(pdpSpecs.length ? { 'additionalProperty': pdpSpecs } : {}),
+          ...(pdpAggregate ? {
+            'aggregateRating': {
+              '@type': 'AggregateRating',
+              'ratingValue': pdpAggregate.ratingValue,
+              'reviewCount': pdpAggregate.reviewCount,
+              'bestRating': 5,
+              'worstRating': 1
+            }
+          } : {}),
+          ...(pdpPrice > 0 ? {
+            'offers': {
+              '@type': 'Offer',
+              'url': pdpUrl,
+              'priceCurrency': 'EGP',
+              'price': pdpPrice,
+              'availability': available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+              'itemCondition': 'https://schema.org/NewCondition',
+              'priceValidUntil': new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+              'seller': { '@type': 'Organization', 'name': storeName }
+            }
+          } : {})
+        },
+        {
+          '@type': 'BreadcrumbList',
+          'itemListElement': [
+            { '@type': 'ListItem', 'position': 1, 'name': 'الرئيسية', 'item': SEO_SITE_URL },
+            {
+              '@type': 'ListItem',
+              'position': 2,
+              'name': product.categoryLabel || 'الأقسام',
+              'item': SEO_SITE_URL + 'category.html?cat=' + encodeURIComponent(product.category || 'all')
+            },
+            { '@type': 'ListItem', 'position': 3, 'name': normalizeDigits(product.name), 'item': pdpUrl }
+          ]
+        }
+      ]
+    }
+  });
+
+  // Price is what chat and social previews show for a shop link.
+  if (pdpPrice > 0) {
+    seoSetMeta('property', 'product:price:amount', String(pdpPrice));
+    seoSetMeta('property', 'product:price:currency', 'EGP');
+  }
 
   root.innerHTML = `
     <div class="pdp-main-card">
@@ -3402,7 +3680,7 @@ async function initProductDetailsPage() {
             <div class="pdp-cta-grid">
               <button type="button" class="pdp-btn-add-cart" id="pdpAddCartBtn" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addPdpProductToCart('${product.id}', false)">
                 <i class="fa-solid fa-bag-shopping"></i>
-                <span id="pdpAddCartBtnTxt">${available ? 'إضافة إلى السلة' : 'غير متوفر حالياً'}</span>
+                <span id="pdpAddCartBtnTxt">${available ? 'أضف للسلة' : 'غير متوفر حالياً'}</span>
               </button>
 
               <button type="button" class="pdp-btn-buy-now" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addPdpProductToCart('${product.id}', true)">
@@ -3633,7 +3911,7 @@ window.addPdpProductToCart = function(productId, openCheckoutImmediately = false
       txt.textContent = `تمت إضافة (${qtyToAdd}) للسلة بنجاح ✓`;
       setTimeout(() => {
         btn.classList.remove('added-flash');
-        txt.textContent = 'إضافة إلى السلة';
+        txt.textContent = 'أضف للسلة';
       }, 2000);
     }
     showRichCartToast(prod, qtyToAdd);

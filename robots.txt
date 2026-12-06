@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
-Disallow: /admin-app/
+
+# ملاحظة أمنية: لوحة الإدارة (/admin-app/) محمية بتسجيل دخول حقيقي
+# (Supabase Auth + سياسات RLS) وبوسم noindex على الصفحة نفسها.
+# robots.txt لا يمنع الوصول ولا يحمي أي بيانات — هو مجرد توجيه لمحركات البحث.
+# لا تضع أي بيانات عملاء أو طلبات داخل صفحات ثابتة على GitHub Pages.
 
 Sitemap: https://sayedmohamed27.github.io/diamond-store-final/sitemap.xml
