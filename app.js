@@ -2787,7 +2787,7 @@ function buildProductCardHTML(prod, idx = 0) {
         <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ${escapeHTML(warrantyTxt)}</span>
       </div>
 
-      <p class="card-desc">${formatDescription(prod.shortDesc)}</p>
+      <p class="card-desc">${formatCardDescription(prod.shortDesc)}</p>
 
       <div class="card-footer-row">
         <div class="price-col">
@@ -3210,66 +3210,9 @@ function buildProductVideoTabHTML(product) {
     `;
   }
 
-  // Admin-managed studio preview when the admin has not uploaded a video for this specific product yet
-  return `
-    <div class="pdp-video-showcase">
-      <div class="pdp-video-header">
-        <div>
-          <span class="section-kicker"><i class="fa-solid fa-circle-play"></i> الفيديو التوضيحي للمنتج</span>
-          <h3 style="font-size:1.2rem; font-weight:900; margin-top:4px;">استعراض موديل ${escapeHTML(normalizeDigits(product.model))}</h3>
-        </div>
-        <span class="card-badge" style="padding:6px 14px; font-size:0.8rem;">
-          <i class="fa-solid fa-video"></i> يُرفع بواسطة إدارة المتجر
-        </span>
-      </div>
-
-      <div class="pdp-video-interactive-stage">
-        <div class="pdp-video-preview-col">
-          <div class="pdp-video-sim-screen">
-            <span class="pdp-video-live-badge"><i class="fa-solid fa-circle-play"></i> استوديو العرض الرسمي</span>
-            <img src="${escapeHTML(gallery[0] || product.image)}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async" width="600" height="600" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
-            <div class="pdp-video-caption-bar">
-              <span>${escapeHTML(normalizeDigits(product.model))} • ${escapeHTML(normalizeDigits(product.wattage))}</span>
-              <strong>${formatEGP(product.price)}</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="pdp-video-steps-col">
-          <h4><i class="fa-solid fa-clapperboard" style="color:var(--brand-dark);"></i> أبرز تفاصيل ومواصفات الجهاز:</h4>
-          <ul class="pdp-video-check-list">
-            <li>
-              <span class="step-num">1</span>
-              <div>
-                <strong>القوة الفعلية وجودة الخامات</strong>
-                <p>يأتي الجهاز بقدرة فعلية ${escapeHTML(normalizeDigits(product.wattage))} وسعة ${escapeHTML(normalizeDigits(product.capacity))} بخامات أصلية تتحمل التشغيل اليومي الشاق.</p>
-              </div>
-            </li>
-            <li>
-              <span class="step-num">2</span>
-              <div>
-                <strong>محتويات الكرتونة الأصلية بالكامل</strong>
-                <p>يصل الجهاز في كرتونة المصنع الأصلية مرفقاً بكافة الملحقات وكتالوج التشغيل وشهادة الضمان المعتمدة.</p>
-              </div>
-            </li>
-            <li>
-              <span class="step-num">3</span>
-              <div>
-                <strong>${escapeHTML(warrantyTxt)}</strong>
-                <p>مع حق العميل في فتح الكرتونة ومعاينة الجهاز على الطبيعة عند الاستلام قبل الدفع.</p>
-              </div>
-            </li>
-          </ul>
-
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
-            <button type="button" class="btn-brand" style="padding:11px 22px; font-size:0.88rem;" onclick="addPdpProductToCart('${escapeHTML(product.id)}', true)">
-              <i class="fa-solid fa-bolt"></i> اطلب الجهاز الآن بشحن مجاني
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
+  // No video uploaded for this product: render nothing instead of a fake
+  // studio placeholder that promises a video the store does not have.
+  return '';
 }
 
 async function hydratePdpIdbVideo() {
@@ -3389,6 +3332,9 @@ async function initProductDetailsPage() {
   const available = isProductAvailable(product);
   const storeName = state.settings?.storeName || 'Diamond Store';
   const warrantyTxt = product.warranty || state.settings?.warrantyText || 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';
+  // No fake "official studio" section when the store has not uploaded a video.
+  const productVideoEmbed = parseVideoEmbedInfo(product.videoUrl);
+  const hasProductVideo = Boolean(productVideoEmbed && productVideoEmbed.embedUrl);
 
   state.pdpQty = 1;
   document.title = `${normalizeDigits(product.name)} | ${storeName}`;
@@ -3559,10 +3505,11 @@ async function initProductDetailsPage() {
                 <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async" width="80" height="80" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
               </button>
             `).join('')}
+            ${hasProductVideo ? `
             <button type="button" class="pdp-thumb-btn pdp-video-thumb-shortcut" onclick="openPdpVideoTab()" title="مشاهدة فيديو توضيحي للمنتج">
               <i class="fa-solid fa-circle-play"></i>
               <span>فيديو</span>
-            </button>
+            </button>` : ''}
           </div>
         </div>
 
@@ -3713,10 +3660,10 @@ async function initProductDetailsPage() {
         <button type="button" class="pdp-tab-btn" onclick="switchPdpTab('tab-reviews', this)">
           <i class="fa-solid fa-comments"></i> تقييمات العملاء (${savedReviews.length})
         </button>
-        <button type="button" class="pdp-tab-btn pdp-video-tab-btn" id="pdpVideoTabBtn" onclick="switchPdpTab('tab-video', this)">
+        ${hasProductVideo ? `<button type="button" class="pdp-tab-btn pdp-video-tab-btn" id="pdpVideoTabBtn" onclick="switchPdpTab('tab-video', this)">
           <i class="fa-solid fa-circle-play"></i> فيديو توضيحي للمنتج
-          ${product.videoUrl ? '<span class="video-live-dot"></span>' : ''}
-        </button>
+          <span class="video-live-dot"></span>
+        </button>` : ''}
       </div>
 
       <div class="pdp-tab-panel active" id="tab-specs">
@@ -3783,9 +3730,9 @@ async function initProductDetailsPage() {
         </form>
       </div>
 
-      <div class="pdp-tab-panel" id="tab-video">
+      ${hasProductVideo ? `<div class="pdp-tab-panel" id="tab-video">
         ${buildProductVideoTabHTML(product)}
-      </div>
+      </div>` : ''}
     </div>
   `;
 
@@ -5766,6 +5713,10 @@ function renderEditableSiteSections() {
   function buildCatalogReviews(limit, offset = 0) {
     if (limit <= 0 || !window.ProductReviews || !Array.isArray(state.products) || !state.products.length) return [];
     const out = [];
+    // One review per product, each with a different author name: a strip full of
+    // the same five personas reading like copied reviews is the fastest way to
+    // lose a shopper's trust.
+    const usedAuthors = new Set();
     state.products.forEach((p, i) => {
       if (out.length >= limit) return;
       const reviews = window.ProductReviews.list(p);
@@ -5773,6 +5724,8 @@ function renderEditableSiteSections() {
       if (!r) return;
       const parts = String(r.author).split('—');
       const name = (parts[0] || '').trim();
+      if (!name || usedAuthors.has(name)) return;
+      usedAuthors.add(name);
       out.push({
         id: `gen-${p.id}`,
         name,
@@ -5789,7 +5742,7 @@ function renderEditableSiteSections() {
   }
 
   const savedReviews = Array.isArray(state.reviews) ? state.reviews : [];
-  const TARGET_REVIEWS = 320;
+  const TARGET_REVIEWS = 60;
   const shuffleReviews = arr => {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {

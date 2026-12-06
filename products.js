@@ -1263,6 +1263,18 @@ function formatDescription(value) {
     .replace(/\n/g, '<br>');
 }
 
+// Catalog cards get a short teaser only (about 140 characters); the full copy
+// stays on the product page.
+function formatCardDescription(value, maxLength = 140) {
+  const text = normalizeDigits(sanitizeDescription(value)).replace(/\s+/g, ' ').trim();
+  if (text.length <= maxLength) return escapeHTML(text);
+  const cut = text.slice(0, maxLength);
+  const lastSpace = cut.lastIndexOf(' ');
+  const clipped = (lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut)
+    .replace(/[،,؛;:.!?\s]+$/, '');
+  return `${escapeHTML(clipped)}…`;
+}
+
 // Safe localStorage write (handles QuotaExceededError when storage is full, e.g. big uploaded images)
 function safeSetItem(key, value) {
   try {
@@ -1281,13 +1293,24 @@ function safeSetItem(key, value) {
 const OFFICIAL_WARRANTY_TEXT = 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';
 const LEGACY_WARRANTY_VALUES = new Set(['ضمان سنة', 'ضمان سنة كاملة', 'ضمان لمدة سنة كاملة', 'ضمان شامل لمدة سنة كاملة']);
 
+// كل صيغ الضمان القديمة في الكتالوج بتتكلم عن سنة واحدة من المغربي، بس كل واحدة
+// مكتوبة بشكل مختلف — بنوحّدها لصيغة واحدة على طول.
+function normalizeWarrantyText(value) {
+  const text = String(value || '').trim();
+  if (!text) return OFFICIAL_WARRANTY_TEXT;
+  if (text === OFFICIAL_WARRANTY_TEXT) return text;
+  const mentionsYear = /سنة|سنه|1\s*سنة/.test(text);
+  const mentionsMaghrabi = /مغر/.test(text);
+  if (mentionsYear && mentionsMaghrabi) return OFFICIAL_WARRANTY_TEXT;
+  if (LEGACY_WARRANTY_VALUES.has(text)) return OFFICIAL_WARRANTY_TEXT;
+  return text;
+}
+
 function upgradeProductWarranty(p) {
   if (!p || typeof p !== 'object') return p;
-  if (!p.warranty || LEGACY_WARRANTY_VALUES.has(String(p.warranty).trim())) {
-    p.warranty = OFFICIAL_WARRANTY_TEXT;
-  }
-  if (p.specs && typeof p.specs === 'object' && LEGACY_WARRANTY_VALUES.has(String(p.specs['الضمان'] || '').trim())) {
-    p.specs['الضمان'] = OFFICIAL_WARRANTY_TEXT;
+  p.warranty = normalizeWarrantyText(p.warranty);
+  if (p.specs && typeof p.specs === 'object' && p.specs['الضمان']) {
+    p.specs['الضمان'] = normalizeWarrantyText(p.specs['الضمان']);
   }
   return p;
 }
