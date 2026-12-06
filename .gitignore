@@ -9,3 +9,10 @@
 Thumbs.db
 .backups/
 node_modules/
+# Generated bulk exports (large, not part of the site build)
+downloads/
+product-images/
+sokany-images/
+sokany-com-images/
+sokany-com-images.zip
+downloads/
