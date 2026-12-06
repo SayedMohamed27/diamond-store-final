@@ -9,6 +9,16 @@
 (() => {
   let supabaseClient = null;
 
+  // نفس توحيد صيغة الضمان الموجود في products.js — مكرر هنا لأن store-data.js
+  // بيتحمّل قبله.
+  const UNIFIED_WARRANTY = 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';
+  function unifiedWarranty(value) {
+    const text = String(value || '').trim();
+    if (!text) return UNIFIED_WARRANTY;
+    if (/سنة|سنه/.test(text) && /مغر/.test(text)) return UNIFIED_WARRANTY;
+    return text;
+  }
+
   function isSupabaseConfigured() {
     const cfg = window.DIAMOND_SUPABASE_CONFIG;
     return Boolean(
@@ -173,7 +183,7 @@
       categoryLabel: dbProd.category_label || '',
       wattage: dbProd.wattage || '',
       capacity: dbProd.capacity || '',
-      warranty: dbProd.warranty || 'ضمان معتمد رسمي من شركة المغربي لمدة سنة',
+      warranty: unifiedWarranty(dbProd.warranty),
       shipping: dbProd.shipping || 'شحن مجاني لجميع المحافظات',
       price: Number(dbProd.price) || 0,
       oldPrice: dbProd.old_price ? Number(dbProd.old_price) : null,
