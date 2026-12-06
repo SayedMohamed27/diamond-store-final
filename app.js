@@ -143,10 +143,51 @@ function formatEGP(val) {
   return Number(val || 0).toLocaleString('en-US') + ' ج.م';
 }
 
+// حالة المخزون من بيانات المنتج نفسها، مش نص واحد لكل المتجر.
+function stockStatusLabel(product) {
+  if (!product || product.inStock === false) return 'غير متوفر حالياً';
+  const qty = Number(product.stockQty);
+  if (!Number.isFinite(qty) || qty >= 100) return 'متاح للطلب';
+  if (qty <= 0) return 'غير متوفر حالياً';
+  if (qty <= 3) return `متوفر — آخر ${normalizeDigits(String(qty))} ${qty === 1 ? 'قطعة' : qty === 2 ? 'قطعتين' : 'قطع'}`;
+  return `متوفر في المخزن — ${normalizeDigits(String(qty))} قطعة`;
+}
+
+// «1000» لوحدها مبقتش كفاية: بنضيف الوحدة لو القيمة رقمية من غير وحدة.
+function valueWithUnit(value, unit) {
+  const raw = normalizeDigits(String(value || '')).trim();
+  if (!raw) return '';
+  if (unit === 'وات') return /وات/.test(raw) || !/^\d+(?:[.,]\d+)?$/.test(raw) ? raw : `${raw} وات`;
+  if (unit === 'لتر') return /(لتر|مل)/.test(raw) || !/^\d+(?:[.,]\d+)?$/.test(raw) ? raw : `${raw} لتر`;
+  return raw;
+}
+
+// عنوان صفحة المنتج: اسم + موديل/قدرة/سعة + ضمان، بدل الاسم المختصر بس.
+function productSeoTitle(product, storeName) {
+  const base = normalizeDigits(product.name).trim();
+  const bits = [];
+  const watt = valueWithUnit(product.wattage, 'وات');
+  const capacity = valueWithUnit(product.capacity, 'لتر');
+  if (watt && !/وات/.test(base)) bits.push(watt);
+  if (capacity && !/(لتر|مل)/.test(base)) bits.push(capacity);
+  const head = bits.length ? `${base} — ${bits.join(' • ')}` : base;
+  return `${head} | ضمان سنة | ${storeName}`;
+}
+
+// Last rung of the image chain: an inline neutral tile, so a dead external
+// URL (Supabase/GitHub storage) never leaves a broken-image icon on the page.
+const IMAGE_LAST_RESORT = 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';
+
+function imgFallbackOnError(fallback = 'assets/products/placeholder.jpg') {
+  return `if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='${escapeHTML(fallback)}';}else{this.onerror=null;this.src='${IMAGE_LAST_RESORT}';}`;
+}
+
 function getSafeImageAttr(prod, customSrc = null) {
   const primary = customSrc || prod.image || 'assets/products/airfryer.jpg';
-  const fallback = prod.fallbackImage || 'assets/products/hero-showcase.jpg';
-  return `src="${escapeHTML(primary)}" onerror="this.onerror=null;this.src='${escapeHTML(fallback)}';" alt="${escapeHTML(prod.name)}" loading="lazy" decoding="async" width="600" height="600"`;
+  // Prefer the product's own bundled copy before the shared banner: a square
+  // placeholder is closer to the real shot than a wide hero banner.
+  const fallback = prod.fallbackImage || 'assets/products/placeholder.jpg';
+  return `src="${escapeHTML(primary)}" onerror="${imgFallbackOnError(fallback)}" alt="${escapeHTML(prod.name)}" loading="lazy" decoding="async" width="600" height="600"`;
 }
 
 function isProductAvailable(prod) {
@@ -1134,7 +1175,7 @@ function renderHeroSlide(index) {
              role="button" tabindex="0" aria-label="معاينة ${escapeHTML(item.model)}"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToHeroSlide(${idx})}">
           <div class="thumb-img-box">
-            <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.model)}" loading="lazy" decoding="async" width="80" height="80" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
+            <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.model)}" loading="lazy" decoding="async" width="80" height="80" onerror="${imgFallbackOnError()}" />
           </div>
           <div class="thumb-meta-col">
             <div class="thumb-sku-row">
@@ -1271,13 +1312,19 @@ function partValue(template, s, product) {
   let power = (product && product.wattage) || specValue(product, ['القدرة الكهربائية', 'القدرة', 'الوات']) || (s && s.power) || '';
   if (/^\d+$/.test(String(power).trim())) power = `${String(power).trim()} وات`;
   const capacity = (product && product.capacity) || specValue(product, ['السعة', 'سعة', 'الحجم']) || (s && s.capacity) || '';
+  const capacityText = /^\d+(?:[.,]\d+)?$/.test(String(capacity).trim()) ? `${String(capacity).trim()} لتر` : capacity;
   const pressure = specValue(product, ['ضغط المضخة', 'الضغط', 'ضغط']);
   const model = (product && product.model) || (s && s.model) || '';
-  return String(template)
-    .replace('{power}', power || 'حسب ملصق الجهاز')
-    .replace('{capacity}', capacity || 'قياسية')
-    .replace('{pressure}', pressure || 'ضغط عالي')
-    .replace('{model}', model || '—');
+  const raw = String(template);
+  // No power/capacity on the product means the whole claim is left out, not
+  // filled with a generic phrase the device may not match.
+  if ((!power && raw.includes('{power}')) || (!capacityText && raw.includes('{capacity}'))) return '';
+  if ((!model && raw.includes('{model}')) || (!pressure && raw.includes('{pressure}'))) return '';
+  return raw
+    .replace('{power}', power ? valueWithUnit(power, 'وات') : '')
+    .replace('{capacity}', capacityText || '')
+    .replace('{pressure}', pressure || '')
+    .replace('{model}', model || '');
 }
 
 function productSpecRows(product, count) {
@@ -1727,7 +1774,7 @@ function getHotspotsForAppliance(type, s, product, selectedFields) {
       icon,
       label: partValue(label, s, product),
       val: partValue(val, s, product)
-    }));
+    })).filter(item => item.label && item.val);
     // A library entry only fills the fourth arrow when the product's technical
     // table has no field of its own for it.
     if (list.length < 4) {
@@ -2777,7 +2824,7 @@ function buildProductCardHTML(prod, idx = 0) {
 
       <div class="card-meta-row">
         <span class="sku-tag">${escapeHTML(normalizeDigits(prod.model))}</span>
-        <span class="spec-mini">${escapeHTML(normalizeDigits(prod.wattage))} • ${escapeHTML(normalizeDigits(prod.capacity))}</span>
+        <span class="spec-mini">${escapeHTML(valueWithUnit(prod.wattage, 'وات'))} • ${escapeHTML(valueWithUnit(prod.capacity, 'لتر'))}</span>
       </div>
 
       <h3 class="card-title" onclick="openProductPage('${prod.id}')">${escapeHTML(normalizeDigits(prod.name))}</h3>
@@ -3337,7 +3384,7 @@ async function initProductDetailsPage() {
   const hasProductVideo = Boolean(productVideoEmbed && productVideoEmbed.embedUrl);
 
   state.pdpQty = 1;
-  document.title = `${normalizeDigits(product.name)} | ${storeName}`;
+  document.title = productSeoTitle(product, storeName);
 
   // Update Breadcrumb
   const bcCat = document.getElementById('bcCategoryLink');
@@ -3356,7 +3403,7 @@ async function initProductDetailsPage() {
   // Build Gallery images array
   const galleryImages = Array.isArray(product.gallery) && product.gallery.length > 0
     ? product.gallery
-    : [product.image, product.fallbackImage || 'assets/products/hero-showcase.jpg'].filter(Boolean);
+    : [product.image, product.fallbackImage || 'assets/products/placeholder.jpg'].filter(Boolean);
 
   const discountPct = product.oldPrice > product.price
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
@@ -3423,7 +3470,7 @@ async function initProductDetailsPage() {
     pdpWarranty ? { '@type': 'PropertyValue', 'name': 'الضمان', 'value': pdpWarranty } : null
   ].filter(Boolean);
   setPageSeo({
-    title: `${normalizeDigits(product.name)} | ${storeName}`,
+    title: productSeoTitle(product, storeName),
     description: pdpMetaDesc,
     canonical: pdpUrl,
     image: galleryImages[0],
@@ -3496,13 +3543,13 @@ async function initProductDetailsPage() {
         <!-- Right Column: Studio Image Gallery -->
         <div class="pdp-gallery-sticky">
           <div class="pdp-main-img-stage" id="pdpMainImgStage">
-            <img id="img-${product.id}" src="${escapeHTML(galleryImages[0])}" alt="${escapeHTML(product.name)}" width="600" height="600" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
+            <img id="img-${product.id}" src="${escapeHTML(galleryImages[0])}" alt="${escapeHTML(product.name)}" width="600" height="600" decoding="async" fetchpriority="high" onerror="${imgFallbackOnError()}" />
           </div>
 
           <div class="pdp-thumbs-row" id="pdpThumbsRow">
             ${galleryImages.map((imgUrl, idx) => `
               <button type="button" class="pdp-thumb-btn ${idx === 0 ? 'active' : ''}" data-img="${escapeHTML(imgUrl)}" onclick="switchPdpGalleryImage('${product.id}', this.dataset.img, this)">
-                <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async" width="80" height="80" onerror="this.onerror=null;this.src='assets/products/hero-showcase.jpg'" />
+                <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async" width="80" height="80" onerror="${imgFallbackOnError()}" />
               </button>
             `).join('')}
             ${hasProductVideo ? `
@@ -3519,7 +3566,7 @@ async function initProductDetailsPage() {
             <span class="sku-tag" style="font-size:0.86rem; padding:4px 12px;">موديل: ${escapeHTML(normalizeDigits(product.model))}</span>
             <span class="card-badge">${escapeHTML(normalizeDigits(product.badge || product.categoryLabel))}</span>
             <span class="card-badge" style="${available ? 'background:#e8f5e9; color:#1b5e20; border-color:#c8e6c9;' : 'background:#ffebee; color:#b71c1c; border-color:#ffcdd2;'}">
-              <i class="fa-solid ${available ? 'fa-circle-check' : 'fa-circle-xmark'}"></i> ${available ? 'متوفر في المخزن — جاهز للشحن الفوري' : 'غير متوفر حالياً'}
+              <i class="fa-solid ${available ? 'fa-circle-check' : 'fa-circle-xmark'}"></i> ${stockStatusLabel(product)}
             </span>
           </div>
 
@@ -4357,6 +4404,7 @@ function updateCartView() {
         <i class="fa-solid fa-bag-shopping" style="font-size:2.8rem; color:var(--brand); margin-bottom:12px;"></i>
         <h4>سلة التسوق فارغة</h4>
         <p style="font-size:0.84rem; margin-top:4px;">تصفح أقسام المتجر وأضف منتجات سوكاني المفضلة لديك بشحن مجاني وضمان سنة.</p>
+        <button type="button" class="btn-brand" style="margin-top:16px;" onclick="closeAllOverlays(); document.getElementById('catalogSection')?.scrollIntoView({ behavior: 'smooth' });">تصفح المنتجات</button>
       </div>
     `;
   } else {

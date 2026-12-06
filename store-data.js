@@ -12,6 +12,25 @@
   // نفس توحيد صيغة الضمان الموجود في products.js — مكرر هنا لأن store-data.js
   // بيتحمّل قبله.
   const UNIFIED_WARRANTY = 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';
+  // قدرة 1000 أو سعة 5.5 من غير وحدة بتبان ناقصة في جدول المواصفات —
+  // بنضيف الوحدة حسب اسم الخاصية، من غير ما نلمس القيم اللي فيها وحدة أصلًا.
+  function withSpecUnits(specs, product) {
+    if (!specs || typeof specs !== 'object') return {};
+    const out = {};
+    Object.keys(specs).forEach((key) => {
+      const label = String(key).trim();
+      const raw = String(specs[key] == null ? '' : specs[key]).trim();
+      let value = raw;
+      if (/^(القدرة|القوة|الواط|الوات|الطاقة)/.test(label) && /^\d+(?:[.,]\d+)?$/.test(raw)) {
+        value = `${raw} وات`;
+      } else if (/^(السعة|الحجم|اللترية)/.test(label) && /^\d+(?:[.,]\d+)?$/.test(raw)) {
+        value = `${raw} لتر`;
+      }
+      out[label] = value;
+    });
+    return out;
+  }
+
   function unifiedWarranty(value) {
     const text = String(value || '').trim();
     if (!text) return UNIFIED_WARRANTY;
@@ -196,7 +215,7 @@
       gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl)),
       fallbackImage: dbProd.fallback_image || '',
       shortDesc: cleanProductCopy(dbProd.short_desc),
-      specs: typeof dbProd.specs === 'object' && dbProd.specs !== null ? dbProd.specs : {},
+      specs: withSpecUnits(dbProd.specs, dbProd),
       features: Array.isArray(dbProd.features) ? dbProd.features : [],
       videoUrl: dbProd.video_url || leadingVideoUrl(dbProd.short_desc),
       sortOrder: Number(dbProd.sort_order) || 0
