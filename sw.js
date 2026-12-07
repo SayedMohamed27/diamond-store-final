@@ -1,7 +1,7 @@
 // Diamond Store — service worker for the installable app.
 // Keeps the shell (pages, styles, scripts, icons) available offline and serves
 // it from the cache instantly, while product data still comes live from Supabase.
-const CACHE = 'diamond-app-v2';
+const CACHE = 'diamond-app-v3';
 const SHELL = [
   './',
   './index.html',
@@ -11,7 +11,6 @@ const SHELL = [
   './app.js',
   './products.js',
   './store-data.js',
-  './product-reviews.js',
   './supabase-config.js',
   './manifest.webmanifest',
   './assets/logo.jpg',

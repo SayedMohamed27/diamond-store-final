@@ -69,6 +69,8 @@
   <!-- Google Fonts: Readex Pro + Tajawal + Cairo + Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://hkmtwhasxurrxontjwsi.supabase.co" crossorigin>
+  <!-- First hero slide is the largest paint on this page: start it with the HTML, not after the catalog request -->
+  <link rel="preload" as="image" fetchpriority="high" href="https://hkmtwhasxurrxontjwsi.supabase.co/storage/v1/object/public/product-media/imported/SKL-sk-b907-3027-4.jpg">
   <!-- Load the two Arabic faces that shape the header and hero before first paint, so text does not reflow -->
   <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/8b20261dbd.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/6b5bc148c5.woff2">
@@ -401,11 +403,11 @@
         </div>
         <div class="reviews-trust-summary">
           <div class="reviews-score-pill">
-            <span class="score-num">4.9</span>
+            <span class="score-num js-reviews-score">—</span>
             <div class="score-stars">
               <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
             </div>
-            <small>من +50,000 عميل</small>
+            <small class="js-reviews-count">تقييمات موثّقة من عملاء المتجر</small>
           </div>
           <div class="reviews-warranty-pill">
             <i class="fa-solid fa-shield-halved"></i>
@@ -420,173 +422,13 @@
 
       <div class="egy-reviews-carousel-viewport" id="egyReviewsCarouselViewport">
         <div class="egy-reviews-track" id="egyReviewsTrack">
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">أم</div>
-              <div class="egy-author-meta">
-                <strong>مدام أمنية طارق</strong>
-                <span><i class="fa-solid fa-location-dot"></i> مدينة نصر، القاهرة</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "بجد والله القلاية الهوائية سوكاني الـ 8.5 لتر تحفة واختراع في البيت! وفرت عليا زيت كتير جداً والبطاطس والفراخ بتطلع مقرمشة ومستوية من جوه، والأوردر وصلني تاني يوم لحد باب البيت من غير ولا مليم شحن ومعاه ضمان معتمد رسمي من شركة المغربي لمدة سنة."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> قلاية سوكاني الديجيتال SK-10085</span>
-              <span class="egy-date">منذ يومين</span>
-            </div>
-          </article>
 
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">م</div>
-              <div class="egy-author-meta">
-                <strong>أستاذ محمود عبد السلام</strong>
-                <span><i class="fa-solid fa-location-dot"></i> سموحة، الإسكندرية</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "ناس محترمة جداً في Diamond Store وذوق في التعامل. طلبت العجان الاستانلس الـ 8 لتر والخلاط الـ 6000 وات، المندوب استناني لحد ما فتحت الكرتونة وعاينت الأجهزة بنفسي وجربتها قبل ما أدفع، والخامة تقيلة وأصلية 100%."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> عجان سوكاني SK-05022 + خلاط SK-999N</span>
-              <span class="egy-date">منذ 3 أيام</span>
-            </div>
-          </article>
 
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">هد</div>
-              <div class="egy-author-meta">
-                <strong>هدير محمد (عروسة)</strong>
-                <span><i class="fa-solid fa-location-dot"></i> المنصورة، الدقهلية</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "أخدت باكدج العروسة لجهازي والخصم فرق معايا جامد عن أسعار المحلات بره! الساندوتش ميكر الـ 7×1 والفرن الديجيتال والكبة كلهم أصليين ومتبرشمين، ومعاهم شهادة ضمان معتمد رسمي من شركة المغربي لمدة سنة. تسلم إيديكم بجد."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> باكدج العروسة المتكامل</span>
-              <span class="egy-date">منذ 5 أيام</span>
-            </div>
-          </article>
 
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">ك</div>
-              <div class="egy-author-meta">
-                <strong>م/ كريم الشافعي</strong>
-                <span><i class="fa-solid fa-location-dot"></i> الدقي، الجيزة</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "ماكينة القهوة الإسبريسو سوكاني 20 بار وش السعد كل يوم الصبح! الفوم بتاعها تقيل زي الكافيهات بالظبط، والسعر هنا في Diamond Store أرخص من أي مكان تاني والشحن مجاني لباب الشقة. أكيد مش آخر تعامل معاكم."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> ماكينة إسبريسو سوكاني SK-04042</span>
-              <span class="egy-date">منذ أسبوع</span>
-            </div>
-          </article>
 
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">ن</div>
-              <div class="egy-author-meta">
-                <strong>مدام نهى عبد العزيز</strong>
-                <span><i class="fa-solid fa-location-dot"></i> طنطا، الغربية</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "الكبة الاستانلس الـ 6.5 لتر موديل SK-7033A ما شاء الله وحش في المطبخ! فرمت بيها اللحمة للكفتة والبصل في ثواني من غير ما تسخن ومعاها سلاح إضافي هدية، والتوصيل كان مجاني لحد البيت."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> كبة سوكاني ستانلس 6.5 لتر SK-7033A</span>
-              <span class="egy-date">منذ أسبوع</span>
-            </div>
-          </article>
 
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">ع</div>
-              <div class="egy-author-meta">
-                <strong>أستاذ عمرو الجندي</strong>
-                <span><i class="fa-solid fa-location-dot"></i> مصر الجديدة، القاهرة</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "اشتريت الساندوتش ميكر الـ 7×1 والكاتل البايركس، الأولاد فرحانين جداً بالوافل والدوناتس والجرل سخن وسريع ومش بيلزق خالص. شكراً لـ Diamond Store على المصداقية والضمان المعتمد من شركة المغربي."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> ساندوتش ميكر 7×1 SK-B907</span>
-              <span class="egy-date">منذ 9 أيام</span>
-            </div>
-          </article>
 
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">س</div>
-              <div class="egy-author-meta">
-                <strong>سارة حسام الدين</strong>
-                <span><i class="fa-solid fa-location-dot"></i> الزقازيق، الشرقية</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "الكبة الـ 8 لتر موديل SK-7099A حجمها كبير وممتازة للعزومات ورمضان، صوتها هادي وموتورها 1800 وات فعلي بيفرم أي حاجة في ثانية، واستلمتها في أقل من يومين."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> كبة سوكاني 8 لتر SK-7099A</span>
-              <span class="egy-date">منذ 11 يوم</span>
-            </div>
-          </article>
 
-          <article class="egy-review-card">
-            <div class="egy-review-top">
-              <div class="egy-avatar">ي</div>
-              <div class="egy-author-meta">
-                <strong>أستاذ ياسر المنياوي</strong>
-                <span><i class="fa-solid fa-location-dot"></i> الإسماعيلية</span>
-              </div>
-              <div class="egy-stars">
-                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-              </div>
-            </div>
-            <p class="egy-review-text">
-              "أكتر حاجة عجبتني إن سياسة الاستبدال والاسترجاع عندهم واضحة جداً لمدة 14 يوم وضمان معتمد رسمي من شركة المغربي لمدة سنة. المكواة البخار السيراميك ممتازة وبتفرد الهدوم من أول مسحة."
-            </p>
-            <div class="egy-review-foot">
-              <span class="egy-verified-pill"><i class="fa-solid fa-check"></i> عملية شراء موثقة</span>
-              <span class="egy-prod-tag"><i class="fa-solid fa-cart-shopping"></i> مكواة بخار سوكاني SK-11022</span>
-              <span class="egy-date">منذ أسبوعين</span>
-            </div>
-          </article>
         </div>
       </div>
     </div>
@@ -843,10 +685,7 @@
             <i class="fa-solid fa-bag-shopping"></i> تسوق الآن
           </a>
           <div class="footer-social-row js-footer-social">
-            <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-            <a href="https://www.instagram.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
             <a href="#" onclick="openStoreWhatsappChat(); return false;" class="footer-social-btn" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-            <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
           </div>
         </div>
 
@@ -1156,7 +995,6 @@
   <script defer src="gallery-duplicates.js?v=20261208a"></script>
   <script defer src="store-data.js?v=20261213d"></script>
   <script defer src="products.js?v=20261213a"></script>
-  <script defer src="product-reviews.js?v=20261212m"></script>
-  <script defer src="app.js?v=20261213f"></script>
+  <script defer src="app.js?v=20261213g"></script>
 </body>
 </html>

@@ -340,3 +340,21 @@ test("clean gallery urls carry the rebuild version and listed originals map to t
   const { products } = await ctx.DiamondStoreData.loadCatalog({ skipCache: true });
   assert.deepEqual([...products[0].gallery], [clean + "?v=" + version, other]);
 });
+
+test("bundled product titles never repeat the model number the sku tag already shows", () => {
+  const ctx = { console };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read("products.js") + "\n;globalThis.__PRODUCTS = DEFAULT_PRODUCTS;", ctx, { filename: "products.js" });
+  const offenders = ctx.__PRODUCTS.filter(p =>
+    p.model && p.name && p.name.toLowerCase().includes(String(p.model).toLowerCase())
+  ).map(p => p.id);
+  assert.equal(offenders.length, 0, "titles duplicate the model: " + offenders.join(", "));
+});
+
+test("the admin dashboard never bulk-writes stock quantities", () => {
+  const src = read("admin-app/app.js");
+  assert.ok(!/stock_qty: AVAILABLE_STOCK_QTY/.test(src), "stock normalization write is back");
+  assert.ok(!/btnSetStockTwo/.test(src), "bulk stock-two button handler is back");
+  assert.ok(!read("admin-app/index.html").includes("btnSetStockTwo"), "bulk stock-two button is back in the markup");
+});
