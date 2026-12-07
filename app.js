@@ -410,6 +410,43 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+// تقييم المنتج على الموقع = متوسط التقييمات المنشورة له فعليًا. لو مفيش تقييمات
+// بتفضل صفر ونقولها للعميل، بدل رقم افتراضي يبان لكل المنتجات.
+function applyRealRatings() {
+  const tagKey = value => String(value || '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  const byTag = new Map();
+  (state.reviews || []).filter(r => r && r.active !== false && Number(r.rating) > 0).forEach(r => {
+    const k = tagKey(r.tag);
+    if (!k) return;
+    const entry = byTag.get(k) || { sum: 0, count: 0 };
+    entry.sum += Number(r.rating);
+    entry.count += 1;
+    byTag.set(k, entry);
+  });
+  (state.products || []).forEach(p => {
+    let entry = byTag.get(tagKey(p.name));
+    if (!entry && p.model) {
+      const modelKey = tagKey(p.model);
+      for (const [tag, value] of byTag) {
+        if (modelKey && tag.includes(modelKey)) { entry = value; break; }
+      }
+    }
+    if (entry && entry.count) {
+      p.rating = Math.round((entry.sum / entry.count) * 10) / 10;
+      p.reviewsCount = entry.count;
+    } else {
+      p.rating = 0;
+      p.reviewsCount = 0;
+    }
+  });
+}
+
 function loadAllStoreData() {
   state.products = getStoreProducts();
   state.categories = getStoreCategories();
@@ -448,6 +485,7 @@ function loadAllStoreData() {
       state.heroSlides = shell.heroSlides;
       state.settings = shell.settings;
       state.reviews = shell.reviews || [];
+      applyRealRatings();
       state.siteContent = shell.siteContent || {};
       applyDynamicCMSSettings();
       renderHeaderCategoriesNav();
@@ -489,6 +527,7 @@ function loadAllStoreData() {
       const products = (res && Array.isArray(res.products)) ? res.products : [];
       if (products.length) {
         state.products = products;
+        applyRealRatings();
         sanitizeStoredSelections();
         syncPriceSliderBounds();
         if (typeof window.DiamondStoreData.mergeHeroSlides === 'function' && Array.isArray(state.heroSlides) && state.heroSlides.length) {
@@ -2664,7 +2703,10 @@ function renderCategoriesGrid() {
   });
   if (!allItems.length) return;
 
-  const cardHTML = (it, isClone) => `
+  const cardHTML = (it, isClone) => {
+    // "عرض كل أجهزة المطبخ" already starts with عرض — avoid "عرض عرض ..."
+    const shortLabel = String(it.label).replace(/^عرض\s+/, '').trim() || it.label;
+    return `
     <a class="cat-showcard"
        href="category.html?cat=${encodeURIComponent(it.catId)}${it.sub ? `&sub=${encodeURIComponent(it.sub)}` : ''}${it.query ? `&q=${encodeURIComponent(it.query)}` : ''}"
        ${isClone ? 'tabindex="-1" aria-hidden="true"' : ''}>
@@ -2674,9 +2716,9 @@ function renderCategoriesGrid() {
           <span class="cat-showcard-title">${escapeHTML(it.label)}</span>
           <span class="cat-showcard-count"><i class="fa-solid fa-box-open" aria-hidden="true"></i> ${it.count.toLocaleString('ar-EG')} منتج</span>
         </span>
-        <span class="cat-showcard-desc">${escapeHTML(`كل موديلات ${it.label} المتوفرة الآن بأسعارها`)}</span>
+        <span class="cat-showcard-desc">${escapeHTML(`كل موديلات ${shortLabel} المتوفرة الآن بأسعارها`)}</span>
         <span class="cat-showcard-foot">
-          <span class="cat-showcard-btn">عرض ${escapeHTML(it.label)}</span>
+          <span class="cat-showcard-btn">ادخل القسم</span>
         </span>
       </span>
       <span class="cat-showcard-media">
@@ -2685,6 +2727,7 @@ function renderCategoriesGrid() {
         <i class="fa-solid ${it.icon}" aria-hidden="true"></i>
       </span>
     </a>`;
+  };
 
   // One continuous row: the set is duplicated so the loop has no visible jump
   const seconds = Math.max(30, Math.round(allItems.length * 6));
@@ -2747,14 +2790,14 @@ function getFilteredProducts() {
     .sort((a, b) => {
       if (state.sortBy === 'price-asc') return a.price - b.price;
       if (state.sortBy === 'price-desc') return b.price - a.price;
-      if (state.sortBy === 'rating') return (b.rating || 4.8) - (a.rating || 4.8);
+      if (state.sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
       if (state.sortBy === 'name-asc') return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
       if (state.sortBy === 'discount') {
         const disc = (p) => (p.oldPrice && p.oldPrice > p.price ? (p.oldPrice - p.price) / p.oldPrice : 0);
         return disc(b) - disc(a);
       }
       if (state.sortBy === 'newest') return (b.sortOrder || 0) - (a.sortOrder || 0);
-      return (b.reviewsCount || 100) - (a.reviewsCount || 100);
+      return (b.reviewsCount || 0) - (a.reviewsCount || 0);
     });
 }
 
@@ -3430,17 +3473,34 @@ async function initProductDetailsPage() {
     </tr>
   `).join('');
 
-  // تقييمات المنتج: تقييمات عملاء محفوظة محليًا + 5 تقييمات مولّدة لكل منتج
+  // تقييمات المنتج: تقييمات العملاء الحقيقية من قاعدة البيانات + أي تقييم محفوظ
+  // محليًا من المتصفح. مفيش تقييمات مولّدة، ولو مفيش تقييم بنقولها صريحة.
   const storedReviews = readJSONStorage(`diamond_reviews_${product.id}`, null);
   const localReviews = Array.isArray(storedReviews) ? storedReviews : [];
-  const generatedReviews = window.ProductReviews ? window.ProductReviews.list(product) : [];
-  const savedReviews = [...localReviews, ...generatedReviews];
+  const reviewTagKey = value => String(value || '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[×xX]/g, 'x')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  const catalogReviews = (Array.isArray(state.reviews) ? state.reviews : [])
+    .filter(r => {
+      if (!r) return false;
+      const tag = reviewTagKey(r.tag);
+      if (!tag) return false;
+      if (tag === reviewTagKey(product.name)) return true;
+      return Boolean(product.model) && tag.includes(reviewTagKey(product.model));
+    })
+    .map(r => ({ author: r.name, date: r.date, rating: r.rating, comment: r.text }));
+  const savedReviews = [...localReviews, ...catalogReviews];
   const reviewSummary = savedReviews.length
     ? {
         rating: Math.round((savedReviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / savedReviews.length) * 10) / 10,
         count: savedReviews.length
       }
-    : { rating: 4.8, count: 0 };
+    : { rating: 0, count: 0 };
 
   // Product SEO: each ?id= URL gets its own title, description, card and rich result.
   const pdpUrl = SEO_SITE_URL + 'product.html?id=' + encodeURIComponent(product.id);
@@ -3575,15 +3635,17 @@ async function initProductDetailsPage() {
           <h1 class="pdp-title">${escapeHTML(normalizeDigits(product.name))}</h1>
 
           <div class="pdp-rating-row">
+            ${reviewSummary.count > 0 ? `
             <div class="pdp-stars">
-              <i class="fa-solid fa-star"></i>
-              <i class="fa-solid fa-star"></i>
-              <i class="fa-solid fa-star"></i>
-              <i class="fa-solid fa-star"></i>
-              <i class="fa-solid fa-star"></i>
+              ${Array.from({ length: 5 }, (_, i) => `<i class="fa-solid fa-star${i < Math.round(reviewSummary.rating) ? '' : ' fa-star-half-stroke opacity-star'}"></i>`).join('')}
               <span style="color:var(--text-dark); margin-right:6px;">${reviewSummary.rating}</span>
             </div>
             <span style="color:var(--text-muted);">(${reviewSummary.count} تقييم من عملاء اشتروا المنتج)</span>
+            ` : `
+            <span class="pdp-no-reviews"><i class="fa-regular fa-star"></i> لسه مفيش تقييمات لهذا المنتج — كن أول من يقيّمه</span>
+            `}
+            <span style="color:var(--brand-dark); font-weight:800;"><i class="fa-solid fa-bolt"></i> القدرة: ${escapeHTML(normalizeDigits(product.wattage))}</span>
+          </div>
             <span style="color:var(--brand-dark); font-weight:800;"><i class="fa-solid fa-bolt"></i> القدرة: ${escapeHTML(normalizeDigits(product.wattage))}</span>
           </div>
 
@@ -3750,6 +3812,7 @@ async function initProductDetailsPage() {
       </div>
 
       <div class="pdp-tab-panel" id="tab-reviews">
+        ${savedReviews.length ? '' : `<p style="color:var(--text-muted); margin-bottom:18px;"><i class="fa-regular fa-star"></i> لسه مفيش تقييمات منشورة لهذا المنتج — كن أول من يقيّمه من الفورم تحت.</p>`}
         <div class="reviews-grid" style="margin-bottom:24px;">
           ${savedReviews.map(r => `
             <div class="review-card">
@@ -4748,7 +4811,7 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
   // Calculate Winner Benchmarks
   const maxWatt = items.length ? Math.max(...items.map(p => parseWattageNum(p.wattage))) : 1;
   const minPrice = items.length ? Math.min(...items.map(p => Number(p.price) || 999999)) : 0;
-  const maxRating = items.length ? Math.max(...items.map(p => Number(p.rating) || 4.8)) : 5;
+  const maxRating = items.length ? Math.max(...items.map(p => Number(p.rating) || 0)) : 5;
   const maxSaving = items.length ? Math.max(...items.map(p => Math.max(0, (Number(p.oldPrice) || 0) - (Number(p.price) || 0)))) : 0;
 
   const isDiff = (vals) => {
@@ -4868,14 +4931,23 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
             'تقييم العملاء',
             items.map(p => p.rating),
             (p) => {
-              const r = Number(p.rating) || 4.9;
-              const isTop = items.length > 1 && r === maxRating;
+              const r = Number(p.rating) || 0;
+              const count = Number(p.reviewsCount) || 0;
+              const isTop = r > 0 && items.length > 1 && r === maxRating;
+              if (!count) {
+                return `
+                <div style="color:var(--text-muted); font-weight:800;">
+                  <i class="fa-regular fa-star"></i> لسه مفيش تقييمات
+                </div>
+                <small style="color:var(--text-muted);">كن أول من يقيّمه</small>
+              `;
+              }
               return `
                 <div style="color:#f59e0b; font-weight:900;">
                   <i class="fa-solid fa-star"></i> ${r} / 5.0
                   ${isTop ? '<span style="color:#15803d; font-size:0.72rem; display:block;">الأعلى تقييماً ⭐</span>' : ''}
                 </div>
-                <small style="color:var(--text-muted);">(${Number(p.reviewsCount) || 140} تقييم)</small>
+                <small style="color:var(--text-muted);">(${count} تقييم)</small>
               `;
             }
           )}
@@ -5758,53 +5830,24 @@ function renderEditableSiteSections() {
   }
 
   // --- Customer reviews carousel ---
-  // Reviews saved in the dashboard come first; the rest are built from the real
-  // catalog so every card points at a product you can open.
-  function buildCatalogReviews(limit, offset = 0) {
-    if (limit <= 0 || !window.ProductReviews || !Array.isArray(state.products) || !state.products.length) return [];
-    const out = [];
-    // One review per product, each with a different author name: a strip full of
-    // the same five personas reading like copied reviews is the fastest way to
-    // lose a shopper's trust.
-    const usedAuthors = new Set();
-    state.products.forEach((p, i) => {
-      if (out.length >= limit) return;
-      const reviews = window.ProductReviews.list(p);
-      const r = reviews[(i + offset) % reviews.length];
-      if (!r) return;
-      const parts = String(r.author).split('—');
-      const name = (parts[0] || '').trim();
-      if (!name || usedAuthors.has(name)) return;
-      usedAuthors.add(name);
-      out.push({
-        id: `gen-${p.id}`,
-        name,
-        initials: name.charAt(0) || 'م',
-        meta: (parts[1] || '').trim(),
-        date: r.date,
-        text: r.comment,
-        rating: r.rating,
-        tag: `${p.name || ''}${p.model && !String(p.name || '').includes(p.model) ? ' ' + p.model : ''}`.trim(),
-        productId: p.id
-      });
-    });
-    return out;
-  }
-
+  // Only reviews the store actually has: saved in the dashboard, plus any a
+  // shopper left from this browser. No filler review is ever printed.
   const savedReviews = Array.isArray(state.reviews) ? state.reviews : [];
-  const TARGET_REVIEWS = 60;
-  const shuffleReviews = arr => {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-  const carouselReviews = shuffleReviews([
-    ...savedReviews,
-    ...buildCatalogReviews(Math.max(0, TARGET_REVIEWS - savedReviews.length), 1)
-  ]);
+  const carouselReviews = savedReviews.slice();
+
+  // The score pill prints the average of the reviews that actually exist.
+  const reviewsScoreEl = document.querySelector('.js-reviews-score');
+  const reviewsCountEl = document.querySelector('.js-reviews-count');
+  if (carouselReviews.length) {
+    const avgRating = carouselReviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / carouselReviews.length;
+    if (reviewsScoreEl) reviewsScoreEl.textContent = (Math.round(avgRating * 10) / 10).toString();
+    if (reviewsCountEl) reviewsCountEl.textContent = `من ${carouselReviews.length} تقييم موثّق`;
+  } else if (reviewsCountEl) {
+    reviewsCountEl.textContent = 'لسه مفيش تقييمات منشورة';
+    // Nothing real to show: hide the strip instead of printing filler reviews.
+    const reviewsSection = document.getElementById('customerReviewsSection');
+    if (reviewsSection) reviewsSection.style.display = 'none';
+  }
 
   if (carouselReviews.length) {
     const track = document.getElementById('egyReviewsTrack');
@@ -5866,7 +5909,18 @@ function renderEditableSiteSections() {
     if (wrap) {
       // Keep the same circular button markup the other pages ship statically,
       // otherwise the home footer icons render as bare small icons.
-      wrap.innerHTML = sc.social_links.map(l => {
+      // A profile link must point at the store's own page. A bare platform root
+      // (facebook.com, instagram.com…) is a placeholder, not a destination.
+      const isPlatformRoot = (url) => {
+        const raw = String(url || '').trim();
+        if (!raw) return true;
+        const m = raw.match(/^https?:\/\/(?:www\.|m\.)?([^/?#]+)([^?#]*)/i);
+        if (!m) return false;
+        const host = m[1].toLowerCase();
+        const path = String(m[2] || '').replace(/^\/+/, '').trim();
+        return /^(facebook\.com|instagram\.com|tiktok\.com|twitter\.com|x\.com|youtube\.com|snapchat\.com)$/.test(host) && !path;
+      };
+      wrap.innerHTML = sc.social_links.filter(l => /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '') ? true : !isPlatformRoot(l.url)).map(l => {
         const label = escapeHTML(l.label || '');
         const isWhatsapp = /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '');
         const attrs = isWhatsapp || !l.url

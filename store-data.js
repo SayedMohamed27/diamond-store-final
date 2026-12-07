@@ -208,7 +208,7 @@
       shipping: dbProd.shipping || 'شحن مجاني لجميع المحافظات',
       price: Number(dbProd.price) || 0,
       oldPrice: dbProd.old_price ? Number(dbProd.old_price) : null,
-      rating: Number(dbProd.rating) || 4.8,
+      rating: Number(dbProd.rating) || 0,
       reviewsCount: Number(dbProd.reviews_count) || 0,
       badge: dbProd.badge || '',
       inStock: dbProd.in_stock !== false && (dbProd.stock_qty === undefined || Number(dbProd.stock_qty) > 0),
