@@ -19,7 +19,9 @@
     const out = {};
     Object.keys(specs).forEach((key) => {
       const label = String(key).trim();
-      const raw = String(specs[key] == null ? '' : specs[key]).trim();
+      const raw = String(specs[key] == null ? '' : specs[key]).trim()
+        .replace(/(\d)\s*[Ww]\b/g, '$1 وات')
+        .replace(/(\d)\s*[Ll]\b/g, '$1 لتر');
       let value = raw;
       if (/^(القدرة|القوة|الواط|الوات|الطاقة)/.test(label) && /^\d+(?:[.,]\d+)?$/.test(raw)) {
         value = `${raw} وات`;
