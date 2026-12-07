@@ -3646,8 +3646,6 @@ async function initProductDetailsPage() {
             `}
             <span style="color:var(--brand-dark); font-weight:800;"><i class="fa-solid fa-bolt"></i> القدرة: ${escapeHTML(normalizeDigits(product.wattage))}</span>
           </div>
-            <span style="color:var(--brand-dark); font-weight:800;"><i class="fa-solid fa-bolt"></i> القدرة: ${escapeHTML(normalizeDigits(product.wattage))}</span>
-          </div>
 
           <!-- Price Box -->
           <div class="pdp-price-box">
