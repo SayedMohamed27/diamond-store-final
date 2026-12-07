@@ -155,7 +155,9 @@ function stockStatusLabel(product) {
 
 // «1000» لوحدها مبقتش كفاية: بنضيف الوحدة لو القيمة رقمية من غير وحدة.
 function valueWithUnit(value, unit) {
-  const raw = normalizeDigits(String(value || '')).trim();
+  const raw = normalizeDigits(String(value || '')).trim()
+    .replace(/(\d)\s*[Ww]\b/g, '$1 وات')
+    .replace(/(\d)\s*[Ll]\b/g, '$1 لتر');
   if (!raw) return '';
   if (unit === 'وات') return /وات/.test(raw) || !/^\d+(?:[.,]\d+)?$/.test(raw) ? raw : `${raw} وات`;
   if (unit === 'لتر') return /(لتر|مل)/.test(raw) || !/^\d+(?:[.,]\d+)?$/.test(raw) ? raw : `${raw} لتر`;
@@ -3381,7 +3383,7 @@ async function initProductDetailsPage() {
   const warrantyTxt = product.warranty || state.settings?.warrantyText || 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';
   // No fake "official studio" section when the store has not uploaded a video.
   const productVideoEmbed = parseVideoEmbedInfo(product.videoUrl);
-  const hasProductVideo = Boolean(productVideoEmbed && productVideoEmbed.embedUrl);
+  const hasProductVideo = Boolean(productVideoEmbed);
 
   state.pdpQty = 1;
   document.title = productSeoTitle(product, storeName);
@@ -5010,7 +5012,7 @@ window.openQuickViewFull = function(p) {
       <div>
         <span class="section-kicker">${escapeHTML(p.categoryLabel)}</span>
         <h2 style="font-size:1.35rem; font-weight:900; margin:6px 0 10px;">${escapeHTML(p.name)}</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">${formatDescription(p.shortDesc)}</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">${formatCardDescription(p.shortDesc, 160)}</p>
 
         <div style="display:flex; align-items:baseline; gap:14px; margin-bottom:16px;">
           <span style="font-size:1.75rem; font-weight:900; color:var(--brand-dark);">${formatEGP(p.price)}</span>
