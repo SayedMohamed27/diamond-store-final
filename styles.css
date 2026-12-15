@@ -384,8 +384,9 @@ body {
   box-shadow: 0 8px 20px var(--brand-glow);
 }
 
-/* Install-the-app launcher: one floating chip on every width, so a shopper can
-   add the store to their home screen without hunting through browser menus. */
+/* Install-the-app launcher: a floating chip on tablet and desktop, so a shopper
+   can add the store to their home screen without hunting through browser menus.
+   On phones it is hidden: it floated over the product cards' add-to-cart row. */
 .install-app-fab {
   position: fixed;
   inset-inline-end: 16px;
@@ -417,6 +418,12 @@ body {
 @media (min-width: 1100px) {
   .install-app-fab {
     bottom: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .install-app-fab {
+    display: none;
   }
 }
 
