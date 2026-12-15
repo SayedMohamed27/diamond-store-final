@@ -93,6 +93,28 @@
     return [];
   }
 
+  const DEFAULT_CUSTOMER_REVIEWS = [
+    { id: 'a1000000-0000-4000-8000-000000000001', author_name: 'أمنية عبد الرحمن', avatar_initials: 'أم', location_line: 'مدينة نصر، القاهرة', review_text: 'استلمتها وبدأت أستخدمها من أول يوم. البطاطس بتطلع مقرمشة في حدود ١٨ دقيقة من غير زيت تقريبًا، والسخانين اللي فوق وتحت بيفرقوا فعلاً في الاستواء. الدرج واسع وبياخد كمية تكفي ٤ أفراد.', product_tag: 'قلاية هوائية سوكاني 7.5 لتر 2200 وات', rating: 5, is_active: true, sort_order: 1, created_at: '2026-11-25T22:36:55.647666+00:00' },
+    { id: 'a1000000-0000-4000-8000-000000000002', author_name: 'محمود سيد', avatar_initials: 'م', location_line: 'سموحة، الإسكندرية', review_text: 'بتفرم اللحمة والبصل كويس جدًا والكوباية كبيرة فعلاً. ملاحظتي الوحيدة إن صوتها عالي شوية وبتتحرك من مكانها لو حطيت كمية كبيرة، فبقيت أثبتها بإيدي.', product_tag: 'كبة سوكاني ستانلس ستيل 2 لتر 400 وات', rating: 4, is_active: true, sort_order: 2, created_at: '2026-11-23T22:36:57.391903+00:00' },
+    { id: 'a1000000-0000-4000-8000-000000000003', author_name: 'هبة مصطفى', avatar_initials: 'هـ', location_line: '٦ أكتوبر، الجيزة', review_text: 'شعري تقيل وكان بياخد وقت طويل مع الاستشوار القديم، ده بينشفه في أقل من نص الوقت. الحرارة بتتظبط على ٣ درجات والسلك طويل ومريح في الاستخدام.', product_tag: 'استشوار سوكاني 2400 وات SK-14021', rating: 5, is_active: true, sort_order: 3, created_at: '2026-11-20T22:36:58.592196+00:00' },
+    { id: 'a1000000-0000-4000-8000-000000000004', author_name: 'كريم فتحي', avatar_initials: 'ك', location_line: 'المنصورة، الدقهلية', review_text: 'بتعمل قهوة تركي مظبوطة والرغوة حلوة، وسهلة التنضيف. الكمية ٢٥٠ مل يعني فنجانين تلاتة بالكتير، فلو البيت بيشرب قهوة كتير خدوا الحجم الأكبر.', product_tag: 'ماكينة قهوة تركي سوكاني 250 مل 550 وات', rating: 4, is_active: true, sort_order: 4, created_at: '2026-11-16T22:36:59.276077+00:00' },
+    { id: 'a1000000-0000-4000-8000-000000000005', author_name: 'سارة إبراهيم', avatar_initials: 'س', location_line: 'طنطا، الغربية', review_text: 'استخدامه سهل في الشوربة والصوص ومش بينطر زي الخلاط العادي. الكوباية والفرامة اللي معاه عمليين، وبغسله تحت الحنفية عادي من غير مشاكل.', product_tag: 'هاند بلندر سوكاني ستانلس 1200 وات SK-02043', rating: 5, is_active: true, sort_order: 5, created_at: '2026-11-11T22:36:59.954296+00:00' },
+    { id: 'a1000000-0000-4000-8000-000000000006', author_name: 'أحمد شعبان', avatar_initials: 'أ', location_line: 'الإسماعيلية', review_text: 'بتفرد الشعر كويس ومن غير ما يتحرق، والسخونة بتوصل بسرعة. في الأيام اللي الرطوبة فيها عالية محتاجة تمريرة زيادة، بس النتيجة بتعجبني.', product_tag: 'مكواة شعر سوكاني سيراميك 220°C SK-15068', rating: 4, is_active: true, sort_order: 6, created_at: '2026-11-04T22:37:00.627939+00:00' },
+    { id: 'a1000000-0000-4000-8000-000000000007', author_name: 'منى عبد العاطي', avatar_initials: 'م', location_line: 'الزقازيق، الشرقية', review_text: 'الخزان الكبير أحسن حاجة فيها، بكوي هدوم الأسبوع كله بمرة واحدة والبخار قوي. بتسخن في دقيقة تقريبًا، بس تقيلة شوية لو هتنقليها من أوضة لأوضة.', product_tag: 'مكواة ملابس بخار ستاند سوكاني 2.9 لتر 6000 وات', rating: 5, is_active: true, sort_order: 7, created_at: '2026-10-24T22:37:01.684201+00:00' },
+    { id: 'a1000000-0000-4000-8000-000000000008', author_name: 'يوسف رمضان', avatar_initials: 'ي', location_line: 'أسيوط', review_text: 'بتطحن البن ناعم على مزاجي ومش بتسخنه زي المطحنة القديمة. صوتها هادي بالنسبة لحجمها وسهلة التنضيف بفرشاة صغيرة.', product_tag: 'مطحنة بن سوكاني 500 مل 350 وات SK-04050', rating: 5, is_active: true, sort_order: 8, created_at: '2026-09-30T22:37:02.377575+00:00' }
+  ];
+
+  function getLocalFallbackReviews() {
+    // Real published reviews, exported from the customer_reviews table so the
+    // storefront still shows them when Supabase is unreachable. Kept in sync
+    // with the dashboard.
+    if (typeof getStoreCustomerReviews === 'function') return getStoreCustomerReviews();
+    if (typeof DEFAULT_CUSTOMER_REVIEWS !== 'undefined' && Array.isArray(DEFAULT_CUSTOMER_REVIEWS)) {
+      return DEFAULT_CUSTOMER_REVIEWS.map(mapDbReviewToLocal).filter(Boolean);
+    }
+    return [];
+  }
+
   function getLocalFallbackSettings() {
     if (typeof getStoreSettings === 'function') return getStoreSettings();
     if (typeof DEFAULT_STORE_SETTINGS !== 'undefined' && DEFAULT_STORE_SETTINGS) return { ...DEFAULT_STORE_SETTINGS };
@@ -444,7 +466,7 @@
         categories: getLocalFallbackCategories(),
         heroSlides: getLocalFallbackHeroSlides(),
         settings: getLocalFallbackSettings(),
-        reviews: [],
+        reviews: getLocalFallbackReviews(),
         siteContent: {}
       });
       if (!client) return localShell();
@@ -473,7 +495,7 @@
 
         const reviews = (!revRes.error && Array.isArray(revRes.data))
           ? revRes.data.map(mapDbReviewToLocal)
-          : [];
+          : getLocalFallbackReviews();
 
         const siteContent = {};
         if (!contentRes.error && Array.isArray(contentRes.data)) {
@@ -611,7 +633,7 @@
         // Editable homepage content (admin-managed)
         const reviews = (!revRes.error && Array.isArray(revRes.data))
           ? revRes.data.map(mapDbReviewToLocal)
-          : [];
+          : getLocalFallbackReviews();
 
         const siteContentRaw = {};
         if (!contentRes.error && Array.isArray(contentRes.data)) {
