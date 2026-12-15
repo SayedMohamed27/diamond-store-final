@@ -5840,6 +5840,8 @@ function renderEditableSiteSections() {
     const avgRating = carouselReviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / carouselReviews.length;
     if (reviewsScoreEl) reviewsScoreEl.textContent = (Math.round(avgRating * 10) / 10).toString();
     if (reviewsCountEl) reviewsCountEl.textContent = `من ${carouselReviews.length} تقييم موثّق`;
+    const reviewsSection = document.getElementById('customerReviewsSection');
+    if (reviewsSection) reviewsSection.style.display = '';
   } else if (reviewsCountEl) {
     reviewsCountEl.textContent = 'لسه مفيش تقييمات منشورة';
     // Nothing real to show: hide the strip instead of printing filler reviews.
