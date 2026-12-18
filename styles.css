@@ -10079,13 +10079,15 @@ a.egy-prod-tag:focus-visible {
 .triptych-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  gap: 12px;
+  max-width: 980px;
+  margin: 0 auto;
 }
 .trip-card {
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 18px;
   aspect-ratio: 3 / 4;
   background: #ffffff;
   border: 2px solid rgba(249, 115, 22, 0.45);
@@ -10120,8 +10122,8 @@ a.egy-prod-tag:focus-visible {
   bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 16px 18px 18px;
+  gap: 4px;
+  padding: 12px 14px 13px;
   text-align: right;
 }
 .trip-eyebrow {
@@ -10129,25 +10131,25 @@ a.egy-prod-tag:focus-visible {
   align-items: center;
   gap: 7px;
   align-self: flex-start;
-  padding: 4px 11px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid rgba(255, 127, 0, 0.6);
   color: var(--brand-text);
-  font-size: 0.73rem;
+  font-size: 0.67rem;
   font-weight: 700;
 }
-.trip-eyebrow i { font-size: 0.78rem; }
+.trip-eyebrow i { font-size: 0.72rem; }
 .trip-title {
   color: var(--brand-text);
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 800;
   line-height: 1.25;
   text-shadow: none;
 }
 .trip-sub {
   color: #7c2d12;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   line-height: 1.5;
   opacity: 0.95;
 }
@@ -10155,15 +10157,15 @@ a.egy-prod-tag:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--brand-text);
-  font-size: 0.82rem;
+  font-size: 0.74rem;
   font-weight: 800;
 }
 .trip-cta i { transition: transform 0.3s ease; }
 .trip-card:hover .trip-cta i { transform: translateX(-4px); }
 @media (max-width: 900px) {
-  .triptych-grid { grid-template-columns: 1fr; gap: 10px; }
+  .triptych-grid { grid-template-columns: 1fr; gap: 10px; max-width: 330px; }
   .trip-card { aspect-ratio: 4 / 5; }
   .trip-img { object-position: center top; }
   .trip-shade { background: linear-gradient(180deg, rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, 0.85) 62%, #ffffff 100%); }
