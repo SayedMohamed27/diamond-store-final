@@ -5816,14 +5816,31 @@ function renderEditableSiteSections() {
       title.innerHTML = `${escapeHTML(sc.features.title)}${highlight}`;
     }
     if (grid) {
-      grid.innerHTML = sc.features.items.filter(i => i && i.active !== false).map((item, idx) => `
-        <div class="feature-pill reveal-up" style="--delay: ${idx * 70}ms">
+      const featurePhotoFor = (item) => {
+        if (item.image) return item.image;
+        const text = `${item.title || ''} ${item.desc || ''}`;
+        if (/شحن|توصيل/.test(text)) return 'assets/features/feature-shipping.jpg';
+        if (/دفع|كاش|استلام|إنستا/.test(text)) return 'assets/features/feature-pay.jpg';
+        if (/موزع|أصلية|وكيل/.test(text)) return 'assets/features/feature-distributor.png';
+        if (/ضمان|صيانة/.test(text)) return 'assets/features/feature-service.jpg';
+        return 'assets/features/feature-distributor.png';
+      };
+      const normalizeFeature = (item) => {
+        if (String(item.title || '').trim() !== 'تشكيلة سوكاني الأصلية 100%') return item;
+        return { ...item, title: 'موزع معتمد', icon: 'fa-award' };
+      };
+      grid.innerHTML = sc.features.items.filter(i => i && i.active !== false).map(normalizeFeature).map((item, idx) => `
+        <article class="feature-pill reveal-up" style="--delay: ${idx * 70}ms">
+          <div class="feature-media">
+            <img src="${escapeHTML(featurePhotoFor(item))}" alt="${escapeHTML(item.title || '')}" loading="lazy" width="1280" height="720">
+          </div>
           <div class="feature-icon"><i class="fa-solid ${escapeHTML(item.icon || 'fa-circle-check')}"></i></div>
-          <div>
+          <div class="feature-body">
             <h4>${escapeHTML(item.title || '')}</h4>
             <p>${escapeHTML(item.desc || '')}</p>
           </div>
-        </div>`).join('');
+        </article>`).join('');
+      if (typeof observeNewElements === 'function') observeNewElements();
     }
   }
 
@@ -6029,6 +6046,7 @@ window.openStorePolicyModal = function(policyKey = 'refund') {
   const modal = document.getElementById('storePolicyModal');
   const body = document.getElementById('storePolicyModalBody');
   if (!modal || !body) return;
+  if (policyKey === 'service') policyKey = 'warranty';
 
   const storeName = (state.settings && state.settings.storeName) ? state.settings.storeName : 'Diamond Store';
   const warrantyTxt = (state.settings && state.settings.warrantyText) ? state.settings.warrantyText : 'ضمان معتمد رسمي من شركة المغربي لمدة سنة';

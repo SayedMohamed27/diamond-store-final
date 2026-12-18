@@ -66,19 +66,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Diamond Store" />
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
-  <!-- Google Fonts: Readex Pro + Tajawal + Cairo + Plus Jakarta Sans -->
+  <!-- Local fonts: Tajawal (site font) + Cairo + Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://hkmtwhasxurrxontjwsi.supabase.co" crossorigin>
   <!-- First hero slide is the largest paint on this page: start it with the HTML, not after the catalog request -->
   <link rel="preload" as="image" fetchpriority="high" href="https://hkmtwhasxurrxontjwsi.supabase.co/storage/v1/object/public/product-media/imported/SKL-sk-b907-3027-4.jpg">
   <!-- Load the two Arabic faces that shape the header and hero before first paint, so text does not reflow -->
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/8b20261dbd.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/6b5bc148c5.woff2">
-  <link href="vendor/fonts/google-fonts.css?v=20261212b" rel="stylesheet">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/tajawal-arabic-400.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/146a3d5f50.woff2">
+  <link href="vendor/fonts/google-fonts.css?v=20261217a" rel="stylesheet">
   <!-- FontAwesome 6 -->
   <link rel="stylesheet" href="vendor/css/all.min.css?v=20261212b" />
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261212q" />
+  <link rel="stylesheet" href="styles.css?v=20261218b" />
 </head>
 <body>
 
@@ -623,42 +623,114 @@
         <h2 class="section-title" id="featuresTitle">لماذا يثق آلاف العملاء في <span>أجهزتنا وخدماتنا؟</span></h2>
       </div>
       <div class="features-grid" id="featuresGrid">
-        <div class="feature-pill reveal-up" style="--delay: 0ms">
+        <article class="feature-pill reveal-up" style="--delay: 0ms">
+          <div class="feature-media">
+            <img src="assets/features/feature-shipping.jpg" alt="مندوب توصيل يسلم طلبية لباب المنزل" loading="lazy" width="1280" height="720">
+          </div>
           <div class="feature-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1" y="4" width="14" height="12" rx="1"/><path d="M15 8h4l4 4v4h-8z"/><circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/></svg>
           </div>
-          <div>
+          <div class="feature-body">
             <h4>شحن مجاني لجميع المحافظات</h4>
             <p>توصيل مجاني تماماً لباب المنزل خلال 24 - 48 ساعة في كافة محافظات مصر</p>
           </div>
-        </div>
-        <div class="feature-pill reveal-up" style="--delay: 70ms">
+        </article>
+        <article class="feature-pill reveal-up" style="--delay: 70ms">
+          <div class="feature-media">
+            <img src="assets/features/feature-service.jpg" alt="فني صيانة يعاين جهاز منزلي" loading="lazy" width="1280" height="720">
+          </div>
           <div class="feature-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8.5 11.5l2.5 2.5 4.5-4.5"/></svg>
           </div>
-          <div>
+          <div class="feature-body">
             <h4 class="js-warranty-text">ضمان معتمد رسمي من شركة المغربي لمدة سنة</h4>
             <p>شهادة ضمان رسمية معتمدة لمدة عام كامل ضد عيوب الصناعة على جميع الأجهزة</p>
           </div>
-        </div>
-        <div class="feature-pill reveal-up" style="--delay: 140ms">
+        </article>
+        <article class="feature-pill reveal-up" style="--delay: 140ms">
+          <div class="feature-media">
+            <img src="assets/features/feature-pay.jpg" alt="الدفع عبر الهاتف المحمول أو الكاش" loading="lazy" width="1280" height="720">
+          </div>
           <div class="feature-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="3"/><path d="M2 10h20"/></svg>
           </div>
-          <div>
+          <div class="feature-body">
             <h4>الدفع عند الاستلام بعد المعاينة</h4>
             <p>افحص وعاين طلبك بنفسك عند الاستلام وادفع نقداً أو عبر إنستا باي وفودافون كاش</p>
           </div>
-        </div>
-        <div class="feature-pill reveal-up" style="--delay: 210ms">
+        </article>
+        <article class="feature-pill reveal-up" style="--delay: 210ms">
+          <div class="feature-media">
+            <img src="assets/features/feature-distributor.png" alt="شعار سوكاني والمغربي مع أجهزة منزلية وميدالية ذهبية" loading="lazy" width="1280" height="720">
+          </div>
           <div class="feature-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7L12 12l8.7-5"/><path d="M12 22V12"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="6"/><path d="M8.5 14l-1.5 7 5-3 5 3-1.5-7"/><path d="M10 9l1.5 1.5L14.5 7"/></svg>
           </div>
-          <div>
-            <h4>تشكيلة سوكاني الأصلية 100%</h4>
-            <p>أحدث موديلات القلايات والساندوتش ميكر والخلاطات والعجانات بكتالوج المصنع</p>
+          <div class="feature-body">
+            <h4>موزع معتمد</h4>
+            <p>أجهزة سوكاني أصلية بضمان الوكيل</p>
           </div>
-        </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 8.6 SERVICE CENTERS & BRANCHES ==================== -->
+  <section class="service-centers-section" id="serviceCentersSection">
+    <div class="container">
+      <div class="section-head reveal-up" style="margin-bottom:22px;">
+        <span class="section-kicker"><i class="fa-solid fa-screwdriver-wrench"></i> مراكز صيانة معتمدة من الوكيل في 5 محافظات</span>
+        <h2 class="section-title">مراكز الصيانة <span>والضمان</span></h2>
+      </div>
+      <div class="service-centers-grid" id="serviceCentersGrid">
+        <article class="service-center-card reveal-up" style="--delay: 0ms">
+          <h3 class="sc-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l3-1 8.5-8.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 15l-1 3-3 1-3 3z"/><path d="M14 6l4 4"/></svg> القاهرة — وسط البلد (الرئيسي)</h3>
+          <p class="sc-address"><svg viewBox="0 0 24 24" class="sc-pin" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> 22 أ ش الجمهورية من ميدان الأوبرا بجوار محكمة عابدين</p>
+          <div class="sc-contacts">
+            <a class="sc-phone" href="tel:+20223900185" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>02/23900185</a>
+            <a class="sc-wa" href="https://wa.me/201070001966" target="_blank" rel="noopener" dir="ltr" aria-label="واتساب 01070001966"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.4 14.1c-.2.7-1.3 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1a13 13 0 0 1-6.6-5.8c-.5-.9-.8-1.9-.8-2.8 0-1.8 1.4-2.7 1.9-2.7h.5c.3 0 .6.2.8.7l.8 2c.1.3.1.5-.1.8l-.6.8c-.1.2-.2.4-.1.6a8 8 0 0 0 3.5 3c.3.1.5.1.7-.1l.9-1c.2-.3.5-.3.8-.2l2 .9c.4.2.5.4.5.7 0 .1 0 .5-.2 1z"/></svg>01070001966</a>
+          </div>
+        </article>
+        <article class="service-center-card reveal-up" style="--delay: 60ms">
+          <h3 class="sc-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l3-1 8.5-8.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 15l-1 3-3 1-3 3z"/><path d="M14 6l4 4"/></svg> القاهرة — أكتوبر (الحصري – المحور المركزي)</h3>
+          <p class="sc-address"><svg viewBox="0 0 24 24" class="sc-pin" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> أبراج المدينة 1 بجوار سنتر شاهين</p>
+          <div class="sc-contacts">
+            <a class="sc-phone" href="tel:+20238353331" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>02/38353331</a>
+            <a class="sc-wa" href="https://wa.me/201044001056" target="_blank" rel="noopener" dir="ltr" aria-label="واتساب 01044001056"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.4 14.1c-.2.7-1.3 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1a13 13 0 0 1-6.6-5.8c-.5-.9-.8-1.9-.8-2.8 0-1.8 1.4-2.7 1.9-2.7h.5c.3 0 .6.2.8.7l.8 2c.1.3.1.5-.1.8l-.6.8c-.1.2-.2.4-.1.6a8 8 0 0 0 3.5 3c.3.1.5.1.7-.1l.9-1c.2-.3.5-.3.8-.2l2 .9c.4.2.5.4.5.7 0 .1 0 .5-.2 1z"/></svg>01044001056</a>
+          </div>
+        </article>
+        <article class="service-center-card reveal-up" style="--delay: 120ms">
+          <h3 class="sc-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l3-1 8.5-8.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 15l-1 3-3 1-3 3z"/><path d="M14 6l4 4"/></svg> المنصورة — وسط البلد</h3>
+          <p class="sc-address"><svg viewBox="0 0 24 24" class="sc-pin" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> ميدان الطميهي – برج الظاهري – الدور 6</p>
+          <div class="sc-contacts">
+            <a class="sc-phone" href="tel:+20502253276" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>050/2253276</a>
+            <a class="sc-wa" href="https://wa.me/201044001053" target="_blank" rel="noopener" dir="ltr" aria-label="واتساب 01044001053"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.4 14.1c-.2.7-1.3 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1a13 13 0 0 1-6.6-5.8c-.5-.9-.8-1.9-.8-2.8 0-1.8 1.4-2.7 1.9-2.7h.5c.3 0 .6.2.8.7l.8 2c.1.3.1.5-.1.8l-.6.8c-.1.2-.2.4-.1.6a8 8 0 0 0 3.5 3c.3.1.5.1.7-.1l.9-1c.2-.3.5-.3.8-.2l2 .9c.4.2.5.4.5.7 0 .1 0 .5-.2 1z"/></svg>01044001053</a>
+          </div>
+        </article>
+        <article class="service-center-card reveal-up" style="--delay: 180ms">
+          <h3 class="sc-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l3-1 8.5-8.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 15l-1 3-3 1-3 3z"/><path d="M14 6l4 4"/></svg> الشرقية – الزقازيق</h3>
+          <p class="sc-address"><svg viewBox="0 0 24 24" class="sc-pin" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> ش د/ طلبة عويضة ناصية "تاج بسام"</p>
+          <div class="sc-contacts">
+            <a class="sc-phone" href="tel:+20552309998" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>055/2309998</a>
+            <a class="sc-wa" href="https://wa.me/201044001071" target="_blank" rel="noopener" dir="ltr" aria-label="واتساب 01044001071"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.4 14.1c-.2.7-1.3 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1a13 13 0 0 1-6.6-5.8c-.5-.9-.8-1.9-.8-2.8 0-1.8 1.4-2.7 1.9-2.7h.5c.3 0 .6.2.8.7l.8 2c.1.3.1.5-.1.8l-.6.8c-.1.2-.2.4-.1.6a8 8 0 0 0 3.5 3c.3.1.5.1.7-.1l.9-1c.2-.3.5-.3.8-.2l2 .9c.4.2.5.4.5.7 0 .1 0 .5-.2 1z"/></svg>01044001071</a>
+          </div>
+        </article>
+        <article class="service-center-card reveal-up" style="--delay: 240ms">
+          <h3 class="sc-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l3-1 8.5-8.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 15l-1 3-3 1-3 3z"/><path d="M14 6l4 4"/></svg> الإسكندرية – الأزارطة</h3>
+          <p class="sc-address"><svg viewBox="0 0 24 24" class="sc-pin" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> خلف أرض كوته – 33 ش د/ عبدالحميد بدوي – الدور الأرضي شقة 5</p>
+          <div class="sc-contacts">
+            <a class="sc-phone" href="tel:+2034867674" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>03/4867674</a>
+            <a class="sc-wa" href="https://wa.me/201044001054" target="_blank" rel="noopener" dir="ltr" aria-label="واتساب 01044001054"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.4 14.1c-.2.7-1.3 1.3-1.9 1.3-.5.1-1.1.1-1.8-.1a13 13 0 0 1-6.6-5.8c-.5-.9-.8-1.9-.8-2.8 0-1.8 1.4-2.7 1.9-2.7h.5c.3 0 .6.2.8.7l.8 2c.1.3.1.5-.1.8l-.6.8c-.1.2-.2.4-.1.6a8 8 0 0 0 3.5 3c.3.1.5.1.7-.1l.9-1c.2-.3.5-.3.8-.2l2 .9c.4.2.5.4.5.7 0 .1 0 .5-.2 1z"/></svg>01044001054</a>
+          </div>
+        </article>
+        <article class="service-center-card reveal-up" style="--delay: 300ms">
+          <h3 class="sc-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l3-1 8.5-8.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 15l-1 3-3 1-3 3z"/><path d="M14 6l4 4"/></svg> الفيوم</h3>
+          <p class="sc-address"><svg viewBox="0 0 24 24" class="sc-pin" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> 50 ش توفيق – الفوال – بجوار سنتر الصاف</p>
+          <div class="sc-contacts">
+            <a class="sc-phone" href="tel:+20842040148" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>084/2040148</a>
+            <a class="sc-phone" href="tel:+201044001057" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>01044001057</a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -995,6 +1067,6 @@
   <script defer src="gallery-duplicates.js?v=20261208a"></script>
   <script defer src="store-data.js?v=20261213d"></script>
   <script defer src="products.js?v=20261213a"></script>
-  <script defer src="app.js?v=20261213g"></script>
+  <script defer src="app.js?v=20261218e"></script>
 </body>
 </html>
