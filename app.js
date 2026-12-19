@@ -6333,6 +6333,15 @@ window.openStorePolicyModal = function(policyKey = 'refund') {
     `;
   }
 
+  const legalPageHref = {
+    refund: 'returns.html',
+    shipping: 'shipping.html',
+    warranty: 'warranty.html',
+    privacy: 'privacy.html',
+    terms: 'terms.html',
+    contact: 'index.html?cat=contact'
+  }[policyKey] || 'returns.html';
+
   body.innerHTML = `
     <div class="policy-modal-shell">
       <div class="policy-modal-topbar">
@@ -6354,6 +6363,9 @@ window.openStorePolicyModal = function(policyKey = 'refund') {
           <button type="button" class="btn-outline" onclick="document.getElementById('policyModalScrollRoot')?.scrollTo({top:0, behavior:'smooth'})">
             <i class="fa-solid fa-arrow-up"></i> العودة إلى الأعلى
           </button>
+          <a href="${legalPageHref}" class="btn-outline">
+            <i class="fa-solid fa-file-lines"></i> فتح الصفحة الكاملة
+          </a>
           <button type="button" class="btn-brand" onclick="closeAllOverlays()">
             <i class="fa-solid fa-check"></i> إغلاق والعودة للمتجر
           </button>
