@@ -8,9 +8,10 @@ import vm from "node:vm";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 
-const pages = ["index.html", "category.html", "product.html", "admin-app/index.html"];
+const legalPages = ["returns.html", "shipping.html", "warranty.html", "privacy.html", "terms.html"];
+const pages = ["index.html", "category.html", "product.html", "admin-app/index.html", ...legalPages];
 const scripts = ["app.js", "store-data.js", "products.js", "admin-app/app.js", "admin-app/analytics.js"];
-const styles = ["styles.css", "admin-app/styles.css"];
+const styles = ["styles.css", "legal.css", "admin-app/styles.css"];
 
 for (const page of pages) {
   test(`${page}: every local asset reference exists`, () => {
@@ -357,4 +358,38 @@ test("the admin dashboard never bulk-writes stock quantities", () => {
   assert.ok(!/stock_qty: AVAILABLE_STOCK_QTY/.test(src), "stock normalization write is back");
   assert.ok(!/btnSetStockTwo/.test(src), "bulk stock-two button handler is back");
   assert.ok(!read("admin-app/index.html").includes("btnSetStockTwo"), "bulk stock-two button is back in the markup");
+});
+
+for (const page of legalPages) {
+  test(`${page}: has canonical link, h1 and table-of-contents links that resolve to sections`, () => {
+    const html = read(page);
+    assert.match(html, /<link rel="canonical" href="https:\/\/sayedmohamed27\.github\.io\/diamond-store-final\/[a-z]+\.html"/);
+    assert.match(html, /<h1>[^<]+<\/h1>/);
+    const tocStart = html.indexOf('class="legal-toc"');
+    const toc = html.slice(tocStart, html.indexOf("</aside>", tocStart));
+    assert.ok(tocStart > 0, `${page}: missing table of contents`);
+    const links = [...toc.matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
+    assert.ok(links.length >= 5, `${page}: expected at least 5 toc links, got ${links.length}`);
+    for (const id of links) {
+      assert.ok(html.includes(`id="${id}"`), `${page}: toc link #${id} has no matching section`);
+    }
+    assert.match(html, /legal\.css\?v=/);
+  });
+}
+
+test("main pages link their footer and top bar to the legal pages", () => {
+  for (const page of ["index.html", "category.html", "product.html"]) {
+    const html = read(page);
+    for (const target of legalPages) {
+      assert.ok(html.includes(`href="${target}"`), `${page}: missing footer link to ${target}`);
+    }
+    assert.ok(!html.includes("openStorePolicyModal('refund')"), `${page}: top bar still opens the refund modal`);
+  }
+});
+
+test("service worker precaches the legal pages and legal.css", () => {
+  const sw = read("sw.js");
+  for (const file of [...legalPages, "legal.css"]) {
+    assert.ok(sw.includes(`./${file}`), `sw.js: ${file} missing from SHELL`);
+  }
 });

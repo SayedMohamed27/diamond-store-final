@@ -63,7 +63,8 @@ const urls = [
   entry(`${base}/`, '1.0', 'daily', `${base}/assets/og-image.jpg`),
   entry(`${base}/category.html`, '0.9', 'daily'),
   ...categories.filter(c => c && c.id && c.id !== 'contact').map(c => entry(`${base}/category.html?cat=${encodeURIComponent(c.id)}`, '0.9', 'daily')),
-  ...liveProducts.map(p => entry(`${base}/product.html?id=${encodeURIComponent(p.id)}`, '0.7', 'weekly'))
+  ...liveProducts.map(p => entry(`${base}/product.html?id=${encodeURIComponent(p.id)}`, '0.7', 'weekly')),
+  ...['returns', 'shipping', 'warranty', 'privacy', 'terms'].map(page => entry(`${base}/${page}.html`, '0.4', 'monthly'))
 ];
 
 const xml = [
