@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 
 const pages = ["index.html", "category.html", "product.html", "admin-app/index.html"];
-const scripts = ["app.js", "store-data.js", "products.js", "admin-app/app.js"];
+const scripts = ["app.js", "store-data.js", "products.js", "admin-app/app.js", "admin-app/analytics.js"];
 const styles = ["styles.css", "admin-app/styles.css"];
 
 for (const page of pages) {

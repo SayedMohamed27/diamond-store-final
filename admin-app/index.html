@@ -15,7 +15,8 @@
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="../product-reviews.js?v=20261212m"></script>
-  <script defer src="app.js?v=20261212r"></script>
+  <script defer src="analytics.js?v=20261219a"></script>
+  <script defer src="app.js?v=20261219a"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -42,8 +43,8 @@
       <p class="muted">سجل دخولك باستخدام حساب المشرف المعتمد في Supabase Auth.</p>
       <form id="loginForm">
         <div>
-          <label for="username">اسم المستخدم</label>
-          <input id="username" name="username" type="text" autocomplete="username" placeholder="admin" required />
+          <label for="loginEmail">اسم المستخدم أو البريد الإلكتروني</label>
+          <input id="loginEmail" name="username" type="text" autocomplete="username" placeholder="admin" required />
         </div>
         <div>
           <label for="password">كلمة المرور</label>
@@ -112,6 +113,9 @@
         <p class="nav-group-label">المالية</p>
         <button class="nav-tab-btn" data-tab="accounting">
           <i class="fa-solid fa-calculator"></i> المحاسبة
+        </button>
+        <button class="nav-tab-btn" data-tab="analytics">
+          <i class="fa-solid fa-chart-line"></i> التحليلات
         </button>
         <button class="nav-tab-btn" data-tab="invoices">
           <i class="fa-solid fa-file-invoice"></i> الفواتير
@@ -191,8 +195,12 @@
                 <span class="quick-label">الطلبات</span>
               </button>
               <button type="button" class="quick-tile" onclick="switchTab('accounting')">
-                <span class="quick-icon"><i class="fa-solid fa-chart-line"></i></span>
+                <span class="quick-icon"><i class="fa-solid fa-calculator"></i></span>
                 <span class="quick-label">المحاسبة</span>
+              </button>
+              <button type="button" class="quick-tile" onclick="switchTab('analytics')">
+                <span class="quick-icon"><i class="fa-solid fa-chart-line"></i></span>
+                <span class="quick-label">التحليلات</span>
               </button>
               <button type="button" class="quick-tile" onclick="switchTab('invoices')">
                 <span class="quick-icon"><i class="fa-solid fa-file-invoice"></i></span>
@@ -575,6 +583,207 @@
               </thead>
               <tbody id="expensesBody">
                 <tr><td colspan="5" style="text-align:center; padding:24px;" class="muted">جارٍ التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ANALYTICS -->
+      <section id="tab-analytics" class="tab-section">
+        <div class="section-card an-hero-card">
+          <div class="section-header an-toolbar">
+            <div>
+              <h2><i class="fa-solid fa-chart-line"></i> تحليلات المتجر والأرباح</h2>
+              <p class="muted an-period-label" id="anPeriodLabel">—</p>
+            </div>
+            <div class="an-toolbar-actions">
+              <button class="btn-outline btn-sm" id="btnAnRefresh" type="button"><i class="fa-solid fa-arrows-rotate"></i> تحديث</button>
+              <button class="btn-brand btn-sm" id="btnAnExport" type="button"><i class="fa-solid fa-file-csv"></i> تصدير CSV</button>
+            </div>
+          </div>
+
+          <div class="an-controls">
+            <div class="an-mode-group" role="group" aria-label="نوع الفترة">
+              <button type="button" class="an-mode-btn" data-mode="day" aria-pressed="false"><i class="fa-solid fa-calendar-day"></i> يومي</button>
+              <button type="button" class="an-mode-btn active" data-mode="month" aria-pressed="true"><i class="fa-solid fa-calendar-days"></i> شهري</button>
+              <button type="button" class="an-mode-btn" data-mode="year" aria-pressed="false"><i class="fa-solid fa-calendar"></i> سنوي</button>
+            </div>
+            <div class="an-fields">
+              <label class="an-field" data-mode="day" hidden>
+                <span>اختر اليوم</span>
+                <input type="date" id="anDay" />
+              </label>
+              <label class="an-field" data-mode="month">
+                <span>اختر الشهر</span>
+                <input type="month" id="anMonth" />
+              </label>
+              <label class="an-field" data-mode="year" hidden>
+                <span>اختر السنة</span>
+                <input type="number" id="anYear" min="2020" max="2100" step="1" />
+              </label>
+            </div>
+            <span class="an-orders-count muted" id="anOrdersCount"></span>
+          </div>
+
+          <div id="anEmptyState" class="an-empty-state" hidden>
+            <i class="fa-solid fa-circle-info"></i>
+            <div>
+              <strong>لسه مفيش بيانات كفاية للتحليل</strong>
+              <p class="muted">أول ما الطلبات والمصاريف تتسجل، هتظهر هنا الحسابات اليومية والشهرية والسنوية والأكثر مبيعًا تلقائيًا.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid an-kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-icon green"><i class="fa-solid fa-wallet"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiRevenue">0 ج.م</div>
+              <div class="kpi-label">المبيعات</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon blue"><i class="fa-solid fa-bag-shopping"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiOrders">0</div>
+              <div class="kpi-label">الطلبات النشطة</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon orange"><i class="fa-solid fa-receipt"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiAov">0 ج.م</div>
+              <div class="kpi-label">متوسط قيمة الطلب</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon amber"><i class="fa-solid fa-boxes-packing"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiCogs">0 ج.م</div>
+              <div class="kpi-label">تكلفة البضاعة المباعة</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon blue"><i class="fa-solid fa-bullhorn"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiAds">0 ج.م</div>
+              <div class="kpi-label">الإنفاق على الإعلانات</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon amber"><i class="fa-solid fa-truck-fast"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiShipping">0 ج.م</div>
+              <div class="kpi-label">مصاريف الشحن</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon green"><i class="fa-solid fa-sack-dollar"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiProfit">0 ج.م</div>
+              <div class="kpi-label">صافي الربح</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon orange"><i class="fa-solid fa-percent"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiMargin">0%</div>
+              <div class="kpi-label">هامش الربح</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="an-two-col">
+          <div class="section-card">
+            <div class="section-header">
+              <h2><i class="fa-solid fa-scale-balanced"></i> تحليل الإنفاق والربحية</h2>
+            </div>
+            <div id="anBreakdownBars" class="acc-bars an-bars"></div>
+            <div class="an-mini-stats">
+              <div><span>ROAS (المبيعات ÷ الإعلانات)</span><strong id="anRoas">—</strong></div>
+              <div><span>نسبة الإعلانات من المبيعات</span><strong id="anAdCostPct">0%</strong></div>
+              <div><span>الربح الإجمالي</span><strong id="anGrossProfit">0 ج.م</strong></div>
+              <div><span>هامش الربح الإجمالي</span><strong id="anGrossMargin">0%</strong></div>
+              <div><span>شحن محصّل من العملاء</span><strong id="anShippingCollected">0 ج.م</strong></div>
+              <div><span>صافي الشحن (مصروف − محصّل)</span><strong id="anShippingNet">0 ج.م</strong></div>
+              <div><span>مصاريف أخرى</span><strong id="anOtherExpenses">0 ج.م</strong></div>
+              <div><span>إجمالي المصاريف</span><strong id="anTotalExpenses">0 ج.م</strong></div>
+              <div><span>المحصّل</span><strong id="anCollected">0 ج.م</strong></div>
+              <div><span>مستحق للتحصيل</span><strong id="anOutstanding">0 ج.م</strong></div>
+              <div><span>الطلبات الملغاة</span><strong id="anCancelled">0</strong></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <h2><i class="fa-solid fa-list-check"></i> توزيع حالات الطلبات</h2>
+              <span class="muted an-header-note" id="anStatusTotal"></span>
+            </div>
+            <div id="anStatusBars" class="acc-bars an-bars"></div>
+            <h3 class="accounting-subtitle"><i class="fa-solid fa-location-dot"></i> أعلى المحافظات</h3>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>المحافظة</th>
+                    <th>الطلبات</th>
+                    <th>المبيعات</th>
+                  </tr>
+                </thead>
+                <tbody id="anGovsBody">
+                  <tr><td colspan="3" class="an-table-empty">جارٍ التحميل...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-fire"></i> المنتجات الأكثر مبيعًا</h2>
+            <span class="muted an-header-note" id="anProductsCount"></span>
+          </div>
+          <div class="table-responsive">
+            <table class="an-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>المنتج</th>
+                  <th>الكمية</th>
+                  <th>الطلبات</th>
+                  <th>المبيعات</th>
+                  <th>الربح</th>
+                  <th>الحصة</th>
+                </tr>
+              </thead>
+              <tbody id="anProductsBody">
+                <tr><td colspan="7" class="an-table-empty">جارٍ التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2><i class="fa-solid fa-book-open"></i> <span id="anLedgerTitle">الحسابات الشهرية</span></h2>
+            <span class="muted an-header-note">اضغط على أي صف لعرض تفاصيله</span>
+          </div>
+          <div class="table-responsive">
+            <table class="an-table">
+              <thead>
+                <tr>
+                  <th id="anLedgerCol">الشهر</th>
+                  <th>الطلبات</th>
+                  <th>المبيعات</th>
+                  <th>تكلفة البضاعة</th>
+                  <th>المصاريف</th>
+                  <th>صافي الربح</th>
+                  <th>الهامش</th>
+                </tr>
+              </thead>
+              <tbody id="anLedgerBody">
+                <tr><td colspan="7" class="an-table-empty">جارٍ التحميل...</td></tr>
               </tbody>
             </table>
           </div>

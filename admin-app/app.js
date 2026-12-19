@@ -118,6 +118,7 @@
       title.textContent = activeBtn.textContent.replace(/\d+/g, "").trim();
     }
     if (tabName === "accounting") renderAccounting();
+    if (tabName === "analytics" && window.DiamondAnalytics) window.DiamondAnalytics.render();
     if (tabName === "invoices") renderInvoicesTable();
     if (tabName === "bridal") renderBundlePicker();
   };
@@ -211,6 +212,7 @@
       renderOverviewKPIs();
       renderAccounting();
       renderInvoicesTable();
+      if (window.DiamondAnalytics) window.DiamondAnalytics.render();
     } catch (err) {
       console.error("[Admin App] Master load error:", err);
       showAdminToast("تعذر تحميل بعض البيانات من السيرفر", "error");
@@ -3292,11 +3294,11 @@
     btn.textContent = "جارٍ التحقق والتسجيل...";
     $("loginMessage").textContent = "";
 
-    const username = $("username").value.trim().toLowerCase();
+    const loginValue = $("loginEmail").value.trim().toLowerCase();
     const password = $("password").value;
 
     // Login is by username; Supabase Auth stores it as <username>@admin.diamondstore.local
-    const email = `${username}@admin.diamondstore.local`;
+    const email = loginValue.includes("@") ? loginValue : `${loginValue}@admin.diamondstore.local`;
     const { data, error } = await client.auth.signInWithPassword({ email, password });
     btn.disabled = false;
     btn.innerHTML = `<i class="fa-solid fa-lock"></i> دخول آمن`;
@@ -3323,6 +3325,24 @@
   client.auth.onAuthStateChange((_event, session) => {
     window.setTimeout(() => renderSession(session), 0);
   });
+
+  // Analytics tab (daily / monthly / yearly reports)
+  if (window.DiamondAnalytics) {
+    window.DiamondAnalytics.init({
+      getData: () => ({
+        orders: ordersCache,
+        orderItems: orderItemsCache,
+        products: productsCache,
+        expenses: expensesCache
+      }),
+      onRefresh: async () => {
+        await Promise.all([loadOrders(), loadAccounting()]);
+        renderOverviewKPIs();
+        renderAccounting();
+      },
+      toast: showAdminToast
+    });
+  }
 
   // Check initial session
   bindAccountingEvents();
