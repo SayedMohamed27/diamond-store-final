@@ -85,6 +85,7 @@
       cogs: 0,
       ads: 0,
       shipping: 0,
+      salaries: 0,
       otherExpenses: 0,
       expenses: 0,
       grossProfit: 0,
@@ -95,7 +96,7 @@
   }
 
   function finalizeBucket(bucket) {
-    bucket.expenses = bucket.ads + bucket.shipping + bucket.otherExpenses;
+    bucket.expenses = bucket.ads + bucket.shipping + bucket.salaries + bucket.otherExpenses;
     bucket.grossProfit = bucket.revenue - bucket.cogs;
     bucket.profit = bucket.grossProfit - bucket.expenses;
     bucket.marginPct = bucket.revenue > 0 ? (bucket.profit / bucket.revenue) * 100 : 0;
@@ -108,6 +109,7 @@
     const category = String((expense && expense.category) || "other");
     if (category === "ads") bucket.ads += amount;
     else if (category === "shipping") bucket.shipping += amount;
+    else if (category === "salaries") bucket.salaries += amount;
     else bucket.otherExpenses += amount;
   }
 
@@ -255,6 +257,9 @@
     const roas = total.ads > 0 ? total.revenue / total.ads : null;
     const adCostPct = total.revenue > 0 ? (total.ads / total.revenue) * 100 : 0;
     const shippingNet = total.shipping - shippingCollected;
+    const salaryEntries = expensesInPeriod.filter(e => String((e && e.category) || "") === "salaries");
+    const salariesCount = salaryEntries.length;
+    const salaryAvg = salariesCount > 0 ? total.salaries / salariesCount : 0;
 
     const productMap = new Map();
     let productRevenueTotal = 0;
@@ -372,6 +377,9 @@
         shippingSpend: total.shipping,
         shippingCollected,
         shippingNet,
+        salariesSpend: total.salaries,
+        salariesCount,
+        salaryAvg,
         otherExpenses: total.otherExpenses,
         totalExpenses: total.expenses,
         netProfit: total.profit,
@@ -387,7 +395,7 @@
     };
   }
 
-  const KPI_METRICS = ["revenue", "orders", "aov", "cogs", "ads", "shipping", "profit", "margin"];
+  const KPI_METRICS = ["revenue", "orders", "aov", "cogs", "ads", "shipping", "salaries", "profit", "margin"];
 
   function pickPeriod(series, field, pickMax, onlyWithRevenue) {
     const rows = series.filter(r => (!onlyWithRevenue || r.revenue > 0) && Number.isFinite(num(r[field])));
@@ -412,6 +420,7 @@
     const worstAov = pickPeriod(series, "aov", false, true);
     const bestAds = pickPeriod(series, "ads", true);
     const bestShipping = pickPeriod(series, "shipping", true);
+    const bestSalaries = pickPeriod(series, "salaries", true);
     const bestProfit = pickPeriod(series, "profit", true);
     const worstProfit = pickPeriod(series, "profit", false);
     const bestMargin = pickPeriod(series, "marginPct", true, true);
@@ -522,6 +531,20 @@
         ];
         field = "shipping"; extraField = "revenue"; extraKind = "money"; extraLabel = "المبيعات";
         primaryKind = "money"; primaryLabel = "الشحن";
+        break;
+      case "salaries":
+        title = "إحصائيات المرتبات";
+        subtitle = "الرواتب والأجور المدفوعة خلال الفترة";
+        stats = [
+          { label: "إجمالي المرتبات", value: k.salariesSpend, kind: "money" },
+          { label: "نسبة المرتبات من المبيعات", value: k.revenue > 0 ? (k.salariesSpend / k.revenue) * 100 : 0, kind: "pct" },
+          { label: "عدد عمليات الصرف", value: k.salariesCount, kind: "num" },
+          { label: "متوسط عملية الصرف", value: k.salaryAvg, kind: "money" },
+          { label: "إجمالي المصاريف", value: k.totalExpenses, kind: "money" },
+          periodStat("أعلى فترة مرتبات", bestSalaries, "salaries", "money")
+        ];
+        field = "salaries"; extraField = "revenue"; extraKind = "money"; extraLabel = "المبيعات";
+        primaryKind = "money"; primaryLabel = "المرتبات";
         break;
       case "profit":
         title = "إحصائيات صافي الربح";
@@ -744,6 +767,7 @@
     setText("anKpiCogs", fmtMoney(k.cogs));
     setText("anKpiAds", fmtMoney(k.adsSpend));
     setText("anKpiShipping", fmtMoney(k.shippingSpend));
+    setText("anKpiSalaries", fmtMoney(k.salariesSpend));
     setText("anKpiProfit", fmtMoney(k.netProfit));
     setText("anKpiMargin", fmtPct(k.marginPct));
 
@@ -758,6 +782,7 @@
     setText("anGrossMargin", fmtPct(k.grossMarginPct));
     setText("anShippingCollected", fmtMoney(k.shippingCollected));
     setText("anShippingNet", fmtMoney(k.shippingNet));
+    setText("anSalaries", fmtMoney(k.salariesSpend));
     setText("anOtherExpenses", fmtMoney(k.otherExpenses));
     setText("anTotalExpenses", fmtMoney(k.totalExpenses));
     setText("anCollected", fmtMoney(k.collected));
@@ -820,6 +845,7 @@
       { label: "تكلفة البضاعة", value: k.cogs, cls: "an-bar-cogs", base: Math.max(1, k.revenue) },
       { label: "الإعلانات", value: k.adsSpend, cls: "an-bar-ads", base: Math.max(1, k.revenue) },
       { label: "الشحن", value: k.shippingSpend, cls: "an-bar-shipping", base: Math.max(1, k.revenue) },
+      { label: "المرتبات", value: k.salariesSpend, cls: "an-bar-salaries", base: Math.max(1, k.revenue) },
       { label: "مصاريف أخرى", value: k.otherExpenses, cls: "an-bar-other", base: Math.max(1, k.revenue) },
       { label: "صافي الربح", value: k.netProfit, cls: "an-bar-profit", base: Math.max(1, k.revenue) }
     ];
@@ -877,7 +903,7 @@
     setText("anLedgerCol", LEDGER_COLUMNS[mode]);
     const none = result.series.every(r => !r.orders && !r.expenses);
     if (none) {
-      body.innerHTML = '<tr><td colspan="7" class="an-table-empty">لا توجد حسابات مسجلة في هذه الفترة.</td></tr>';
+      body.innerHTML = '<tr><td colspan="8" class="an-table-empty">لا توجد حسابات مسجلة في هذه الفترة.</td></tr>';
       return;
     }
     body.innerHTML = result.series.map(row => {
@@ -891,6 +917,7 @@
           <td data-label="الطلبات" class="an-num">${fmtNumber(row.orders)}</td>
           <td data-label="المبيعات" class="an-num">${fmtMoney(row.revenue)}</td>
           <td data-label="تكلفة البضاعة" class="an-num">${fmtMoney(row.cogs)}</td>
+          <td data-label="المرتبات" class="an-num">${fmtMoney(row.salaries)}</td>
           <td data-label="المصاريف" class="an-num">${fmtMoney(row.expenses)}</td>
           <td data-label="صافي الربح" class="an-num ${toneClass(row.profit)}"><strong>${fmtMoney(row.profit)}</strong></td>
           <td data-label="الهامش" class="an-num ${toneClass(row.marginPct)}">${fmtPct(row.marginPct)}</td>
@@ -966,6 +993,7 @@
       ["الإعلانات", result.kpis.adsSpend],
       ["الشحن (مصاريف)", result.kpis.shippingSpend],
       ["الشحن المحصّل من العملاء", result.kpis.shippingCollected],
+      ["المرتبات", result.kpis.salariesSpend],
       ["مصاريف أخرى", result.kpis.otherExpenses],
       ["إجمالي المصاريف", result.kpis.totalExpenses],
       ["صافي الربح", Math.round(result.kpis.netProfit)],
@@ -975,12 +1003,12 @@
       ["مستحق للتحصيل", result.kpis.outstanding],
       [],
       ["الحسابات حسب الفترة"],
-      [LEDGER_COLUMNS[mode], "الطلبات", "المبيعات", "تكلفة البضاعة", "الإعلانات", "الشحن", "مصاريف أخرى", "صافي الربح", "الهامش %"]
+      [LEDGER_COLUMNS[mode], "الطلبات", "المبيعات", "تكلفة البضاعة", "الإعلانات", "الشحن", "المرتبات", "مصاريف أخرى", "صافي الربح", "الهامش %"]
     ];
     result.series.forEach(row => {
       lines.push([
         row.key, row.orders, row.revenue, row.cogs, row.ads, row.shipping,
-        row.otherExpenses, row.profit, Math.round(row.marginPct * 10) / 10
+        row.salaries, row.otherExpenses, row.profit, Math.round(row.marginPct * 10) / 10
       ]);
     });
     lines.push([], ["الأكثر مبيعًا"], ["المنتج", "الموديل", "الكمية", "عدد الطلبات", "المبيعات", "الربح", "الحصة %"]);

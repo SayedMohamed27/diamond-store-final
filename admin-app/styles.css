@@ -3464,7 +3464,7 @@ textarea:focus-visible {
 }
 
 .kpi-value.an-pos, .an-pos { color: var(--success); }
-.kpi-value.an-neg, .an-neg { color: var(--danger); }
+.kpi-value.an-neg, .an-neg { color: #b42318; }
 .an-flat { color: var(--text-dark); }
 
 .an-two-col {
@@ -3498,6 +3498,7 @@ textarea:focus-visible {
 .an-bar-cogs { background: #94A3B8; }
 .an-bar-ads { background: #2563EB; }
 .an-bar-shipping { background: #D97706; }
+.an-bar-salaries { background: #7C3AED; }
 .an-bar-other { background: #A8A29E; }
 .an-bar-profit { background: var(--success); }
 .an-bar-profit.negative { background: var(--danger); }
@@ -3568,7 +3569,7 @@ textarea:focus-visible {
 .an-sub {
   display: block;
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: #6b5a4b;
   margin-top: 2px;
 }
 
