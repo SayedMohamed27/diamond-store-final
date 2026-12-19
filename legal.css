@@ -50,7 +50,7 @@
   color: #ffffff;
   background:
     radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.2), transparent 42%),
-    linear-gradient(135deg, #9a4300 0%, #c85a00 58%, #e07a2a 100%);
+    linear-gradient(135deg, #EA580C 0%, #F97316 58%, #FB923C 100%);
   box-shadow: var(--shadow-md);
   margin-bottom: 26px;
 }
@@ -354,7 +354,7 @@
 }
 
 .legal-callout--warn i {
-  color: #a1400a;
+  color: #C2410C;
 }
 
 .legal-table-wrap {

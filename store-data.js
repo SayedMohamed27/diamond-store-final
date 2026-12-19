@@ -271,14 +271,24 @@
     const fieldMap = (settings && settings.heroPartFields) || {};
     const picked = Array.isArray(fieldMap[String(slide.id)]) ? fieldMap[String(slide.id)].slice(0, 4) : [];
     const withFields = picked.length ? { ...slide, partFields: picked } : slide;
-    if (!withFields.productId) return withFields;
     const catalog = products || [];
-    const product = catalog.find(p => String(p.id) === String(withFields.productId));
-    if (!product) return catalog.length ? null : withFields;
+    // Product ids arrive uppercase from the database and lowercase from the
+    // local fallback list, so match on id or model regardless of case. Slides
+    // without a productId still link by model when one matches.
+    const linkKey = String(withFields.productId || withFields.model || '').trim().toLowerCase();
+    const product = linkKey && catalog.length
+      ? (catalog.find(p => String(p.id || '').trim().toLowerCase() === linkKey)
+        || catalog.find(p => String(p.model || '').trim().toLowerCase() === linkKey))
+      : null;
+    if (!product) {
+      if (withFields.productId && catalog.length) return null;
+      return withFields;
+    }
     const price = Number(product.price);
     const productImage = product.image || (Array.isArray(product.gallery) && product.gallery[0]) || '';
     return {
       ...withFields,
+      productId: product.id,
       title: product.name || withFields.title,
       subtitle: String(product.shortDesc || '').split('\n')[0] || withFields.subtitle,
       model: product.model || '',
@@ -441,11 +451,12 @@
 
   async function mergeSpecs(client, products, wanted) {
     try {
-      const specRes = await client.from('products').select('id,specs').in('id', wanted);
+      const candidates = [...new Set(wanted.flatMap(id => [id, id.toUpperCase(), id.toLowerCase()]))];
+      const specRes = await client.from('products').select('id,specs').in('id', candidates);
       if (specRes.error || !Array.isArray(specRes.data)) return;
-      const byId = new Map(specRes.data.map(row => [String(row.id), row.specs]));
+      const byId = new Map(specRes.data.map(row => [String(row.id).toLowerCase(), row.specs]));
       products.forEach(prod => {
-        const specs = byId.get(String(prod.id));
+        const specs = byId.get(String(prod.id).toLowerCase());
         if (specs && typeof specs === 'object') prod.specs = specs;
       });
     } catch (e) {
