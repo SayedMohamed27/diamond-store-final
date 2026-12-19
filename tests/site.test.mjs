@@ -139,6 +139,22 @@ test("hero slider: a slide whose product is gone or switched off is dropped, unl
   assert.equal(merged[1].title, "حرة");
 });
 
+test("hero slider: slides link to the catalog product even when id case differs or only the model matches", () => {
+  const { mergeHeroSlides } = storeDataApi();
+  const slides = [
+    { id: "hero-01", title: "قديم", productId: "SK-10113" },
+    { id: "hero-02", title: "قديم", productId: "sk-10113" },
+    { id: "hero-03", title: "قديم", model: "sk-10113" },
+  ];
+  const merged = mergeHeroSlides(slides, [heroProduct({ id: "sk-10113" })]);
+  assert.equal(merged.length, 3);
+  merged.forEach((s) => {
+    assert.equal(s.productId, "sk-10113");
+    assert.equal(s.title, "قلاية هوائية سوكاني ديجيتال 10 لتر");
+    assert.equal(s.price, "5,100 ج.م");
+  });
+});
+
 test("hero slider: an empty catalog keeps the last known slides instead of blanking the hero", () => {
   const { mergeHeroSlides } = storeDataApi();
   const slides = [{ id: "hero-01", title: "آخر نسخة", productId: "SK-10113" }];

@@ -114,6 +114,7 @@ let state = {
   activeHeroSlide: 0,
   heroTimer: null,
   heroPaused: false,
+  heroEngaged: false,
   hero3DViewMode: 'live', // 'live' (with explanation arrows, default) | 'exploded' (component breakdown) | 'photo' (clean)
   heroDrawerOpen: true,   // toggles the explanation arrows/callouts on the stage
   activeWorkspaceTab: 'catalog',
@@ -484,6 +485,26 @@ function loadAllStoreData() {
     }, 4000);
     if (document.getElementById('productsGrid')) renderCatalogSkeleton();
 
+    let catalogLoaded = false;
+
+    // Ties every hero slide to the product catalog actually on screen, so the
+    // hero always shows available products with their real name, price and photo.
+    function bindHeroSlidesToProducts() {
+      const data = window.DiamondStoreData;
+      if (!data || typeof data.mergeHeroSlides !== 'function') return;
+      const products = state.products || [];
+      if (!products.length) return;
+      const slides = Array.isArray(state.heroSlides) ? state.heroSlides : [];
+      let merged = slides.length ? data.mergeHeroSlides(slides, products, state.settings) : [];
+      if (!merged.length && typeof DEFAULT_HERO_SLIDES !== 'undefined') {
+        merged = data.mergeHeroSlides(DEFAULT_HERO_SLIDES, products, state.settings);
+      }
+      if (!merged.length) return;
+      state.heroSlides = merged;
+      state.activeHeroSlide = Math.min(state.activeHeroSlide || 0, merged.length - 1);
+      if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
+    }
+
     // Shell first (hero, nav, settings, reviews, copy) so the top of the page
     // paints in a few hundred ms instead of waiting for the whole catalog.
     const shellReady = window.DiamondStoreData.loadShell().then(shell => {
@@ -497,7 +518,8 @@ function loadAllStoreData() {
       applyDynamicCMSSettings();
       renderHeaderCategoriesNav();
       renderEditableSiteSections();
-      if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
+      if (catalogLoaded) bindHeroSlidesToProducts();
+      else if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
       revealHeroPending();
     }).catch(err => {
       console.warn('[Diamond] Shell sync notice:', err);
@@ -520,12 +542,10 @@ function loadAllStoreData() {
       window.DiamondStoreData.loadShell().then(shell => {
         if (!shell || !Array.isArray(shell.heroSlides) || !shell.heroSlides.length) return;
         if (shell.settings) state.settings = shell.settings;
-        state.heroSlides = typeof window.DiamondStoreData.mergeHeroSlides === 'function'
-          ? window.DiamondStoreData.mergeHeroSlides(shell.heroSlides, state.products || [], state.settings)
-          : shell.heroSlides;
-        if (!state.heroSlides.length) return;
-        state.activeHeroSlide = Math.min(state.activeHeroSlide || 0, state.heroSlides.length - 1);
-        if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
+        state.heroSlides = shell.heroSlides;
+        if (state.products && state.products.length) bindHeroSlidesToProducts();
+        else if (!state.heroSlides.length) return;
+        else if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
       }).catch(() => {});
     });
 
@@ -537,10 +557,8 @@ function loadAllStoreData() {
         applyRealRatings();
         sanitizeStoredSelections();
         syncPriceSliderBounds();
-        if (typeof window.DiamondStoreData.mergeHeroSlides === 'function' && Array.isArray(state.heroSlides) && state.heroSlides.length) {
-          state.heroSlides = window.DiamondStoreData.mergeHeroSlides(state.heroSlides, state.products, state.settings);
-          if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
-        }
+        catalogLoaded = true;
+        bindHeroSlidesToProducts();
         applyDynamicCMSSettings();
         renderEditableSiteSections();
       }
@@ -951,6 +969,12 @@ function initHeroShowcase() {
   // price badge, but not simply because the cursor is over the stage.
   pauseHeroWhileHovering(document.getElementById('heroNavStrip'));
   pauseHeroWhileHovering(document.getElementById('heroFloatPriceBadge'));
+  const heroSection = document.getElementById('heroShowcaseSection');
+  if (heroSection) {
+    ['pointerdown', 'keydown', 'wheel'].forEach(type => {
+      heroSection.addEventListener(type, () => { state.heroEngaged = true; }, { passive: true });
+    });
+  }
 
   let isDraggingStage = false;
   let dragStartX = 0;
@@ -1030,6 +1054,7 @@ function initHeroShowcase() {
   let touchStartX = 0;
   let touchStartY = 0;
   stage.addEventListener('touchstart', (e) => {
+    state.heroEngaged = true;
     state.heroPaused = true;
     touchStartX = e.changedTouches[0]?.clientX || 0;
     touchStartY = e.changedTouches[0]?.clientY || 0;
@@ -1064,6 +1089,8 @@ const HERO_CYCLE_MS = 6500;
 function startHeroLoop() {
   clearInterval(state.heroTimer);
   state.heroTimer = setInterval(() => {
+    // Stay on the first product until the visitor touches the hero.
+    if (!state.heroEngaged) return;
     // Never advance while the tab is hidden or the visitor is choosing a slide.
     if (state.heroPaused || document.hidden) return;
     const slides = state.heroSlides.length ? state.heroSlides : DEFAULT_HERO_SLIDES;
@@ -1075,13 +1102,14 @@ function startHeroLoop() {
 
 function pauseHeroWhileHovering(el) {
   if (!el) return;
-  el.addEventListener('mouseenter', () => { state.heroPaused = true; });
+  el.addEventListener('mouseenter', () => { state.heroEngaged = true; state.heroPaused = true; });
   el.addEventListener('mouseleave', () => { state.heroPaused = false; });
-  el.addEventListener('focusin', () => { state.heroPaused = true; });
+  el.addEventListener('focusin', () => { state.heroEngaged = true; state.heroPaused = true; });
   el.addEventListener('focusout', () => { state.heroPaused = false; });
 }
 
 window.stepHeroSlide = function(delta) {
+  state.heroEngaged = true;
   const slides = state.heroSlides.length ? state.heroSlides : DEFAULT_HERO_SLIDES;
   const next = (state.activeHeroSlide + delta + slides.length) % slides.length;
   renderHeroSlide(next);
