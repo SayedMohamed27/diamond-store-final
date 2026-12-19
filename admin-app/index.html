@@ -11,11 +11,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261212u" />
+  <link rel="stylesheet" href="styles.css?v=20261219c" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="../product-reviews.js?v=20261212m"></script>
-  <script defer src="analytics.js?v=20261219a"></script>
+  <script defer src="analytics.js?v=20261219c"></script>
   <script defer src="app.js?v=20261219a"></script>
 </head>
 <body>
@@ -635,57 +635,65 @@
           </div>
         </div>
 
+        <nav class="an-subnav" role="tablist" aria-label="أدوات التحليلات">
+          <button type="button" class="an-subnav-btn active" data-an-tool="profit" role="tab" aria-selected="true" aria-controls="anPaneProfit"><i class="fa-solid fa-scale-balanced"></i> الأرباح والإنفاق</button>
+          <button type="button" class="an-subnav-btn" data-an-tool="orders" role="tab" aria-selected="false" aria-controls="anPaneOrders"><i class="fa-solid fa-list-check"></i> الطلبات والمحافظات</button>
+          <button type="button" class="an-subnav-btn" data-an-tool="products" role="tab" aria-selected="false" aria-controls="anPaneProducts"><i class="fa-solid fa-fire"></i> المنتجات الأكثر مبيعًا</button>
+          <button type="button" class="an-subnav-btn" data-an-tool="ledger" role="tab" aria-selected="false" aria-controls="anPaneLedger"><i class="fa-solid fa-book-open"></i> الحسابات</button>
+        </nav>
+
+        <div class="an-pane active" id="anPaneProfit" data-an-pane="profit" role="tabpanel">
         <div class="kpi-grid an-kpi-grid">
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="revenue" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات المبيعات">
             <div class="kpi-icon green"><i class="fa-solid fa-wallet"></i></div>
             <div>
               <div class="kpi-value" id="anKpiRevenue">0 ج.م</div>
               <div class="kpi-label">المبيعات</div>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="orders" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات الطلبات">
             <div class="kpi-icon blue"><i class="fa-solid fa-bag-shopping"></i></div>
             <div>
               <div class="kpi-value" id="anKpiOrders">0</div>
               <div class="kpi-label">الطلبات النشطة</div>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="aov" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات متوسط قيمة الطلب">
             <div class="kpi-icon orange"><i class="fa-solid fa-receipt"></i></div>
             <div>
               <div class="kpi-value" id="anKpiAov">0 ج.م</div>
               <div class="kpi-label">متوسط قيمة الطلب</div>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="cogs" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات تكلفة البضاعة">
             <div class="kpi-icon amber"><i class="fa-solid fa-boxes-packing"></i></div>
             <div>
               <div class="kpi-value" id="anKpiCogs">0 ج.م</div>
               <div class="kpi-label">تكلفة البضاعة المباعة</div>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="ads" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات الإعلانات">
             <div class="kpi-icon blue"><i class="fa-solid fa-bullhorn"></i></div>
             <div>
               <div class="kpi-value" id="anKpiAds">0 ج.م</div>
               <div class="kpi-label">الإنفاق على الإعلانات</div>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="shipping" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات الشحن">
             <div class="kpi-icon amber"><i class="fa-solid fa-truck-fast"></i></div>
             <div>
               <div class="kpi-value" id="anKpiShipping">0 ج.م</div>
               <div class="kpi-label">مصاريف الشحن</div>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="profit" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات صافي الربح">
             <div class="kpi-icon green"><i class="fa-solid fa-sack-dollar"></i></div>
             <div>
               <div class="kpi-value" id="anKpiProfit">0 ج.م</div>
               <div class="kpi-label">صافي الربح</div>
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card an-metric-card" data-an-metric="margin" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات هامش الربح">
             <div class="kpi-icon orange"><i class="fa-solid fa-percent"></i></div>
             <div>
               <div class="kpi-value" id="anKpiMargin">0%</div>
@@ -694,8 +702,9 @@
           </div>
         </div>
 
-        <div class="an-two-col">
-          <div class="section-card">
+        <div class="section-card an-kpi-detail" id="anKpiDetail" hidden aria-live="polite"></div>
+
+        <div class="section-card">
             <div class="section-header">
               <h2><i class="fa-solid fa-scale-balanced"></i> تحليل الإنفاق والربحية</h2>
             </div>
@@ -714,7 +723,9 @@
               <div><span>الطلبات الملغاة</span><strong id="anCancelled">0</strong></div>
             </div>
           </div>
+        </div>
 
+        <div class="an-pane" id="anPaneOrders" data-an-pane="orders" role="tabpanel">
           <div class="section-card">
             <div class="section-header">
               <h2><i class="fa-solid fa-list-check"></i> توزيع حالات الطلبات</h2>
@@ -739,7 +750,8 @@
           </div>
         </div>
 
-        <div class="section-card">
+        <div class="an-pane" id="anPaneProducts" data-an-pane="products" role="tabpanel">
+          <div class="section-card">
           <div class="section-header">
             <h2><i class="fa-solid fa-fire"></i> المنتجات الأكثر مبيعًا</h2>
             <span class="muted an-header-note" id="anProductsCount"></span>
@@ -762,9 +774,11 @@
               </tbody>
             </table>
           </div>
+          </div>
         </div>
 
-        <div class="section-card">
+        <div class="an-pane" id="anPaneLedger" data-an-pane="ledger" role="tabpanel">
+          <div class="section-card">
           <div class="section-header">
             <h2><i class="fa-solid fa-book-open"></i> <span id="anLedgerTitle">الحسابات الشهرية</span></h2>
             <span class="muted an-header-note">اضغط على أي صف لعرض تفاصيله</span>
@@ -786,6 +800,7 @@
                 <tr><td colspan="7" class="an-table-empty">جارٍ التحميل...</td></tr>
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       </section>

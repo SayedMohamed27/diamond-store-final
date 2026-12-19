@@ -38,18 +38,25 @@
       </div>
     </div>
 
-    <div class="kpi-grid an-kpi-grid">
-      <div class="kpi-card"><div class="kpi-icon green"><i class="fa-solid fa-wallet"></i></div><div><div class="kpi-value" id="anKpiRevenue">0</div><div class="kpi-label">المبيعات</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon blue"><i class="fa-solid fa-bag-shopping"></i></div><div><div class="kpi-value" id="anKpiOrders">0</div><div class="kpi-label">الطلبات النشطة</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon orange"><i class="fa-solid fa-receipt"></i></div><div><div class="kpi-value" id="anKpiAov">0</div><div class="kpi-label">متوسط قيمة الطلب</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon amber"><i class="fa-solid fa-boxes-packing"></i></div><div><div class="kpi-value" id="anKpiCogs">0</div><div class="kpi-label">تكلفة البضاعة المباعة</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon blue"><i class="fa-solid fa-bullhorn"></i></div><div><div class="kpi-value" id="anKpiAds">0</div><div class="kpi-label">الإنفاق على الإعلانات</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon amber"><i class="fa-solid fa-truck-fast"></i></div><div><div class="kpi-value" id="anKpiShipping">0</div><div class="kpi-label">مصاريف الشحن</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon green"><i class="fa-solid fa-sack-dollar"></i></div><div><div class="kpi-value" id="anKpiProfit">0</div><div class="kpi-label">صافي الربح</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon orange"><i class="fa-solid fa-percent"></i></div><div><div class="kpi-value" id="anKpiMargin">0%</div><div class="kpi-label">هامش الربح</div></div></div>
-    </div>
+    <nav class="an-subnav" role="tablist" aria-label="أدوات التحليلات">
+      <button type="button" class="an-subnav-btn" data-an-tool="profit" role="tab" aria-selected="false"><i class="fa-solid fa-scale-balanced"></i> الأرباح والإنفاق</button>
+      <button type="button" class="an-subnav-btn" data-an-tool="orders" role="tab" aria-selected="false"><i class="fa-solid fa-list-check"></i> الطلبات والمحافظات</button>
+      <button type="button" class="an-subnav-btn" data-an-tool="products" role="tab" aria-selected="false"><i class="fa-solid fa-fire"></i> المنتجات الأكثر مبيعًا</button>
+      <button type="button" class="an-subnav-btn active" data-an-tool="ledger" role="tab" aria-selected="true"><i class="fa-solid fa-book-open"></i> الحسابات</button>
+    </nav>
 
-    <div class="an-two-col">
+    <div class="an-pane active" id="anPaneProfit" data-an-pane="profit" role="tabpanel" hidden>
+      <div class="kpi-grid an-kpi-grid">
+        <div class="kpi-card an-metric-card" data-an-metric="revenue" role="button" tabindex="0" aria-pressed="false" title="المبيعات"><div class="kpi-icon green"><i class="fa-solid fa-wallet"></i></div><div><div class="kpi-value" id="anKpiRevenue">0</div><div class="kpi-label">المبيعات</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="orders" role="button" tabindex="0" aria-pressed="false" title="الطلبات"><div class="kpi-icon blue"><i class="fa-solid fa-bag-shopping"></i></div><div><div class="kpi-value" id="anKpiOrders">0</div><div class="kpi-label">الطلبات النشطة</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="aov" role="button" tabindex="0" aria-pressed="false" title="متوسط قيمة الطلب"><div class="kpi-icon orange"><i class="fa-solid fa-receipt"></i></div><div><div class="kpi-value" id="anKpiAov">0</div><div class="kpi-label">متوسط قيمة الطلب</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="cogs" role="button" tabindex="0" aria-pressed="false" title="تكلفة البضاعة"><div class="kpi-icon amber"><i class="fa-solid fa-boxes-packing"></i></div><div><div class="kpi-value" id="anKpiCogs">0</div><div class="kpi-label">تكلفة البضاعة المباعة</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="ads" role="button" tabindex="0" aria-pressed="false" title="الإعلانات"><div class="kpi-icon blue"><i class="fa-solid fa-bullhorn"></i></div><div><div class="kpi-value" id="anKpiAds">0</div><div class="kpi-label">الإنفاق على الإعلانات</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="shipping" role="button" tabindex="0" aria-pressed="false" title="الشحن"><div class="kpi-icon amber"><i class="fa-solid fa-truck-fast"></i></div><div><div class="kpi-value" id="anKpiShipping">0</div><div class="kpi-label">مصاريف الشحن</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="profit" role="button" tabindex="0" aria-pressed="false" title="صافي الربح"><div class="kpi-icon green"><i class="fa-solid fa-sack-dollar"></i></div><div><div class="kpi-value" id="anKpiProfit">0</div><div class="kpi-label">صافي الربح</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="margin" role="button" tabindex="0" aria-pressed="false" title="هامش الربح"><div class="kpi-icon orange"><i class="fa-solid fa-percent"></i></div><div><div class="kpi-value" id="anKpiMargin">0%</div><div class="kpi-label">هامش الربح</div></div></div>
+      </div>
+      <div class="section-card an-kpi-detail" id="anKpiDetail" hidden aria-live="polite"></div>
       <div class="section-card">
         <div class="section-header"><h2>تحليل الإنفاق والربحية</h2></div>
         <div id="anBreakdownBars" class="acc-bars an-bars"></div>
@@ -67,6 +74,9 @@
           <div><span>الطلبات الملغاة</span><strong id="anCancelled">0</strong></div>
         </div>
       </div>
+    </div>
+
+    <div class="an-pane" id="anPaneOrders" data-an-pane="orders" role="tabpanel" hidden>
       <div class="section-card">
         <div class="section-header"><h2>توزيع حالات الطلبات</h2><span class="muted an-header-note" id="anStatusTotal"></span></div>
         <div id="anStatusBars" class="acc-bars an-bars"></div>
@@ -75,14 +85,18 @@
       </div>
     </div>
 
-    <div class="section-card">
-      <div class="section-header"><h2>المنتجات الأكثر مبيعًا</h2><span class="muted an-header-note" id="anProductsCount"></span></div>
-      <div class="table-responsive"><table class="an-table"><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>الطلبات</th><th>المبيعات</th><th>الربح</th><th>الحصة</th></tr></thead><tbody id="anProductsBody"></tbody></table></div>
+    <div class="an-pane" id="anPaneProducts" data-an-pane="products" role="tabpanel" hidden>
+      <div class="section-card">
+        <div class="section-header"><h2>المنتجات الأكثر مبيعًا</h2><span class="muted an-header-note" id="anProductsCount"></span></div>
+        <div class="table-responsive"><table class="an-table"><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>الطلبات</th><th>المبيعات</th><th>الربح</th><th>الحصة</th></tr></thead><tbody id="anProductsBody"></tbody></table></div>
+      </div>
     </div>
 
-    <div class="section-card">
-      <div class="section-header"><h2><span id="anLedgerTitle">الحسابات الشهرية</span></h2></div>
-      <div class="table-responsive"><table class="an-table"><thead><tr><th id="anLedgerCol">الشهر</th><th>الطلبات</th><th>المبيعات</th><th>تكلفة البضاعة</th><th>المصاريف</th><th>صافي الربح</th><th>الهامش</th></tr></thead><tbody id="anLedgerBody"></tbody></table></div>
+    <div class="an-pane active" id="anPaneLedger" data-an-pane="ledger" role="tabpanel">
+      <div class="section-card">
+        <div class="section-header"><h2><span id="anLedgerTitle">الحسابات الشهرية</span></h2></div>
+        <div class="table-responsive"><table class="an-table"><thead><tr><th id="anLedgerCol">الشهر</th><th>الطلبات</th><th>المبيعات</th><th>تكلفة البضاعة</th><th>المصاريف</th><th>صافي الربح</th><th>الهامش</th></tr></thead><tbody id="anLedgerBody"></tbody></table></div>
+      </div>
     </div>
   </main>
   <script src="admin-app/analytics.js"></script>
@@ -109,6 +123,7 @@
       { expense_date: "2026-12-17", category: "packaging", amount: 30 },
       { expense_date: "2026-11-05", category: "ads", amount: 50 }
     ];
+    window.DiamondAnalytics.state.tool = "ledger";
     window.DiamondAnalytics.init({
       getData: function () {
         return { orders: orders, orderItems: orderItems, products: products, expenses: expenses };

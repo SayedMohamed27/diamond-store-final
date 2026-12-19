@@ -126,4 +126,39 @@ test("admin dashboard: analytics tab and engine are wired", () => {
   assert.ok(html.includes('id="tab-analytics"'), "analytics tab section missing");
   assert.ok(html.includes("analytics.js"), "analytics script not included");
   assert.ok(app.includes("DiamondAnalytics.render"), "analytics render hook missing");
+  for (const tool of ["profit", "orders", "products", "ledger"]) {
+    assert.ok(html.includes(`data-an-tool="${tool}"`), `analytics tool button missing: ${tool}`);
+    assert.ok(html.includes(`data-an-pane="${tool}"`), `analytics pane missing: ${tool}`);
+  }
+  const engine = read("admin-app/analytics.js");
+  assert.ok(engine.includes("syncTools"), "analytics tool switching missing");
+  for (const metric of ["revenue", "orders", "aov", "cogs", "ads", "shipping", "profit", "margin"]) {
+    assert.ok(html.includes(`data-an-metric="${metric}"`), `analytics metric card missing: ${metric}`);
+  }
+  assert.ok(html.includes('id="anKpiDetail"'), "analytics KPI detail holder missing");
+});
+
+test("KPI detail is built for every metric and rejects unknown ones", () => {
+  const { buildAnalytics, buildKpiDetail } = loadAnalytics();
+  const orders = [
+    { id: "o1", created_at: "2026-12-19T10:00:00Z", status: "تم التوصيل", total: 1000, shipping: 60, paid_amount: 1000, gov: "القاهرة" },
+    { id: "o2", created_at: "2026-11-10T10:00:00Z", status: "تم التوصيل", total: 700, shipping: 50, paid_amount: 700, gov: "الجيزة" }
+  ];
+  const orderItems = [
+    { order_id: "o1", product_id: "p1", qty: 1, line_total: 1000 },
+    { order_id: "o2", product_id: "p2", qty: 1, line_total: 700 }
+  ];
+  const products = [
+    { id: "p1", name: "خلاط", cost_price: 300 },
+    { id: "p2", name: "غلاية", cost_price: 500 }
+  ];
+  const expenses = [{ expense_date: "2026-12-19", category: "ads", amount: 100 }];
+  const result = buildAnalytics({ orders, orderItems, products, expenses, mode: "month", anchor: "2026-12", now: new Date("2026-12-19T12:00:00Z") });
+  for (const metric of ["revenue", "orders", "aov", "cogs", "ads", "shipping", "profit", "margin"]) {
+    const d = buildKpiDetail(result, metric);
+    assert.ok(d && d.title && d.stats.length >= 4, `detail missing for ${metric}`);
+    assert.ok(Array.isArray(d.rows) && d.rows.length > 0, `detail rows missing for ${metric}`);
+    assert.ok(d.rows.every(r => typeof r.label === "string" && Number.isFinite(r.value)), `bad row for ${metric}`);
+  }
+  assert.equal(buildKpiDetail(result, "unknown"), null);
 });

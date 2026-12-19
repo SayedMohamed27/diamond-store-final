@@ -387,6 +387,204 @@
     };
   }
 
+  const KPI_METRICS = ["revenue", "orders", "aov", "cogs", "ads", "shipping", "profit", "margin"];
+
+  function pickPeriod(series, field, pickMax, onlyWithRevenue) {
+    const rows = series.filter(r => (!onlyWithRevenue || r.revenue > 0) && Number.isFinite(num(r[field])));
+    if (!rows.length) return null;
+    return rows.reduce((best, row) => {
+      if (!best) return row;
+      return pickMax ? (num(row[field]) > num(best[field]) ? row : best)
+        : (num(row[field]) < num(best[field]) ? row : best);
+    }, null);
+  }
+
+  function buildKpiDetail(result, metric) {
+    if (!result || !KPI_METRICS.includes(metric)) return null;
+    const k = result.kpis;
+    const series = result.series || [];
+    const topProduct = (result.topProducts || [])[0] || null;
+    const topGov = (result.governorates || [])[0] || null;
+    const topStatus = (result.statusBreakdown || [])[0] || null;
+    const bestRevenue = pickPeriod(series, "revenue", true);
+    const bestOrders = pickPeriod(series, "orders", true);
+    const bestAov = pickPeriod(series, "aov", true, true);
+    const worstAov = pickPeriod(series, "aov", false, true);
+    const bestAds = pickPeriod(series, "ads", true);
+    const bestShipping = pickPeriod(series, "shipping", true);
+    const bestProfit = pickPeriod(series, "profit", true);
+    const worstProfit = pickPeriod(series, "profit", false);
+    const bestMargin = pickPeriod(series, "marginPct", true, true);
+    const worstMargin = pickPeriod(series, "marginPct", false, true);
+    const costliest = [...(result.topProducts || [])].sort((a, b) => b.cost - a.cost)[0] || null;
+
+    const periodStat = (label, row, field, kind) => ({
+      label,
+      kind: "text",
+      value: row ? `${row.label}: ${formatKind(row[field], kind)}` : "لا توجد بيانات"
+    });
+
+    let title = "";
+    let subtitle = "";
+    let stats = [];
+    let field = "revenue";
+    let extraField = "orders";
+    let extraKind = "num";
+    let extraLabel = "الطلبات";
+    let primaryKind = "money";
+    let primaryLabel = "المبيعات";
+
+    switch (metric) {
+      case "revenue":
+        title = "إحصائيات المبيعات";
+        subtitle = "تفصيل المبيعات داخل الفترة المختارة";
+        stats = [
+          { label: "إجمالي المبيعات", value: k.revenue, kind: "money" },
+          { label: "الطلبات النشطة", value: k.orders, kind: "num" },
+          { label: "متوسط قيمة الطلب", value: k.aov, kind: "money" },
+          { label: "المحصّل", value: k.collected, kind: "money" },
+          { label: "مستحق للتحصيل", value: k.outstanding, kind: "money" },
+          { label: "الطلبات الملغاة", value: k.cancelled, kind: "num" },
+          { label: "نسبة الإلغاء", value: k.cancellationRatePct, kind: "pct" },
+          periodStat("أعلى فترة مبيعًا", bestRevenue, "revenue", "money"),
+          { label: "أعلى محافظة", value: topGov ? `${topGov.gov} (${fmtMoney(topGov.revenue)})` : "لا توجد بيانات", kind: "text" },
+          { label: "أفضل منتج", value: topProduct ? `${topProduct.name} (${fmtMoney(topProduct.revenue)})` : "لا توجد بيانات", kind: "text" }
+        ];
+        field = "revenue"; extraField = "orders"; extraKind = "num"; extraLabel = "الطلبات";
+        primaryKind = "money"; primaryLabel = "المبيعات";
+        break;
+      case "orders":
+        title = "إحصائيات الطلبات";
+        subtitle = "أعداد وحالات الطلبات في الفترة";
+        stats = [
+          { label: "إجمالي الطلبات", value: k.allOrders, kind: "num" },
+          { label: "الطلبات النشطة", value: k.orders, kind: "num" },
+          { label: "الطلبات الملغاة", value: k.cancelled, kind: "num" },
+          { label: "نسبة الإلغاء", value: k.cancellationRatePct, kind: "pct" },
+          { label: "متوسط قيمة الطلب", value: k.aov, kind: "money" },
+          { label: "أكثر حالة", value: topStatus ? `${topStatus.status} (${fmtNumber(topStatus.count)})` : "لا توجد بيانات", kind: "text" },
+          { label: "أعلى محافظة", value: topGov ? `${topGov.gov} (${fmtNumber(topGov.orders)} طلب)` : "لا توجد بيانات", kind: "text" },
+          periodStat("أكثر فترة طلبات", bestOrders, "orders", "num")
+        ];
+        field = "orders"; extraField = "revenue"; extraKind = "money"; extraLabel = "المبيعات";
+        primaryKind = "num"; primaryLabel = "الطلبات";
+        break;
+      case "aov":
+        title = "إحصائيات متوسط قيمة الطلب";
+        subtitle = "متوسط قيمة الطلب مقارنة بالفترات";
+        stats = [
+          { label: "متوسط قيمة الطلب", value: k.aov, kind: "money" },
+          { label: "الطلبات النشطة", value: k.orders, kind: "num" },
+          { label: "إجمالي المبيعات", value: k.revenue, kind: "money" },
+          periodStat("أعلى فترة", bestAov, "aov", "money"),
+          periodStat("أقل فترة", worstAov, "aov", "money")
+        ];
+        field = "aov"; extraField = "orders"; extraKind = "num"; extraLabel = "الطلبات";
+        primaryKind = "money"; primaryLabel = "متوسط الطلب";
+        break;
+      case "cogs":
+        title = "إحصائيات تكلفة البضاعة المباعة";
+        subtitle = "تكلفة المنتجات المباعة وأثرها على الربح";
+        stats = [
+          { label: "تكلفة البضاعة", value: k.cogs, kind: "money" },
+          { label: "نسبتها من المبيعات", value: k.revenue > 0 ? (k.cogs / k.revenue) * 100 : 0, kind: "pct" },
+          { label: "الربح الإجمالي", value: k.grossProfit, kind: "money" },
+          { label: "هامش الربح الإجمالي", value: k.grossMarginPct, kind: "pct" },
+          { label: "أعلى منتج تكلفة", value: costliest ? `${costliest.name} (${fmtMoney(costliest.cost)})` : "لا توجد بيانات", kind: "text" }
+        ];
+        field = "cogs"; extraField = "revenue"; extraKind = "money"; extraLabel = "المبيعات";
+        primaryKind = "money"; primaryLabel = "تكلفة البضاعة";
+        break;
+      case "ads":
+        title = "إحصائيات الإنفاق على الإعلانات";
+        subtitle = "الإنفاق الإعلاني وعائده";
+        stats = [
+          { label: "الإنفاق على الإعلانات", value: k.adsSpend, kind: "money" },
+          { label: "نسبته من المبيعات", value: k.adCostPct, kind: "pct" },
+          { label: "ROAS", value: k.roas == null ? "—" : (Math.round(k.roas * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "x", kind: "text" },
+          { label: "صافي الربح", value: k.netProfit, kind: "money" },
+          { label: "إجمالي المصاريف", value: k.totalExpenses, kind: "money" },
+          periodStat("أعلى فترة إعلانات", bestAds, "ads", "money")
+        ];
+        field = "ads"; extraField = "revenue"; extraKind = "money"; extraLabel = "المبيعات";
+        primaryKind = "money"; primaryLabel = "الإعلانات";
+        break;
+      case "shipping":
+        title = "إحصائيات الشحن";
+        subtitle = "مصاريف الشحن وما تم تحصيله من العملاء";
+        stats = [
+          { label: "مصاريف الشحن", value: k.shippingSpend, kind: "money" },
+          { label: "شحن محصّل", value: k.shippingCollected, kind: "money" },
+          { label: "صافي الشحن", value: k.shippingNet, kind: "money" },
+          { label: "نسبة الشحن من المبيعات", value: k.revenue > 0 ? (k.shippingSpend / k.revenue) * 100 : 0, kind: "pct" },
+          { label: "عدد الطلبات النشطة", value: k.orders, kind: "num" },
+          periodStat("أعلى فترة شحن", bestShipping, "shipping", "money")
+        ];
+        field = "shipping"; extraField = "revenue"; extraKind = "money"; extraLabel = "المبيعات";
+        primaryKind = "money"; primaryLabel = "الشحن";
+        break;
+      case "profit":
+        title = "إحصائيات صافي الربح";
+        subtitle = "الربح بعد تكلفة البضاعة وكل المصاريف";
+        stats = [
+          { label: "صافي الربح", value: k.netProfit, kind: "money" },
+          { label: "هامش الربح", value: k.marginPct, kind: "pct" },
+          { label: "الربح الإجمالي", value: k.grossProfit, kind: "money" },
+          { label: "إجمالي المصاريف", value: k.totalExpenses, kind: "money" },
+          periodStat("أعلى فترة ربح", bestProfit, "profit", "money"),
+          periodStat("أقل فترة ربح", worstProfit, "profit", "money")
+        ];
+        field = "profit"; extraField = "revenue"; extraKind = "money"; extraLabel = "المبيعات";
+        primaryKind = "money"; primaryLabel = "صافي الربح";
+        break;
+      case "margin":
+        title = "إحصائيات هامش الربح";
+        subtitle = "نسبة الربح من المبيعات";
+        stats = [
+          { label: "هامش الربح", value: k.marginPct, kind: "pct" },
+          { label: "هامش الربح الإجمالي", value: k.grossMarginPct, kind: "pct" },
+          { label: "صافي الربح", value: k.netProfit, kind: "money" },
+          { label: "الربح الإجمالي", value: k.grossProfit, kind: "money" },
+          periodStat("أفضل فترة", bestMargin, "marginPct", "pct"),
+          periodStat("أضعف فترة", worstMargin, "marginPct", "pct")
+        ];
+        field = "marginPct"; extraField = "profit"; extraKind = "money"; extraLabel = "صافي الربح";
+        primaryKind = "pct"; primaryLabel = "الهامش";
+        break;
+      default:
+        return null;
+    }
+
+    const rows = series
+      .filter(r => num(r[field]) !== 0 || num(r[extraField]) !== 0)
+      .slice(-8)
+      .map(r => ({
+        key: r.key,
+        label: r.label,
+        value: r[field],
+        secondary: r[extraField]
+      }));
+
+    return {
+      metric,
+      title,
+      subtitle,
+      stats,
+      rows,
+      primaryLabel,
+      primaryKind,
+      secondaryLabel: extraLabel,
+      secondaryKind: extraKind
+    };
+  }
+
+  function formatKind(value, kind) {
+    if (kind === "money") return fmtMoney(value);
+    if (kind === "pct") return fmtPct(value);
+    if (kind === "num") return fmtNumber(value);
+    return String(value == null ? "—" : value);
+  }
+
   // ==========================================================================
   // RENDERING
   // ==========================================================================
@@ -426,7 +624,7 @@
     monthKey,
     yearKey,
     defaultAnchor,
-    state: { mode: "month", anchors: {} },
+    state: { mode: "month", tool: "profit", metric: null, anchors: {} },
     _options: null,
     _bound: false
   };
@@ -474,10 +672,46 @@
     }
   }
 
+  function syncTools() {
+    const tool = analytics.state.tool || "profit";
+    document.querySelectorAll(".an-subnav-btn").forEach(btn => {
+      const active = btn.getAttribute("data-an-tool") === tool;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll(".an-pane").forEach(pane => {
+      const active = pane.getAttribute("data-an-pane") === tool;
+      pane.classList.toggle("active", active);
+      pane.hidden = !active;
+    });
+  }
+
+  function setTool(tool) {
+    if (!["profit", "orders", "products", "ledger"].includes(tool)) return;
+    analytics.state.tool = tool;
+    syncTools();
+  }
+
+  function syncMetrics() {
+    const metric = analytics.state.metric || null;
+    document.querySelectorAll(".an-metric-card").forEach(card => {
+      const active = card.getAttribute("data-an-metric") === metric;
+      card.classList.toggle("active", active);
+      card.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function setMetric(metric) {
+    if (!KPI_METRICS.includes(metric)) return;
+    analytics.state.metric = analytics.state.metric === metric ? null : metric;
+    render();
+  }
+
   function render() {
     const root = q("tab-analytics");
     if (!root) return;
     syncControls();
+    syncTools();
     const mode = analytics.state.mode;
     const anchor = currentAnchor();
     analytics.state.anchors[mode] = anchor;
@@ -530,11 +764,52 @@
     setText("anOutstanding", fmtMoney(k.outstanding));
     setText("anCancelled", `${fmtNumber(k.cancelled)} طلب (${fmtPct(k.cancellationRatePct)})`);
 
+    renderKpiDetail(result);
     renderBreakdown(k);
     renderProducts(result.topProducts);
     renderLedger(result, mode);
     renderStatus(result.statusBreakdown, k.allOrders);
     renderGovernorates(result.governorates);
+  }
+
+  function renderKpiDetail(result) {
+    const holder = q("anKpiDetail");
+    syncMetrics();
+    if (!holder) return;
+    const detail = buildKpiDetail(result, analytics.state.metric);
+    if (!detail) {
+      holder.hidden = true;
+      holder.innerHTML = "";
+      return;
+    }
+    const statsHtml = detail.stats.map(s => `
+      <div class="an-detail-stat">
+        <span>${esc(s.label)}</span>
+        <strong class="${s.kind === "text" ? "an-text" : toneClass(Number(s.value))}">${esc(formatKind(s.value, s.kind))}</strong>
+      </div>`).join("");
+    const rowsHtml = detail.rows.length
+      ? `<div class="table-responsive"><table class="an-table an-detail-table">
+          <thead><tr><th>الفترة</th><th>${esc(detail.primaryLabel)}</th><th>${esc(detail.secondaryLabel)}</th></tr></thead>
+          <tbody>${detail.rows.map(r => `
+            <tr class="${r.key === currentAnchor() ? "is-current" : ""}">
+              <td><strong>${esc(r.label)}</strong></td>
+              <td class="an-num">${esc(formatKind(r.value, detail.primaryKind))}</td>
+              <td class="an-num">${esc(formatKind(r.secondary, detail.secondaryKind))}</td>
+            </tr>`).join("")}</tbody>
+        </table></div>`
+      : '<p class="an-empty">لا توجد بيانات في الفترات السابقة لهذا المؤشر.</p>';
+    holder.hidden = false;
+    holder.innerHTML = `
+      <div class="an-detail-head">
+        <div>
+          <h3>${esc(detail.title)}</h3>
+          <p class="muted">${esc(detail.subtitle)}</p>
+        </div>
+        <button type="button" class="an-detail-close" id="anDetailClose" aria-label="إغلاق التفاصيل"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="an-detail-stats">${statsHtml}</div>
+      <h4 class="accounting-subtitle">التفصيل حسب الفترة</h4>
+      ${rowsHtml}`;
   }
 
   function renderBreakdown(k) {
@@ -738,6 +1013,27 @@
       btn.addEventListener("click", () => setMode(btn.getAttribute("data-mode")));
     });
 
+    document.querySelectorAll(".an-subnav-btn").forEach(btn => {
+      btn.addEventListener("click", () => setTool(btn.getAttribute("data-an-tool")));
+    });
+
+    document.querySelectorAll(".an-metric-card").forEach(card => {
+      const activate = () => setMetric(card.getAttribute("data-an-metric"));
+      card.addEventListener("click", activate);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activate();
+        }
+      });
+    });
+    q("anKpiDetail")?.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest("#anDetailClose")) {
+        analytics.state.metric = null;
+        render();
+      }
+    });
+
     const dayInput = q("anDay");
     const monthInput = q("anMonth");
     const yearInput = q("anYear");
@@ -805,6 +1101,9 @@
 
   analytics.render = render;
   analytics.setMode = setMode;
+  analytics.setTool = setTool;
+  analytics.setMetric = setMetric;
+  analytics.buildKpiDetail = buildKpiDetail;
   analytics.exportCsv = exportCsv;
 
   global.DiamondAnalytics = analytics;

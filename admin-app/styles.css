@@ -3532,7 +3532,7 @@ textarea:focus-visible {
 .an-mini-stats span {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: #5c4d40;
 }
 
 .an-mini-stats strong {
@@ -3621,4 +3621,133 @@ textarea:focus-visible {
   .an-ledger-row {
     transition: none !important;
   }
+}
+
+.an-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 6px;
+  border: 1px solid var(--border-soft, #eadfd5);
+  border-radius: 14px;
+  background: #fbf7f2;
+}
+.an-subnav-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-body, #3a2f26);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.86rem;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.an-subnav-btn:hover { background: #fff; }
+.an-subnav-btn:focus-visible,
+.an-subnav-btn:focus {
+  outline: 2px solid var(--brand, #c85a00);
+  outline-offset: 2px;
+}
+.an-subnav-btn.active {
+  background: #b55000;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(200, 90, 0, 0.25);
+}
+.an-pane { display: none; }
+.an-pane.active { display: block; animation: anPaneIn 0.2s ease; }
+.an-pane[hidden] { display: none !important; }
+@keyframes anPaneIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 640px) {
+  .an-subnav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px;
+  }
+  .an-subnav::-webkit-scrollbar { display: none; }
+  .an-subnav-btn { flex: 0 0 auto; font-size: 0.82rem; padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .an-pane.active { animation: none; }
+  .an-subnav-btn { transition: none; }
+}
+
+.an-metric-card {
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  border: 1.5px solid transparent;
+}
+.an-metric-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(43, 33, 24, 0.08); }
+.an-metric-card:focus-visible,
+.an-metric-card:focus {
+  outline: 2px solid var(--brand, #c85a00);
+  outline-offset: 2px;
+}
+.an-metric-card.active {
+  border-color: #b55000;
+  box-shadow: 0 10px 22px rgba(181, 80, 0, 0.18);
+  background: #fff8f1;
+}
+.an-kpi-detail { margin-bottom: 20px; }
+.an-kpi-detail[hidden] { display: none !important; }
+.an-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.an-detail-head h3 { margin: 0 0 4px; font-size: 1.05rem; color: var(--text-title, #1f1710); }
+.an-detail-head p { margin: 0; font-size: 0.86rem; }
+.an-detail-close {
+  border: 1px solid var(--border-soft, #eadfd5);
+  background: #fff;
+  color: var(--text-body, #3a2f26);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.an-detail-close:hover { background: #fbf3ea; }
+.an-detail-close:focus-visible,
+.an-detail-close:focus { outline: 2px solid var(--brand, #c85a00); outline-offset: 2px; }
+.an-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.an-detail-stat {
+  border: 1px solid var(--border-soft, #eadfd5);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fbf7f2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.an-detail-stat span { font-size: 0.78rem; color: #5c4d40; font-weight: 700; }
+.an-detail-stat strong { font-size: 0.98rem; color: var(--text-title, #1f1710); overflow-wrap: anywhere; }
+.an-detail-stat strong.an-pos { color: #1c7a45; }
+.an-detail-stat strong.an-neg { color: #b42318; }
+.an-detail-table tr.is-current td { background: #fff4e8; font-weight: 800; }
+.an-detail-table .an-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .an-detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .an-metric-card { transition: none; }
+  .an-metric-card:hover { transform: none; }
 }
