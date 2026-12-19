@@ -180,15 +180,22 @@ function productSeoTitle(product, storeName) {
 // URL (Supabase/GitHub storage) never leaves a broken-image icon on the page.
 const IMAGE_LAST_RESORT = 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';
 
-function imgFallbackOnError(fallback = 'assets/products/placeholder.jpg') {
+// Legacy rows saved before the switch to WebP still point at .jpg/.png copies
+// of the bundled images; send them to the WebP twin so no stored link 404s.
+function webpAssetUrl(url) {
+  return String(url || '').replace(/(assets\/(?!og-image\.|icons\/)[^"'\s?#]+)\.(?:jpe?g|png)(?=$|[?#])/i, '$1.webp');
+}
+
+function imgFallbackOnError(fallback = 'assets/products/placeholder.webp') {
+  fallback = webpAssetUrl(fallback);
   return `if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='${escapeHTML(fallback)}';}else{this.onerror=null;this.src='${IMAGE_LAST_RESORT}';}`;
 }
 
 function getSafeImageAttr(prod, customSrc = null) {
-  const primary = customSrc || prod.image || 'assets/products/airfryer.jpg';
+  const primary = webpAssetUrl(customSrc || prod.image || 'assets/products/airfryer.webp');
   // Prefer the product's own bundled copy before the shared banner: a square
   // placeholder is closer to the real shot than a wide hero banner.
-  const fallback = prod.fallbackImage || 'assets/products/placeholder.jpg';
+  const fallback = webpAssetUrl(prod.fallbackImage || 'assets/products/placeholder.webp');
   return `src="${escapeHTML(primary)}" onerror="${imgFallbackOnError(fallback)}" alt="${escapeHTML(prod.name)}" loading="lazy" decoding="async" width="600" height="600"`;
 }
 
@@ -1216,7 +1223,7 @@ function renderHeroSlide(index) {
              role="button" tabindex="0" aria-label="معاينة ${escapeHTML(item.model)}"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToHeroSlide(${idx})}">
           <div class="thumb-img-box">
-            <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.model)}" loading="lazy" decoding="async" width="80" height="80" onerror="${imgFallbackOnError()}" />
+            <img src="${escapeHTML(webpAssetUrl(item.image))}" alt="${escapeHTML(item.model)}" loading="lazy" decoding="async" width="80" height="80" onerror="${imgFallbackOnError()}" />
           </div>
           <div class="thumb-meta-col">
             <div class="thumb-sku-row">
@@ -2120,7 +2127,7 @@ function buildHero3DApplianceHTML(s) {
   // Show the slide's own product photo. A cutout is only used when the slide
   // actually has one — guessing `-cutout.png` from a .jpg URL 404s and made the
   // stage fall back to a different product's picture.
-  const heroImage = String(s.cutoutImage || s.cutout || s.image || linkedProduct?.image || '').trim();
+  const heroImage = webpAssetUrl(String(s.cutoutImage || s.cutout || s.image || linkedProduct?.image || '').trim());
   const heroImgTag = (alt) => `
         <img id="hero-img-${escapeHTML(s.productId)}"
              src="${escapeHTML(heroImage)}"
@@ -2658,8 +2665,8 @@ function buildCategoryGridGroups(cats) {
         query,
         sub: query ? label : '',
         icon: resolveSubItemIcon(sub, cat.icon || 'fa-cube'),
-        image: (pickBestImageProduct(matched, sub.label || cat.name, query) || {}).image
-          || (matched[0] && matched[0].image) || sub.image || cat.image || 'assets/logo.jpg',
+        image: webpAssetUrl((pickBestImageProduct(matched, sub.label || cat.name, query) || {}).image
+          || (matched[0] && matched[0].image) || sub.image || cat.image || 'assets/logo.webp'),
         count: matched.length
       };
     });
@@ -2722,7 +2729,7 @@ function renderCategoriesGrid() {
         </span>
       </span>
       <span class="cat-showcard-media">
-        <img src="${escapeHTML(it.image)}" alt="${escapeHTML(it.label)}" loading="lazy" decoding="async" width="240" height="240"
+        <img src="${escapeHTML(webpAssetUrl(it.image))}" alt="${escapeHTML(it.label)}" loading="lazy" decoding="async" width="240" height="240"
              onerror="this.onerror=null;this.remove();" />
         <i class="fa-solid ${it.icon}" aria-hidden="true"></i>
       </span>
@@ -3262,13 +3269,13 @@ function buildProductVideoTabHTML(product) {
                controls
                playsinline
                preload="metadata"
-               poster="${escapeHTML(product.image || 'assets/products/hero-showcase.jpg')}">
+               poster="${escapeHTML(webpAssetUrl(product.image) || 'assets/products/hero-showcase.webp')}">
           متصفحك لا يدعم تشغيل الفيديو المباشر.
         </video>
       `;
     } else if (embed.type === 'video') {
       playerHTML = `
-        <video class="pdp-video-native" controls playsinline preload="metadata" poster="${escapeHTML(product.image || 'assets/products/hero-showcase.jpg')}">
+        <video class="pdp-video-native" controls playsinline preload="metadata" poster="${escapeHTML(webpAssetUrl(product.image) || 'assets/products/hero-showcase.webp')}">
           <source src="${escapeHTML(embed.src)}" />
           متصفحك لا يدعم تشغيل الفيديو المباشر.
         </video>
@@ -3415,7 +3422,7 @@ async function initProductDetailsPage() {
       const suggestions = state.products.filter(p => isProductAvailable(p)).slice(0, 4);
       relGrid.innerHTML = suggestions.map(p => `
         <a class="pdp-notfound-suggestion" href="product.html?id=${encodeURIComponent(p.id)}">
-          <img src="${escapeHTML(p.image || 'assets/products/placeholder.jpg')}" alt="${escapeHTML(normalizeDigits(p.name))}" loading="lazy" />
+          <img src="${escapeHTML(webpAssetUrl(p.image) || 'assets/products/placeholder.webp')}" alt="${escapeHTML(normalizeDigits(p.name))}" loading="lazy" />
           <span>${escapeHTML(normalizeDigits(p.name))}</span>
           <strong>${formatEGP(p.price)}</strong>
         </a>`).join('');
@@ -3460,8 +3467,8 @@ async function initProductDetailsPage() {
 
   // Build Gallery images array
   const galleryImages = Array.isArray(product.gallery) && product.gallery.length > 0
-    ? product.gallery
-    : [product.image, product.fallbackImage || 'assets/products/placeholder.jpg'].filter(Boolean);
+    ? product.gallery.map(webpAssetUrl)
+    : [product.image, product.fallbackImage || 'assets/products/placeholder.webp'].filter(Boolean).map(webpAssetUrl);
 
   const discountPct = product.oldPrice > product.price
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
@@ -5806,7 +5813,7 @@ function renderEditableSiteSections() {
     if (grid) {
       grid.innerHTML = sc.triptych.filter(c => c && c.active !== false).map(c => `
         <a class="trip-card" href="${escapeHTML(c.link || 'category.html')}" aria-label="${escapeHTML(c.title || '')}">
-          ${c.image ? `<img class="trip-img" src="${escapeHTML(c.image)}" alt="${escapeHTML(c.title || '')}" loading="lazy" />` : ''}
+          ${c.image ? `<img class="trip-img" src="${escapeHTML(webpAssetUrl(c.image))}" alt="${escapeHTML(c.title || '')}" loading="lazy" />` : ''}
           <span class="trip-shade" aria-hidden="true"></span>
           <span class="trip-body">
             <span class="trip-eyebrow"><i class="fa-solid ${escapeHTML(c.icon || 'fa-store')}"></i> ${escapeHTML(c.eyebrow || '')}</span>
@@ -5832,7 +5839,7 @@ function renderEditableSiteSections() {
     }
     if (grid) {
       const featurePhotoFor = (item) => {
-        if (item.image) return item.image;
+        if (item.image) return webpAssetUrl(item.image);
         const text = `${item.title || ''} ${item.desc || ''}`;
         if (/شحن|توصيل/.test(text)) return 'assets/features/feature-shipping.webp';
         if (/دفع|كاش|استلام|إنستا/.test(text)) return 'assets/features/feature-pay.webp';
