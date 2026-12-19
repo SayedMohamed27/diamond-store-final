@@ -87,8 +87,8 @@
   }
 
   function resolveAdminImageUrl(img) {
-    const raw = String(img || '').trim();
-    if (!raw) return '../assets/products/airfryer.jpg';
+    const raw = String(img || '').trim().replace(/(assets\/(?!og-image\.|icons\/)[^"'\s?#]+)\.(?:jpe?g|png)(?=$|[?#])/i, '$1.webp');
+    if (!raw) return '../assets/products/airfryer.webp';
     if (/^(https?:|data:|blob:|\/)/i.test(raw)) return raw;
     return '../' + raw.replace(/^\.?\//, '');
   }
@@ -284,7 +284,7 @@
       return `
         <div class="bundle-pick-row${inPool ? " picked" : ""}" data-id="${p.id}">
           <input type="checkbox" class="bundle-pool-check" data-id="${p.id}" ${inPool ? "checked" : ""} aria-label="ضمن الباكدج" />
-          <img src="${escapeHTML(resolveAdminImageUrl(p.image))}" alt="" width="44" height="44" loading="lazy" onerror="this.src='../assets/products/airfryer.jpg'" />
+          <img src="${escapeHTML(resolveAdminImageUrl(p.image))}" alt="" width="44" height="44" loading="lazy" onerror="this.src='../assets/products/airfryer.webp'" />
           <div class="bundle-pick-info">
             <strong>${escapeHTML(p.name || p.id)}</strong>
             <span class="muted">${escapeHTML(p.model || p.id)}${price ? " · " + price.toLocaleString("ar-EG") + " ج.م" : ""}</span>
@@ -385,7 +385,7 @@
     body.innerHTML = filtered.map(p => `
       <tr>
         <td>
-          <img src="${escapeHTML(resolveAdminImageUrl(p.image))}" alt="${escapeHTML(p.name)}" class="thumb-img" loading="lazy" decoding="async" width="64" height="64" onerror="this.src='../assets/products/airfryer.jpg'" />
+          <img src="${escapeHTML(resolveAdminImageUrl(p.image))}" alt="${escapeHTML(p.name)}" class="thumb-img" loading="lazy" decoding="async" width="64" height="64" onerror="this.src='../assets/products/airfryer.webp'" />
         </td>
         <td><strong>${escapeHTML(p.model || '—')}</strong></td>
         <td>
@@ -1533,7 +1533,7 @@
           </div>
         </td>
         <td data-label="الصورة">
-          <img src="${escapeHTML(resolveAdminImageUrl(s.image))}" alt="${escapeHTML(s.title)}" class="thumb-img" loading="lazy" decoding="async" width="64" height="64" onerror="this.src='../assets/products/airfryer.jpg'" />
+          <img src="${escapeHTML(resolveAdminImageUrl(s.image))}" alt="${escapeHTML(s.title)}" class="thumb-img" loading="lazy" decoding="async" width="64" height="64" onerror="this.src='../assets/products/airfryer.webp'" />
         </td>
         <td data-label="المنتج" style="max-width:220px;">
           ${linked
@@ -2149,9 +2149,9 @@
   // 5d. HOMEPAGE SECTIONS (triptych cards + guarantees strip)
   // ==========================================================================
   const DEFAULT_TRIPTYCH = [
-    { eyebrow: "أجهزة المطبخ", icon: "fa-kitchen-set", title: "كل أجهزة المطبخ", subtitle: "أفران • قلايات هوائية • خلاطات • ميكروويف", image: "assets/products/hero-cat-kitchen.jpg?v=7", link: "category.html?cat=kitchen", cta: "ادخل القسم", active: true },
-    { eyebrow: "الأجهزة المنزلية", icon: "fa-house-chimney", title: "تنظيف وراحة البيت", subtitle: "مكانس • بخار • مكاوي • منظفات", image: "assets/products/hero-cat-home.jpg?v=4", link: "category.html?cat=home", cta: "ادخل القسم", active: true },
-    { eyebrow: "العناية الشخصية", icon: "fa-wand-magic-sparkles", title: "جمالك يبدأ هنا", subtitle: "سيشوار • مملس شعر • استشوار • تجفيف", image: "assets/products/hero-cat-care.jpg?v=4", link: "category.html?cat=care", cta: "ادخل القسم", active: true }
+    { eyebrow: "أجهزة المطبخ", icon: "fa-kitchen-set", title: "كل أجهزة المطبخ", subtitle: "أفران • قلايات هوائية • خلاطات • ميكروويف", image: "assets/products/hero-cat-kitchen.webp?v=8", link: "category.html?cat=kitchen", cta: "ادخل القسم", active: true },
+    { eyebrow: "الأجهزة المنزلية", icon: "fa-house-chimney", title: "تنظيف وراحة البيت", subtitle: "مكانس • بخار • مكاوي • منظفات", image: "assets/products/hero-cat-home.webp?v=5", link: "category.html?cat=home", cta: "ادخل القسم", active: true },
+    { eyebrow: "العناية الشخصية", icon: "fa-wand-magic-sparkles", title: "جمالك يبدأ هنا", subtitle: "سيشوار • مملس شعر • استشوار • تجفيف", image: "assets/products/hero-cat-care.webp?v=5", link: "category.html?cat=care", cta: "ادخل القسم", active: true }
   ];
 
   const DEFAULT_FEATURES = {
@@ -2176,7 +2176,7 @@
       <label class="mini-field">الأيقونة<br><input type="text" class="tc-icon" placeholder="fa-kitchen-set" value="${escapeHTML(card.icon || 'fa-store')}" /></label>
       <label class="mini-field">العنوان<br><input type="text" class="tc-title" placeholder="كل أجهزة المطبخ" value="${escapeHTML(card.title || '')}" /></label>
       <label class="mini-field">السطر الصغير<br><input type="text" class="tc-subtitle" placeholder="أفران • خلاطات" value="${escapeHTML(card.subtitle || '')}" /></label>
-      <label class="mini-field">رابط الصورة<br><input type="text" class="tc-image" placeholder="assets/products/hero-cat-kitchen.jpg" value="${escapeHTML(card.image || '')}" /></label>
+      <label class="mini-field">رابط الصورة<br><input type="text" class="tc-image" placeholder="assets/products/hero-cat-kitchen.webp" value="${escapeHTML(card.image || '')}" /></label>
       <label class="mini-field">رابط الكارت<br><input type="text" class="tc-link" placeholder="category.html?cat=kitchen" value="${escapeHTML(card.link || 'category.html')}" /></label>
       <label class="mini-field">نص الزر<br><input type="text" class="tc-cta" placeholder="ادخل القسم" value="${escapeHTML(card.cta || 'ادخل القسم')}" /></label>
       <div style="display:flex; align-items:center; gap:10px; justify-content:space-between;">
@@ -2706,28 +2706,169 @@
       showAdminToast("تم حذف المصروف", "success");
     });
 
-    $("expenseForm")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const payload = {
-        expense_date: $("expDate").value || new Date().toISOString().slice(0, 10),
-        category: $("expCategory").value,
-        description: $("expDescription").value.trim(),
-        amount: Number($("expAmount").value) || 0
-      };
-      if (!payload.description || payload.amount <= 0) {
-        showAdminToast("أدخل بياناً ومبلغاً أكبر من صفر", "error");
+    const EMPLOYEES_KEY = "diamond_admin_employees_v1";
+    const ExpenseTypes = window.StoreExpenseTypes;
+    let activeExpenseType = "general";
+
+    function todayValue() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function arMonthLabel(dateStr) {
+      const d = new Date(String(dateStr || todayValue()) + "T00:00:00");
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+    }
+
+    function loadEmployees() {
+      try {
+        const list = JSON.parse(localStorage.getItem(EMPLOYEES_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveEmployees(list) {
+      try { localStorage.setItem(EMPLOYEES_KEY, JSON.stringify(list)); } catch (err) {}
+    }
+
+    function renderEmployees() {
+      const panel = $("employeesPanel");
+      const holder = $("employeesList");
+      if (!panel || !holder) return;
+      panel.hidden = activeExpenseType !== "employee";
+      const employees = loadEmployees();
+      if (!employees.length) {
+        holder.innerHTML = `<p class="muted" style="font-size:0.84rem;">لسه مفيش موظفين مسجلين. أضف موظف من النموذج فوق وهيبان هنا.</p>`;
         return;
       }
+      holder.innerHTML = employees.map(emp => `
+        <div class="employee-row">
+          <div class="emp-main">
+            <div class="emp-name">${escapeHTML(emp.name)}</div>
+            <div class="emp-meta">${escapeHTML(emp.role || "موظف")}</div>
+          </div>
+          <div class="emp-salary">${Number(emp.salary).toLocaleString("ar-EG")} ج.م / شهر</div>
+          <div class="emp-actions">
+            <button type="button" class="btn-outline btn-sm emp-pay-btn" data-emp-id="${escapeHTML(emp.id)}"><i class="fa-solid fa-money-bill-wave"></i> صرف راتب الشهر</button>
+            <button type="button" class="btn-outline btn-sm emp-del-btn" data-emp-id="${escapeHTML(emp.id)}"><i class="fa-solid fa-trash"></i> حذف</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function setExpenseType(type) {
+      activeExpenseType = ExpenseTypes.normalizeType(type);
+      document.querySelectorAll(".exp-type-btn").forEach(btn => {
+        const on = btn.dataset.expType === activeExpenseType;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      document.querySelectorAll(".exp-pane").forEach(pane => {
+        const on = pane.dataset.expPane === activeExpenseType;
+        pane.hidden = !on;
+        pane.querySelectorAll("input, select, textarea").forEach(field => {
+          field.disabled = !on;
+        });
+      });
+      const label = $("btnAddExpenseLabel");
+      if (label) label.textContent = ExpenseTypes.LABELS[activeExpenseType];
+      renderEmployees();
+    }
+
+    async function insertExpense(payload) {
       const { data, error } = await client.from("expenses").insert(payload).select().single();
       if (error) {
         showAdminToast("تعذر حفظ المصروف: " + error.message, "error");
-        return;
+        return null;
       }
       expensesCache.unshift(data);
-      $("expenseForm").reset();
-      $("expDate").value = payload.expense_date;
       renderAccounting();
-      showAdminToast("تم تسجيل المصروف", "success");
+      return data;
+    }
+
+    const today = todayValue();
+    ["expDate", "expEmpDate", "expAdsDate", "expShipDate"].forEach(id => {
+      const input = $(id);
+      if (input && !input.value) input.value = today;
+    });
+    document.querySelectorAll(".exp-type-btn").forEach(btn => {
+      btn.addEventListener("click", () => setExpenseType(btn.dataset.expType));
+    });
+    setExpenseType("general");
+
+    $("employeesList")?.addEventListener("click", async (e) => {
+      const delBtn = e.target.closest(".emp-del-btn");
+      if (delBtn) {
+        if (!confirm("حذف هذا الموظف من القائمة؟ المصاريف المسجلة له هتفضل زي ما هي.")) return;
+        saveEmployees(ExpenseTypes.removeEmployee(loadEmployees(), delBtn.dataset.empId));
+        renderEmployees();
+        showAdminToast("تم حذف الموظف", "success");
+        return;
+      }
+      const payBtn = e.target.closest(".emp-pay-btn");
+      if (!payBtn) return;
+      const emp = loadEmployees().find(item => item.id === payBtn.dataset.empId);
+      if (!emp) return;
+      const date = todayValue();
+      const saved = await insertExpense({
+        expense_date: date,
+        category: "salaries",
+        description: ExpenseTypes.salaryDescription(emp.name, emp.role, arMonthLabel(date)),
+        amount: Number(emp.salary) || 0
+      });
+      if (saved) showAdminToast(`تم تسجيل راتب ${emp.name}`, "success");
+    });
+
+    $("expenseForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const type = activeExpenseType;
+      const today = todayValue();
+      const readValues = {
+        general: () => ({ date: $("expDate").value, category: $("expCategory").value, description: $("expDescription").value, amount: $("expAmount").value }),
+        employee: () => ({ date: $("expEmpDate").value, name: $("expEmpName").value, role: $("expEmpRole").value, salary: $("expEmpSalary").value, recordOnly: $("expEmpRecordOnly").checked }),
+        ads: () => ({ date: $("expAdsDate").value, description: $("expAdsDescription").value, amount: $("expAdsAmount").value }),
+        shipping: () => ({ date: $("expShipDate").value, kind: $("expShipKind").value, description: $("expShipDescription").value, amount: $("expShipAmount").value })
+      }[type];
+      const values = readValues();
+      const result = ExpenseTypes.buildExpensePayload(type, values, today, arMonthLabel(values.date || today));
+      if (result.error) {
+        showAdminToast(result.error, "error");
+        return;
+      }
+
+      if (type === "employee") {
+        const { list } = ExpenseTypes.upsertEmployee(loadEmployees(), result.employee, Date.now());
+        saveEmployees(list);
+        if (result.payload && !await insertExpense(result.payload)) return;
+        $("expEmpName").value = "";
+        $("expEmpRole").value = "";
+        $("expEmpSalary").value = "";
+        $("expEmpRecordOnly").checked = false;
+        $("expEmpDate").value = result.payload ? result.payload.expense_date : today;
+        renderEmployees();
+        showAdminToast(result.payload ? `تم حفظ الموظف وتسجيل راتب ${result.employee.name}` : "تم حفظ الموظف", "success");
+        return;
+      }
+
+      if (!await insertExpense(result.payload)) return;
+      if (type === "ads") {
+        $("expAdsDescription").value = "";
+        $("expAdsAmount").value = "";
+        $("expAdsDate").value = result.payload.expense_date;
+        showAdminToast("تم تسجيل مصروف الإعلانات", "success");
+      } else if (type === "shipping") {
+        $("expShipDescription").value = "";
+        $("expShipAmount").value = "";
+        $("expShipDate").value = result.payload.expense_date;
+        showAdminToast(result.payload.category === "packaging" ? "تم تسجيل مصروف التغليف" : "تم تسجيل مصروف الشحن", "success");
+      } else {
+        $("expenseForm").reset();
+        setExpenseType("general");
+        $("expDate").value = result.payload.expense_date;
+        showAdminToast("تم تسجيل المصروف", "success");
+      }
     });
   }
 
@@ -2901,7 +3042,7 @@
     return `
       <div class="inv-head">
         <div class="inv-brand">
-          <img src="../assets/logo.jpg" alt="Diamond Store" class="inv-logo" onerror="this.style.display='none'" />
+          <img src="../assets/logo.webp" alt="Diamond Store" class="inv-logo" onerror="this.style.display='none'" />
           <div>
             <div class="inv-store-name">Diamond Store</div>
             <div class="inv-store-sub">الأجهزة المنزلية والمطبخية</div>

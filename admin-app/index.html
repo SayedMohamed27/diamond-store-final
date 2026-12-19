@@ -7,16 +7,17 @@
   <meta name="robots" content="noindex,nofollow" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>لوحة إدارة Diamond Store الاحترافية | Supabase CMS</title>
-  <link rel="icon" href="../assets/logo.jpg" />
+  <link rel="icon" href="../assets/logo.webp" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261219d" />
+  <link rel="stylesheet" href="styles.css?v=20261219e" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="../product-reviews.js?v=20261212m"></script>
   <script defer src="analytics.js?v=20261219d"></script>
-  <script defer src="app.js?v=20261219a"></script>
+  <script defer src="expense-types.js?v=20261219a"></script>
+  <script defer src="app.js?v=20261219b"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -543,33 +544,104 @@
           <div class="section-header">
             <h2><i class="fa-solid fa-file-invoice-dollar"></i> المصاريف التشغيلية</h2>
           </div>
+          <div class="exp-type-tabs" role="tablist" aria-label="نوع الإضافة">
+            <button type="button" class="exp-type-btn active" data-exp-type="general" role="tab" aria-selected="true"><i class="fa-solid fa-receipt"></i> مصروف عام</button>
+            <button type="button" class="exp-type-btn" data-exp-type="employee" role="tab" aria-selected="false"><i class="fa-solid fa-user-plus"></i> موظف / راتب</button>
+            <button type="button" class="exp-type-btn" data-exp-type="ads" role="tab" aria-selected="false"><i class="fa-solid fa-bullhorn"></i> إعلانات</button>
+            <button type="button" class="exp-type-btn" data-exp-type="shipping" role="tab" aria-selected="false"><i class="fa-solid fa-box-open"></i> شحن وتغليف</button>
+          </div>
           <form id="expenseForm" class="expense-form">
-            <div class="form-group">
-              <label for="expDate">التاريخ</label>
-              <input type="date" id="expDate" required />
+            <div class="exp-pane" data-exp-pane="general">
+              <div class="form-group">
+                <label for="expDate">التاريخ</label>
+                <input type="date" id="expDate" required />
+              </div>
+              <div class="form-group">
+                <label for="expCategory">النوع</label>
+                <select id="expCategory">
+                  <option value="shipping">شحن وتوصيل</option>
+                  <option value="ads">إعلانات وتسويق</option>
+                  <option value="salaries">رواتب وأجور</option>
+                  <option value="rent">إيجار ومقر</option>
+                  <option value="packaging">تغليف ومستلزمات</option>
+                  <option value="returns">مرتجعات وتعويضات</option>
+                  <option value="other">أخرى</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="expDescription">البيان</label>
+                <input type="text" id="expDescription" required placeholder="مثال: إيجار المخزن — ديسمبر" />
+              </div>
+              <div class="form-group">
+                <label for="expAmount">المبلغ (ج.م)</label>
+                <input type="number" id="expAmount" min="0" step="0.01" required placeholder="0" />
+              </div>
             </div>
-            <div class="form-group">
-              <label for="expCategory">النوع</label>
-              <select id="expCategory">
-                <option value="shipping">شحن وتوصيل</option>
-                <option value="ads">إعلانات وتسويق</option>
-                <option value="salaries">رواتب وأجور</option>
-                <option value="rent">إيجار ومقر</option>
-                <option value="packaging">تغليف ومستلزمات</option>
-                <option value="returns">مرتجعات وتعويضات</option>
-                <option value="other">أخرى</option>
-              </select>
+            <div class="exp-pane" data-exp-pane="employee" hidden>
+              <div class="form-group">
+                <label for="expEmpDate">تاريخ الصرف</label>
+                <input type="date" id="expEmpDate" required />
+              </div>
+              <div class="form-group">
+                <label for="expEmpName">اسم الموظف</label>
+                <input type="text" id="expEmpName" required placeholder="مثال: محمد علي" />
+              </div>
+              <div class="form-group">
+                <label for="expEmpRole">الوظيفة (اختياري)</label>
+                <input type="text" id="expEmpRole" placeholder="مثال: خدمة العملاء" />
+              </div>
+              <div class="form-group">
+                <label for="expEmpSalary">الراتب (ج.م)</label>
+                <input type="number" id="expEmpSalary" min="0" step="0.01" required placeholder="0" />
+              </div>
+              <label class="exp-check">
+                <input type="checkbox" id="expEmpRecordOnly" />
+                <span>حفظ الموظف فقط بدون تسجيل راتب الآن</span>
+              </label>
             </div>
-            <div class="form-group">
-              <label for="expDescription">البيان</label>
-              <input type="text" id="expDescription" required placeholder="مثال: حملة إعلانية أكتوبر" />
+            <div class="exp-pane" data-exp-pane="ads" hidden>
+              <div class="form-group">
+                <label for="expAdsDate">التاريخ</label>
+                <input type="date" id="expAdsDate" required />
+              </div>
+              <div class="form-group">
+                <label for="expAdsDescription">الحملة / المنصة</label>
+                <input type="text" id="expAdsDescription" required placeholder="مثال: حملة فيسبوك — ديسمبر" />
+              </div>
+              <div class="form-group">
+                <label for="expAdsAmount">المبلغ (ج.م)</label>
+                <input type="number" id="expAdsAmount" min="0" step="0.01" required placeholder="0" />
+              </div>
             </div>
-            <div class="form-group">
-              <label for="expAmount">المبلغ (ج.م)</label>
-              <input type="number" id="expAmount" min="0" step="0.01" required placeholder="0" />
+            <div class="exp-pane" data-exp-pane="shipping" hidden>
+              <div class="form-group">
+                <label for="expShipDate">التاريخ</label>
+                <input type="date" id="expShipDate" required />
+              </div>
+              <div class="form-group">
+                <label for="expShipKind">البند</label>
+                <select id="expShipKind">
+                  <option value="shipping">شحن وتوصيل</option>
+                  <option value="packaging">تغليف ومستلزمات</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="expShipDescription">البيان</label>
+                <input type="text" id="expShipDescription" required placeholder="مثال: كراتين وتغليف — ديسمبر" />
+              </div>
+              <div class="form-group">
+                <label for="expShipAmount">المبلغ (ج.م)</label>
+                <input type="number" id="expShipAmount" min="0" step="0.01" required placeholder="0" />
+              </div>
             </div>
-            <button type="submit" class="btn-brand btn-sm" id="btnAddExpense" style="align-self:flex-end;"><i class="fa-solid fa-plus"></i> إضافة مصروف</button>
+            <div class="exp-form-actions">
+              <button type="submit" class="btn-brand btn-sm" id="btnAddExpense"><i class="fa-solid fa-plus"></i> <span id="btnAddExpenseLabel">إضافة مصروف</span></button>
+            </div>
           </form>
+          <div id="employeesPanel" class="employees-panel" hidden>
+            <h3 class="accounting-subtitle"><i class="fa-solid fa-users"></i> الموظفون المسجلون</h3>
+            <div id="employeesList" class="employees-list"></div>
+          </div>
           <div class="table-responsive">
             <table>
               <thead>
@@ -1052,7 +1124,7 @@
             <div class="form-group full">
               <label for="pImage">رابط الصورة الرئيسية</label>
               <div style="display:flex; gap:8px;">
-                <input id="pImage" type="text" required placeholder="assets/products/airfryer.jpg" />
+                <input id="pImage" type="text" required placeholder="assets/products/airfryer.webp" />
                 <label class="btn-outline btn-sm" style="margin:0; cursor:pointer; display:flex; align-items:center;">
                   <i class="fa-solid fa-cloud-arrow-up"></i> رفع صورة
                   <input type="file" id="pImageUpload" accept="image/*" style="display:none;" />
@@ -1172,7 +1244,7 @@
             <div class="form-group">
               <label for="catImage">صورة القسم</label>
               <div style="display:flex; gap:8px;">
-                <input id="catImage" type="text" placeholder="assets/products/kitchen.jpg" />
+                <input id="catImage" type="text" placeholder="assets/products/hero-cat-kitchen.webp" />
                 <label class="btn-outline btn-sm" style="margin:0; cursor:pointer; display:flex; align-items:center;">
                   <i class="fa-solid fa-cloud-arrow-up"></i> رفع صورة
                   <input type="file" id="catImageUpload" accept="image/*" style="display:none;" />
