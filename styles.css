@@ -1926,7 +1926,7 @@ body {
   top: 8px;
   width: 62%;
   aspect-ratio: 2876 / 708;
-  background: url('assets/watermark-diamond.png') no-repeat right top / contain;
+  background: url('assets/watermark-diamond.webp') no-repeat right top / contain;
   opacity: 0.62;
   pointer-events: none;
   z-index: 2;
@@ -2845,7 +2845,7 @@ body {
   top: 14px;
   width: 46%;
   aspect-ratio: 2876 / 708;
-  background: url('assets/watermark-diamond.png') no-repeat right top / contain;
+  background: url('assets/watermark-diamond.webp') no-repeat right top / contain;
   opacity: 0.62;
   pointer-events: none;
   z-index: 2;

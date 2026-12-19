@@ -906,14 +906,85 @@ tr:hover td {
   border-color: var(--brand);
 }
 
-.expense-form {
+.exp-type-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.exp-type-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-body);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.exp-type-btn:hover {
+  border-color: var(--brand);
+  color: var(--brand-deep);
+}
+.exp-type-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.exp-type-btn.active {
+  background: var(--brand-light);
+  border-color: var(--brand);
+  color: var(--brand-deep);
+  font-weight: 800;
+}
+
+.expense-form { margin-bottom: 18px; }
+.exp-pane {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
   align-items: end;
-  margin-bottom: 18px;
 }
-.expense-form .form-group { margin: 0; }
+.exp-pane[hidden] { display: none; }
+.exp-pane .form-group { margin: 0; }
+.exp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-body);
+  cursor: pointer;
+}
+.exp-check input { width: auto; }
+.exp-form-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+
+.employees-panel { margin: 0 0 18px; }
+.employees-list { display: grid; gap: 8px; }
+.employee-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+.employee-row .emp-main { flex: 1 1 160px; min-width: 0; }
+.employee-row .emp-name { font-weight: 800; color: var(--text-dark); }
+.employee-row .emp-meta { font-size: 0.78rem; color: var(--text-muted); }
+.employee-row .emp-salary { font-weight: 800; color: var(--brand-deep); white-space: nowrap; }
+.employee-row .emp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
 @media (max-width: 640px) {
   .acc-bar-row {
