@@ -2707,7 +2707,7 @@ function renderCategoriesGrid() {
     // "عرض كل أجهزة المطبخ" already starts with عرض — avoid "عرض عرض ..."
     const shortLabel = String(it.label).replace(/^عرض\s+/, '').trim() || it.label;
     return `
-    <a class="cat-showcard"
+    <a class="cat-showcard${isClone ? ' is-marquee-clone' : ''}"
        href="category.html?cat=${encodeURIComponent(it.catId)}${it.sub ? `&sub=${encodeURIComponent(it.sub)}` : ''}${it.query ? `&q=${encodeURIComponent(it.query)}` : ''}"
        ${isClone ? 'tabindex="-1" aria-hidden="true"' : ''}>
       <span class="cat-showcard-body">
@@ -2756,6 +2756,19 @@ function ensureCategoriesGrid() {
 
 window.addEventListener('load', () => setTimeout(ensureCategoriesGrid, 800));
 setTimeout(ensureCategoriesGrid, 2500);
+
+// Start the category row gliding once the visitor begins scrolling or tapping the page,
+// so cards are still until someone interacts and the row is already moving when they reach it.
+function initCategoriesMarqueeMotion() {
+  const marquee = document.getElementById('categoriesGrid');
+  if (!marquee || marquee.dataset.motionBound === '1') return;
+  marquee.dataset.motionBound = '1';
+  const start = () => marquee.classList.add('is-cycling');
+  window.addEventListener('wheel', start, { passive: true, once: true });
+  window.addEventListener('touchmove', start, { passive: true, once: true });
+  window.addEventListener('keydown', start, { once: true });
+}
+initCategoriesMarqueeMotion();
 
 window.selectCategory = function(catId, scroll = false) {
   if (catId === 'contact') {
@@ -3604,7 +3617,7 @@ async function initProductDetailsPage() {
       <div class="pdp-grid">
         <!-- Right Column: Studio Image Gallery -->
         <div class="pdp-gallery-sticky">
-          <div class="pdp-main-img-stage" id="pdpMainImgStage">
+          <div class="pdp-main-img-stage is-primary-image" id="pdpMainImgStage" data-primary-img="${escapeHTML(galleryImages[0])}">
             <img id="img-${product.id}" src="${escapeHTML(galleryImages[0])}" alt="${escapeHTML(product.name)}" width="600" height="600" decoding="async" fetchpriority="high" onerror="${imgFallbackOnError()}" />
           </div>
 
@@ -3915,6 +3928,8 @@ window.switchPdpGalleryImage = function(productId, imgUrl, btnEl) {
       requestAnimationFrame(() => mainImg.classList.remove('img-switching'));
     }, 150);
   }
+  const stage = document.getElementById('pdpMainImgStage');
+  if (stage) stage.classList.toggle('is-primary-image', imgUrl === stage.dataset.primaryImg);
   document.querySelectorAll('#pdpThumbsRow .pdp-thumb-btn').forEach(b => b.classList.remove('active'));
   if (btnEl) btnEl.classList.add('active');
 };
@@ -5819,11 +5834,11 @@ function renderEditableSiteSections() {
       const featurePhotoFor = (item) => {
         if (item.image) return item.image;
         const text = `${item.title || ''} ${item.desc || ''}`;
-        if (/شحن|توصيل/.test(text)) return 'assets/features/feature-shipping.jpg';
-        if (/دفع|كاش|استلام|إنستا/.test(text)) return 'assets/features/feature-pay.jpg';
-        if (/موزع|أصلية|وكيل/.test(text)) return 'assets/features/feature-distributor.png';
-        if (/ضمان|صيانة/.test(text)) return 'assets/features/feature-service.jpg';
-        return 'assets/features/feature-distributor.png';
+        if (/شحن|توصيل/.test(text)) return 'assets/features/feature-shipping.webp';
+        if (/دفع|كاش|استلام|إنستا/.test(text)) return 'assets/features/feature-pay.webp';
+        if (/موزع|أصلية|وكيل/.test(text)) return 'assets/features/feature-distributor.webp';
+        if (/ضمان|صيانة/.test(text)) return 'assets/features/feature-service.webp';
+        return 'assets/features/feature-distributor.webp';
       };
       const normalizeFeature = (item) => {
         if (String(item.title || '').trim() !== 'تشكيلة سوكاني الأصلية 100%') return item;
@@ -5832,7 +5847,7 @@ function renderEditableSiteSections() {
       grid.innerHTML = sc.features.items.filter(i => i && i.active !== false).map(normalizeFeature).map((item, idx) => `
         <article class="feature-pill reveal-up" style="--delay: ${idx * 70}ms">
           <div class="feature-media">
-            <img src="${escapeHTML(featurePhotoFor(item))}" alt="${escapeHTML(item.title || '')}" loading="lazy" width="1280" height="720">
+            <img src="${escapeHTML(featurePhotoFor(item))}" alt="${escapeHTML(item.title || '')}" loading="lazy" width="960" height="540">
           </div>
           <div class="feature-icon"><i class="fa-solid ${escapeHTML(item.icon || 'fa-circle-check')}"></i></div>
           <div class="feature-body">

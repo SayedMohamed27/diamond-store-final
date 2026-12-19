@@ -595,10 +595,10 @@
           client.from('site_content').select('key, value')
         ]);
         // Never leave the storefront stuck on its loading skeleton: if Supabase
-        // is unreachable or slow, fall back to the local catalog after 20s.
+        // is unreachable or slow, fall back to the local catalog after 4s.
         queries.catch(() => {});
         const timeout = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('catalog fetch timeout')), 20000);
+          setTimeout(() => reject(new Error('catalog fetch timeout')), 4000);
         });
         timeout.catch(() => {});
         const [prodRes, catRes, heroRes, setRes, revRes, contentRes] = await Promise.race([queries, timeout]);
