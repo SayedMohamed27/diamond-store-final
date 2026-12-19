@@ -53,6 +53,7 @@
         <div class="kpi-card an-metric-card" data-an-metric="cogs" role="button" tabindex="0" aria-pressed="false" title="تكلفة البضاعة"><div class="kpi-icon amber"><i class="fa-solid fa-boxes-packing"></i></div><div><div class="kpi-value" id="anKpiCogs">0</div><div class="kpi-label">تكلفة البضاعة المباعة</div></div></div>
         <div class="kpi-card an-metric-card" data-an-metric="ads" role="button" tabindex="0" aria-pressed="false" title="الإعلانات"><div class="kpi-icon blue"><i class="fa-solid fa-bullhorn"></i></div><div><div class="kpi-value" id="anKpiAds">0</div><div class="kpi-label">الإنفاق على الإعلانات</div></div></div>
         <div class="kpi-card an-metric-card" data-an-metric="shipping" role="button" tabindex="0" aria-pressed="false" title="الشحن"><div class="kpi-icon amber"><i class="fa-solid fa-truck-fast"></i></div><div><div class="kpi-value" id="anKpiShipping">0</div><div class="kpi-label">مصاريف الشحن</div></div></div>
+        <div class="kpi-card an-metric-card" data-an-metric="salaries" role="button" tabindex="0" aria-pressed="false" title="المرتبات"><div class="kpi-icon blue"><i class="fa-solid fa-users"></i></div><div><div class="kpi-value" id="anKpiSalaries">0</div><div class="kpi-label">المرتبات</div></div></div>
         <div class="kpi-card an-metric-card" data-an-metric="profit" role="button" tabindex="0" aria-pressed="false" title="صافي الربح"><div class="kpi-icon green"><i class="fa-solid fa-sack-dollar"></i></div><div><div class="kpi-value" id="anKpiProfit">0</div><div class="kpi-label">صافي الربح</div></div></div>
         <div class="kpi-card an-metric-card" data-an-metric="margin" role="button" tabindex="0" aria-pressed="false" title="هامش الربح"><div class="kpi-icon orange"><i class="fa-solid fa-percent"></i></div><div><div class="kpi-value" id="anKpiMargin">0%</div><div class="kpi-label">هامش الربح</div></div></div>
       </div>
@@ -67,6 +68,7 @@
           <div><span>هامش الربح الإجمالي</span><strong id="anGrossMargin">0%</strong></div>
           <div><span>شحن محصّل</span><strong id="anShippingCollected">0</strong></div>
           <div><span>صافي الشحن</span><strong id="anShippingNet">0</strong></div>
+          <div><span>المرتبات</span><strong id="anSalaries">0</strong></div>
           <div><span>مصاريف أخرى</span><strong id="anOtherExpenses">0</strong></div>
           <div><span>إجمالي المصاريف</span><strong id="anTotalExpenses">0</strong></div>
           <div><span>المحصّل</span><strong id="anCollected">0</strong></div>
@@ -95,7 +97,7 @@
     <div class="an-pane active" id="anPaneLedger" data-an-pane="ledger" role="tabpanel">
       <div class="section-card">
         <div class="section-header"><h2><span id="anLedgerTitle">الحسابات الشهرية</span></h2></div>
-        <div class="table-responsive"><table class="an-table"><thead><tr><th id="anLedgerCol">الشهر</th><th>الطلبات</th><th>المبيعات</th><th>تكلفة البضاعة</th><th>المصاريف</th><th>صافي الربح</th><th>الهامش</th></tr></thead><tbody id="anLedgerBody"></tbody></table></div>
+        <div class="table-responsive"><table class="an-table"><thead><tr><th id="anLedgerCol">الشهر</th><th>الطلبات</th><th>المبيعات</th><th>تكلفة البضاعة</th><th>المرتبات</th><th>المصاريف</th><th>صافي الربح</th><th>الهامش</th></tr></thead><tbody id="anLedgerBody"></tbody></table></div>
       </div>
     </div>
   </main>
@@ -121,6 +123,7 @@
       { expense_date: "2026-12-19", category: "ads", amount: 100 },
       { expense_date: "2026-12-18", category: "shipping", amount: 40 },
       { expense_date: "2026-12-17", category: "packaging", amount: 30 },
+      { expense_date: "2026-12-19", category: "salaries", amount: 500 },
       { expense_date: "2026-11-05", category: "ads", amount: 50 }
     ];
     window.DiamondAnalytics.state.tool = "ledger";

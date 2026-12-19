@@ -11,11 +11,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261219c" />
+  <link rel="stylesheet" href="styles.css?v=20261219d" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="../product-reviews.js?v=20261212m"></script>
-  <script defer src="analytics.js?v=20261219c"></script>
+  <script defer src="analytics.js?v=20261219d"></script>
   <script defer src="app.js?v=20261219a"></script>
 </head>
 <body>
@@ -686,6 +686,13 @@
               <div class="kpi-label">مصاريف الشحن</div>
             </div>
           </div>
+          <div class="kpi-card an-metric-card" data-an-metric="salaries" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات المرتبات">
+            <div class="kpi-icon blue"><i class="fa-solid fa-users"></i></div>
+            <div>
+              <div class="kpi-value" id="anKpiSalaries">0 ج.م</div>
+              <div class="kpi-label">المرتبات</div>
+            </div>
+          </div>
           <div class="kpi-card an-metric-card" data-an-metric="profit" role="button" tabindex="0" aria-pressed="false" title="اضغط لعرض إحصائيات صافي الربح">
             <div class="kpi-icon green"><i class="fa-solid fa-sack-dollar"></i></div>
             <div>
@@ -716,6 +723,7 @@
               <div><span>هامش الربح الإجمالي</span><strong id="anGrossMargin">0%</strong></div>
               <div><span>شحن محصّل من العملاء</span><strong id="anShippingCollected">0 ج.م</strong></div>
               <div><span>صافي الشحن (مصروف − محصّل)</span><strong id="anShippingNet">0 ج.م</strong></div>
+              <div><span>المرتبات</span><strong id="anSalaries">0 ج.م</strong></div>
               <div><span>مصاريف أخرى</span><strong id="anOtherExpenses">0 ج.م</strong></div>
               <div><span>إجمالي المصاريف</span><strong id="anTotalExpenses">0 ج.م</strong></div>
               <div><span>المحصّل</span><strong id="anCollected">0 ج.م</strong></div>
@@ -791,13 +799,14 @@
                   <th>الطلبات</th>
                   <th>المبيعات</th>
                   <th>تكلفة البضاعة</th>
+                  <th>المرتبات</th>
                   <th>المصاريف</th>
                   <th>صافي الربح</th>
                   <th>الهامش</th>
                 </tr>
               </thead>
               <tbody id="anLedgerBody">
-                <tr><td colspan="7" class="an-table-empty">جارٍ التحميل...</td></tr>
+                <tr><td colspan="8" class="an-table-empty">جارٍ التحميل...</td></tr>
               </tbody>
             </table>
           </div>

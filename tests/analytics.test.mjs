@@ -132,7 +132,7 @@ test("admin dashboard: analytics tab and engine are wired", () => {
   }
   const engine = read("admin-app/analytics.js");
   assert.ok(engine.includes("syncTools"), "analytics tool switching missing");
-  for (const metric of ["revenue", "orders", "aov", "cogs", "ads", "shipping", "profit", "margin"]) {
+  for (const metric of ["revenue", "orders", "aov", "cogs", "ads", "shipping", "salaries", "profit", "margin"]) {
     assert.ok(html.includes(`data-an-metric="${metric}"`), `analytics metric card missing: ${metric}`);
   }
   assert.ok(html.includes('id="anKpiDetail"'), "analytics KPI detail holder missing");
@@ -154,11 +154,36 @@ test("KPI detail is built for every metric and rejects unknown ones", () => {
   ];
   const expenses = [{ expense_date: "2026-12-19", category: "ads", amount: 100 }];
   const result = buildAnalytics({ orders, orderItems, products, expenses, mode: "month", anchor: "2026-12", now: new Date("2026-12-19T12:00:00Z") });
-  for (const metric of ["revenue", "orders", "aov", "cogs", "ads", "shipping", "profit", "margin"]) {
+  for (const metric of ["revenue", "orders", "aov", "cogs", "ads", "shipping", "salaries", "profit", "margin"]) {
     const d = buildKpiDetail(result, metric);
     assert.ok(d && d.title && d.stats.length >= 4, `detail missing for ${metric}`);
     assert.ok(Array.isArray(d.rows) && d.rows.length > 0, `detail rows missing for ${metric}`);
     assert.ok(d.rows.every(r => typeof r.label === "string" && Number.isFinite(r.value)), `bad row for ${metric}`);
   }
   assert.equal(buildKpiDetail(result, "unknown"), null);
+});
+
+test("salaries are tracked separately from other expenses", () => {
+  const { buildAnalytics } = loadAnalytics();
+  const result = buildAnalytics({
+    orders: [{ id: "o1", created_at: "2026-12-19T10:00:00Z", status: "تم التوصيل", total: 1000, shipping: 50, paid_amount: 1000, gov: "القاهرة" }],
+    orderItems: [{ order_id: "o1", product_id: "p1", qty: 1, line_total: 1000 }],
+    products: [{ id: "p1", name: "خلاط", cost_price: 300 }],
+    expenses: [
+      { expense_date: "2026-12-19", category: "salaries", amount: 400 },
+      { expense_date: "2026-12-19", category: "salaries", amount: 200 },
+      { expense_date: "2026-12-19", category: "ads", amount: 100 },
+      { expense_date: "2026-12-19", category: "packaging", amount: 30 }
+    ],
+    mode: "month", anchor: "2026-12", now: new Date("2026-12-19T12:00:00Z")
+  });
+  assert.equal(result.kpis.salariesSpend, 600);
+  assert.equal(result.kpis.salariesCount, 2);
+  assert.equal(result.kpis.salaryAvg, 300);
+  assert.equal(result.kpis.otherExpenses, 30);
+  assert.equal(result.kpis.totalExpenses, 730);
+  assert.equal(result.kpis.netProfit, 1000 - 300 - 730);
+  const dec = result.series.find(r => r.key === "2026-12");
+  assert.equal(dec.salaries, 600);
+  assert.equal(dec.expenses, 730);
 });
