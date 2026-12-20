@@ -5978,16 +5978,15 @@ function renderEditableSiteSections() {
       // otherwise the home footer icons render as bare small icons.
       // A profile link must point at the store's own page. A bare platform root
       // (facebook.com, instagram.com…) is a placeholder, not a destination.
-      const isPlatformRoot = (url) => {
-        const raw = String(url || '').trim();
-        if (!raw) return true;
-        const m = raw.match(/^https?:\/\/(?:www\.|m\.)?([^/?#]+)([^?#]*)/i);
-        if (!m) return false;
-        const host = m[1].toLowerCase();
-        const path = String(m[2] || '').replace(/^\/+/, '').trim();
-        return /^(facebook\.com|instagram\.com|tiktok\.com|twitter\.com|x\.com|youtube\.com|snapchat\.com)$/.test(host) && !path;
-      };
-      wrap.innerHTML = sc.social_links.filter(l => /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '') ? true : !isPlatformRoot(l.url)).map(l => {
+      const isWhatsappLink = (l) => /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '');
+      const socialLinks = (Array.isArray(sc.social_links) ? sc.social_links.slice() : []);
+      if (!socialLinks.some(l => /youtube/i.test((l && l.icon) || '') || /youtube/i.test((l && l.label) || ''))) {
+        socialLinks.push({ url: 'https://www.youtube.com', icon: 'fa-youtube', label: 'YouTube', active: true });
+      }
+      const orderedLinks = socialLinks
+        .filter(l => l && (isWhatsappLink(l) || String(l.url || '').trim()))
+        .sort((a, b) => Number(isWhatsappLink(b)) - Number(isWhatsappLink(a)));
+      wrap.innerHTML = orderedLinks.map(l => {
         const label = escapeHTML(l.label || '');
         const isWhatsapp = /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '');
         const attrs = isWhatsapp || !l.url

@@ -463,3 +463,25 @@ test("login.js: redirect helper only allows same-site paths and errors are trans
   const code = read("login.js").replace(/^\s*\/\/.*$/gm, "");
   assert.ok(!/service_role/i.test(code), "login.js must never reference service_role in code");
 });
+
+test("every service center card has a phone link and a WhatsApp button", () => {
+  const html = read("index.html");
+  const cards = html.match(/<article class="service-center-card[\s\S]*?<\/article>/g) || [];
+  assert.ok(cards.length >= 5, `expected at least 5 service center cards, got ${cards.length}`);
+  for (const card of cards) {
+    const name = (card.match(/<h3 class="sc-name">[\s\S]*?<\/svg>\s*([^<]+)<\/h3>/) || [])[1] || "unknown";
+    assert.ok(/class="sc-phone"/.test(card), `${name}: missing phone link`);
+    assert.match(card, /class="sc-wa" href="https:\/\/wa\.me\/20\d+"/, `${name}: missing WhatsApp button`);
+  }
+});
+
+test("footer social row shows WhatsApp, Facebook, Instagram, TikTok and YouTube icons", () => {
+  for (const page of ["index.html", "category.html", "product.html"]) {
+    const html = read(page);
+    const row = (html.match(/<div class="footer-social-row[^"]*">[\s\S]*?<\/div>/) || [])[0] || "";
+    for (const icon of ["fa-whatsapp", "fa-facebook-f", "fa-instagram", "fa-tiktok", "fa-youtube"]) {
+      assert.ok(row.includes(icon), `${page}: footer social row missing ${icon}`);
+    }
+    assert.ok(row.includes('aria-label="Facebook"') && row.includes('aria-label="Instagram"') && row.includes('aria-label="TikTok"') && row.includes('aria-label="YouTube"'), `${page}: social icons need accessible labels`);
+  }
+});
