@@ -9,9 +9,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 
 const legalPages = ["returns.html", "shipping.html", "warranty.html", "privacy.html", "terms.html"];
-const pages = ["index.html", "category.html", "product.html", "admin-app/index.html", ...legalPages];
-const scripts = ["app.js", "store-data.js", "products.js", "admin-app/app.js", "admin-app/analytics.js"];
-const styles = ["styles.css", "legal.css", "admin-app/styles.css"];
+const pages = ["index.html", "category.html", "product.html", "login.html", "admin-app/index.html", ...legalPages];
+const scripts = ["app.js", "store-data.js", "products.js", "login.js", "admin-app/app.js", "admin-app/analytics.js"];
+const styles = ["styles.css", "legal.css", "login.css", "admin-app/styles.css"];
 
 for (const page of pages) {
   test(`${page}: every local asset reference exists`, () => {
@@ -408,4 +408,58 @@ test("service worker precaches the legal pages and legal.css", () => {
   for (const file of [...legalPages, "legal.css"]) {
     assert.ok(sw.includes(`./${file}`), `sw.js: ${file} missing from SHELL`);
   }
+});
+
+test("login.html: has sign-in, sign-up, password recovery and account views", () => {
+  const html = read("login.html");
+  for (const id of [
+    "loginForm", "signupForm", "forgotForm", "resetForm", "accountView",
+    "loginEmail", "loginPassword", "signupName", "signupEmail", "signupPassword",
+    "signupConfirm", "forgotEmail", "resetPassword", "logoutButton"
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `login.html: missing #${id}`);
+  }
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.match(html, /src="vendor\/supabase\.min\.js"/);
+  assert.match(html, /src="login\.js/);
+  assert.match(html, /href="login\.css/);
+  assert.match(html, /href="terms\.html"/);
+  assert.match(html, /href="privacy\.html"/);
+  assert.match(read("login.css"), /\[hidden\]\s*\{\s*display:\s*none\s*!important/, "login.css must hide inactive views");
+});
+
+test("storefront pages link to the login page", () => {
+  for (const page of ["index.html", "category.html", "product.html", ...legalPages]) {
+    const html = read(page);
+    assert.ok(html.includes('href="login.html"'), `${page}: missing link to login.html`);
+  }
+});
+
+test("service worker precaches the login page assets", () => {
+  const sw = read("sw.js");
+  for (const file of ["login.html", "login.css", "login.js"]) {
+    assert.ok(sw.includes(`./${file}`), `sw.js: ${file} missing from SHELL`);
+  }
+});
+
+test("login.js: redirect helper only allows same-site paths and errors are translated", () => {
+  const sandbox = {
+    window: { location: { search: "", origin: "https://example.test", pathname: "/login.html" } },
+    document: { readyState: "loading", addEventListener() {} },
+    URLSearchParams
+  };
+  vm.runInNewContext(read("login.js"), sandbox, { filename: "login.js" });
+  const api = sandbox.window.DiamondAuth;
+  assert.ok(api, "login.js did not expose DiamondAuth");
+  assert.equal(api.sanitizeNext("product.html?id=1"), "product.html?id=1");
+  assert.equal(api.sanitizeNext("index.html#catalogSection"), "index.html#catalogSection");
+  for (const bad of ["https://evil.example", "//evil.example", "javascript:alert(1)", "login.html", "\\evil"]) {
+    assert.equal(api.sanitizeNext(bad), "", `should reject ${bad}`);
+  }
+  assert.match(api.translateError({ code: "invalid_credentials" }), /البريد الإلكتروني أو كلمة المرور/);
+  assert.match(api.translateError(new Error("Failed to fetch")), /تعذر الاتصال/);
+  assert.equal(api.isValidEmail("name@example.com"), true);
+  assert.equal(api.isValidEmail("not-an-email"), false);
+  const code = read("login.js").replace(/^\s*\/\/.*$/gm, "");
+  assert.ok(!/service_role/i.test(code), "login.js must never reference service_role in code");
 });

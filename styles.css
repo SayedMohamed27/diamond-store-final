@@ -377,6 +377,10 @@ body {
   transform: translateY(-2px);
 }
 
+.tool-btn.account-link {
+  text-decoration: none;
+}
+
 .tool-btn.cart-trigger {
   background: var(--brand-solid);
   border-color: var(--brand);
