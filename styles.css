@@ -234,7 +234,7 @@ body {
 }
 
 .brand-name-en span {
-  color: var(--brand-dark);
+  color: var(--brand-text);
 }
 
 .brand-tagline {
@@ -10045,11 +10045,13 @@ a.egy-prod-tag:focus-visible {
 .footer-social-btn .fa-instagram { color: #e4405f !important; }
 .footer-social-btn .fa-whatsapp { color: #25d366 !important; }
 .footer-social-btn .fa-tiktok { color: #ffffff !important; }
+.footer-social-btn .fa-youtube { color: #ff0000 !important; }
 .footer-social-btn:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.3); }
 .footer-social-btn:hover .fa-facebook-f,
 .footer-social-btn:hover .fa-instagram,
 .footer-social-btn:hover .fa-whatsapp,
-.footer-social-btn:hover .fa-tiktok { filter: brightness(1.25); }
+.footer-social-btn:hover .fa-tiktok,
+.footer-social-btn:hover .fa-youtube { filter: brightness(1.25); }
 
 .catalog-empty { grid-column: 1 / -1; text-align: center; padding: 48px 16px; color: var(--text-dim, #9a9a9a); }
 .catalog-empty i { font-size: 2rem; color: var(--gold, #c9a24b); margin-bottom: 10px; display: block; }
