@@ -63,8 +63,8 @@
         window.DIAMOND_SUPABASE_CONFIG.anonKey,
         {
           auth: {
-            persistSession: false,
-            autoRefreshToken: false,
+            persistSession: true,
+            autoRefreshToken: true,
             detectSessionInUrl: false
           }
         }

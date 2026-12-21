@@ -5242,22 +5242,59 @@ window.selectCheckoutPaymentMethod = function(methodName) {
   renderPaymentGatewayPanel(methodName);
 };
 
+function getPaymentConfig() {
+  const s = state.settings || DEFAULT_STORE_SETTINGS;
+  const realNumber = v => {
+    const t = String(v || '').trim();
+    return /^01[0125]\d{8}$/.test(t) && t !== '01000000000';
+  };
+  const linkRaw = String(s.instapayLink || '').trim();
+  const linkOk = /^https?:\/\//i.test(linkRaw) && !/\/0{4,}\/?$/.test(linkRaw);
+  const handleRaw = String(s.instapayHandle || '').trim();
+  const handleOk = handleRaw !== '' && handleRaw !== 'diamondstore@instapay';
+  return {
+    ipLink: linkOk ? linkRaw : '',
+    ipNum: realNumber(s.instapayNumber) ? String(s.instapayNumber).trim() : '',
+    ipHandle: handleOk ? handleRaw : '',
+    vfNum: realNumber(s.vodafoneCashNumber) ? String(s.vodafoneCashNumber).trim() : '',
+    instapayReady: linkOk && realNumber(s.instapayNumber),
+    walletReady: realNumber(s.vodafoneCashNumber)
+  };
+}
+
 function renderPaymentGatewayPanel(methodName) {
   const panel = document.getElementById('paymentGatewayPanel');
   if (!panel) return;
 
   const { total } = calculateTotals();
   const s = state.settings || DEFAULT_STORE_SETTINGS;
-  const ipLink = s.instapayLink || 'https://ipn.eg/S/diamondstore/instapay/0000';
-  const ipNum = s.instapayNumber || '01000000000';
-  const ipHandle = s.instapayHandle || 'diamondstore@instapay';
+  const cfg = getPaymentConfig();
+  const ipLink = cfg.ipLink;
+  const ipNum = cfg.ipNum;
+  const ipHandle = cfg.ipHandle;
   const ipName = s.instapayAccountName || s.storeName || 'diamond store';
-  const vfNum = s.vodafoneCashNumber || ipNum || '01000000000';
+  const vfNum = cfg.vfNum;
   const customQr = (s.instapayQrImage || '').trim();
   const autoQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=3b0764&bgcolor=ffffff&data=${encodeURIComponent(ipLink)}`;
   const qrSrc = customQr || autoQrUrl;
   const fallbackSvg = getFallbackQrSvgDataUri();
   const instructionsTxt = s.paymentInstructions || DEFAULT_STORE_SETTINGS.paymentInstructions;
+  const unconfiguredHtml = (label) => `
+    <div role="note" style="margin-top:12px; background:#fef3c7; border:1.5px solid #f59e0b; border-radius:12px; padding:12px 14px; font-size:0.85rem; font-weight:800; color:#92400e; line-height:1.7;">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      الدفع عبر ${escapeHTML(label)} غير مفعّل حاليًا. اختر «الدفع عند الاستلام» أو تواصل معنا عبر واتساب لإتمام الطلب.
+    </div>
+  `;
+
+  if (methodName === 'InstaPay' && !cfg.instapayReady) {
+    panel.innerHTML = unconfiguredHtml('إنستا باي');
+    return;
+  }
+
+  if (methodName === 'Vodafone Cash' && !cfg.walletReady) {
+    panel.innerHTML = unconfiguredHtml('فودافون كاش');
+    return;
+  }
 
   if (methodName === 'InstaPay') {
     panel.innerHTML = `
@@ -5445,6 +5482,12 @@ window.submitCustomerOrder = async function(e) {
   if (!/^01[0125]\d{8}$/.test(phone)) {
     showToast('رقم الموبايل غير صحيح — اكتب رقم مصري من 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015');
     document.getElementById('ordPhone').focus();
+    return;
+  }
+
+  const payCfg = getPaymentConfig();
+  if ((pay === 'InstaPay' && !payCfg.instapayReady) || (pay === 'Vodafone Cash' && !payCfg.walletReady)) {
+    showToast('الدفع الإلكتروني غير مفعّل حاليًا — اختر الدفع عند الاستلام أو تواصل معنا عبر واتساب');
     return;
   }
 

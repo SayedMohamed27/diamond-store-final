@@ -265,6 +265,78 @@
       }
       clearModeUrl();
       setView('account');
+      loadAccountOrders(user);
+    }
+
+    function escHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function orderStatusLabel(status) {
+      var map = {
+        pending: 'قيد المراجعة',
+        new: 'جديد',
+        confirmed: 'تم التأكيد',
+        processing: 'قيد التجهيز',
+        shipped: 'تم الشحن',
+        delivered: 'تم التسليم',
+        cancelled: 'ملغي',
+        canceled: 'ملغي',
+        returned: 'مرتجع',
+        refunded: 'تم الاسترداد'
+      };
+      return map[String(status || '').toLowerCase()] || String(status || 'قيد المراجعة');
+    }
+
+    function formatMoney(value) {
+      var n = Number(value) || 0;
+      return n.toLocaleString('ar-EG') + ' ج.م';
+    }
+
+    function renderOrderCard(order) {
+      var items = (order.order_items || []).map(function (it) {
+        return '<li>' + escHtml(it.name) + ' × ' + escHtml(it.qty) + ' — ' + formatMoney(it.line_total) + '</li>';
+      }).join('');
+      var date = order.created_at ? new Date(order.created_at).toLocaleDateString('ar-EG') : '';
+      return '<article class="order-card">' +
+        '<div class="order-card-head"><span>' + escHtml(order.order_code) + '</span>' +
+        '<span class="order-status-pill">' + escHtml(orderStatusLabel(order.status)) + '</span></div>' +
+        (items ? '<ul class="order-card-items">' + items + '</ul>' : '') +
+        '<div class="order-card-meta">الإجمالي: ' + formatMoney(order.total) + (date ? ' • ' + escHtml(date) : '') + '</div>' +
+        '</article>';
+    }
+
+    async function loadAccountOrders(user) {
+      var box = document.getElementById('accountOrdersList');
+      if (!box || !user) return;
+      var sb = getClient();
+      if (!sb) {
+        box.textContent = 'خدمة الطلبات غير متاحة حاليًا.';
+        return;
+      }
+      box.textContent = 'جارٍ تحميل الطلبات...';
+      try {
+        var res = await sb
+          .from('orders')
+          .select('id, order_code, status, total, payment, created_at, order_items(name, qty, line_total)')
+          .eq('customer_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+        if (res.error) {
+          box.textContent = 'تعذر تحميل الطلبات الآن. حاول لاحقًا.';
+          return;
+        }
+        var orders = res.data || [];
+        if (!orders.length) {
+          box.textContent = 'لا توجد طلبات محفوظة على حسابك بعد. الطلبات التي تتم وأنت مسجّل الدخول ستظهر هنا.';
+          return;
+        }
+        box.innerHTML = orders.map(renderOrderCard).join('');
+      } catch (err) {
+        box.textContent = 'تعذر تحميل الطلبات الآن. تحقق من اتصالك بالإنترنت.';
+      }
     }
 
     function finishLogin(session) {
@@ -443,6 +515,61 @@
       } catch (e) { /* ignore */ }
       var hash = window.location.hash || '';
       return /(?:^|[#&])type=recovery(?:&|$)/.test(hash);
+    }
+
+    var trackForm = document.getElementById('trackOrderForm');
+    if (trackForm) {
+      trackForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var errBox = document.getElementById('trackError');
+        var out = document.getElementById('trackResult');
+        if (errBox) errBox.hidden = true;
+        if (out) out.innerHTML = '';
+        var code = (document.getElementById('trackOrderCode').value || '').trim();
+        var phone = (document.getElementById('trackPhone').value || '').replace(/[^0-9]/g, '');
+        if (!code) {
+          if (errBox) { errBox.textContent = 'اكتب رقم الطلب.'; errBox.hidden = false; }
+          return;
+        }
+        if (!/^01[0125]\d{8}$/.test(phone)) {
+          if (errBox) { errBox.textContent = 'اكتب رقم موبايل مصري صحيح من 11 رقم.'; errBox.hidden = false; }
+          return;
+        }
+        var sb = getClient();
+        if (!sb) {
+          if (out) out.textContent = 'خدمة الطلبات غير متاحة حاليًا.';
+          return;
+        }
+        var trackBtn = document.getElementById('trackSubmit');
+        if (trackBtn) trackBtn.disabled = true;
+        try {
+          var res = await sb.rpc('lookup_order', { p_order_code: code, p_phone: phone });
+          if (res.error) {
+            if (out) out.textContent = 'تعذر تتبع الطلب الآن. حاول مرة أخرى.';
+            return;
+          }
+          if (!res.data) {
+            if (out) out.textContent = 'لم نعثر على طلب بهذا الرقم والموبايل. تأكد من البيانات وحاول مرة أخرى.';
+            return;
+          }
+          var o = res.data;
+          if (out) {
+            out.innerHTML = renderOrderCard({
+              order_code: o.order_code,
+              status: o.status,
+              total: o.total,
+              created_at: o.created_at,
+              order_items: (o.items || []).map(function (it) {
+                return { name: it.name, qty: it.qty, line_total: it.line_total };
+              })
+            });
+          }
+        } catch (err) {
+          if (out) out.textContent = 'تعذر تتبع الطلب الآن. تحقق من اتصالك بالإنترنت.';
+        } finally {
+          if (trackBtn) trackBtn.disabled = false;
+        }
+      });
     }
 
     var supabase = getClient();

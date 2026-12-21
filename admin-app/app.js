@@ -2292,6 +2292,8 @@
     $("setShipping").value = settingsCache.shippingText || "شحن مجاني لجميع المحافظات";
     $("setVodafone").value = settingsCache.vodafoneCashNumber || "";
     $("setInstapay").value = settingsCache.instapayHandle || "";
+    if ($("setInstapayNumber")) $("setInstapayNumber").value = settingsCache.instapayNumber || "";
+    if ($("setInstapayLink")) $("setInstapayLink").value = settingsCache.instapayLink || "";
     $("setTopBar1").value = settingsCache.topBarText1 || "";
     $("setTopBar2").value = settingsCache.topBarText2 || "";
 
@@ -2315,6 +2317,22 @@
     btn.disabled = true;
     btn.textContent = "جارٍ الحفظ...";
 
+    const badNum = (v) => v === "01000000000" || !/^01[0125]\d{8}$/.test(v);
+    const ewNumber = $("setVodafone").value.trim();
+    const ipNumber = $("setInstapayNumber") ? $("setInstapayNumber").value.trim() : "";
+    const ipLink = $("setInstapayLink") ? $("setInstapayLink").value.trim() : "";
+    let settingsErr = "";
+    if (ewNumber && badNum(ewNumber)) settingsErr = "رقم فودافون كاش غير صحيح — اكتب رقم مصري من 11 رقم أو اتركه فارغًا";
+    else if (ipNumber && badNum(ipNumber)) settingsErr = "رقم إنستا باي غير صحيح — اكتب رقم مصري من 11 رقم أو اتركه فارغًا";
+    else if (ipLink && (!/^https?:\/\//i.test(ipLink) || /\/0{4,}\/?$/.test(ipLink))) settingsErr = "لينك إنستا باي غير صحيح — أدخل الرابط الحقيقي أو اتركه فارغًا";
+    else if ($("setInstapay").value.trim() === "diamondstore@instapay") settingsErr = "عنوان إنستا باي ما زال القيمة التجريبية — أدخل العنوان الحقيقي أو اتركه فارغًا";
+    if (settingsErr) {
+      btn.disabled = false;
+      btn.textContent = "حفظ الإعدادات";
+      showAdminToast(settingsErr, "error");
+      return;
+    }
+
     const updatedData = {
       ...settingsCache,
       storeName: $("setStoreName").value.trim(),
@@ -2323,6 +2341,8 @@
       shippingText: $("setShipping").value.trim(),
       vodafoneCashNumber: $("setVodafone").value.trim(),
       instapayHandle: $("setInstapay").value.trim(),
+      instapayNumber: $("setInstapayNumber") ? $("setInstapayNumber").value.trim() : (settingsCache.instapayNumber || ""),
+      instapayLink: $("setInstapayLink") ? $("setInstapayLink").value.trim() : (settingsCache.instapayLink || ""),
       topBarText1: $("setTopBar1").value.trim(),
       topBarText2: $("setTopBar2").value.trim(),
       rateLimitEnabled: $("setRateLimitEnabled") ? $("setRateLimitEnabled").checked : true,

@@ -533,6 +533,90 @@
   margin-top: 12px;
 }
 
+/* Orders & tracking */
+.auth-orders {
+  width: 100%;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, #e5e7eb);
+  text-align: right;
+}
+
+.auth-orders h4 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin-bottom: 10px;
+}
+
+.auth-orders-list {
+  display: grid;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-body);
+}
+
+.order-card {
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--bg-page, #fff);
+}
+
+.order-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.order-status-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.order-card-items {
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.order-card-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted, #6b7280);
+}
+
+.track-card {
+  margin-top: 22px;
+}
+
+.track-form {
+  display: grid;
+  gap: 8px;
+  text-align: right;
+}
+
+.track-input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1.5px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: var(--bg-page, #fff);
+}
+
 .auth-submit-link:hover {
   color: #ffffff;
 }
