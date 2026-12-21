@@ -3602,12 +3602,20 @@ async function initProductDetailsPage() {
   const pdpShort = pdpDesc || `${product.categoryLabel ? product.categoryLabel + ' — ' : ''}جهاز سوكاني SOKANY بمواصفات كاملة وضمان سنة من شركة المغربي.`;
   const pdpWarranty = String(product.warranty || '').trim();
   const pdpShipping = String(product.shipping || '').trim();
-  const pdpMetaDesc = [
-    `${normalizeDigits(product.name)} بسعر ${pdpPrice.toLocaleString('en-US')} ج.م${pdpOldPrice > pdpPrice ? ` بدل ${pdpOldPrice.toLocaleString('en-US')}` : ''}`,
-    pdpShort,
-    pdpWarranty,
-    pdpShipping
-  ].filter(Boolean).join(' — ').slice(0, 300);
+  const pdpMetaDesc = (() => {
+    const full = [
+      `${normalizeDigits(product.name)} بسعر ${pdpPrice.toLocaleString('en-US')} ج.م${pdpOldPrice > pdpPrice ? ` بدل ${pdpOldPrice.toLocaleString('en-US')}` : ''}`,
+      pdpShort,
+      pdpWarranty,
+      pdpShipping
+    ].filter(Boolean).join(' — ').replace(/\s+/g, ' ').trim();
+    const max = 160;
+    if (full.length <= max) return full;
+    const cut = full.slice(0, max - 1);
+    const space = cut.lastIndexOf(' ');
+    const base = (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s—–\-،,:;.]+$/u, '');
+    return base + '…';
+  })();
   // The rating and count the catalogue shows are the real ones; only fall back
   // to locally rendered reviews when the row carries none.
   const pdpRating = Number(product.rating) || 0;
