@@ -128,7 +128,7 @@
     'id', 'model', 'name', 'category', 'category_label', 'wattage', 'capacity',
     'warranty', 'shipping', 'price', 'old_price', 'rating', 'reviews_count',
     'badge', 'in_stock', 'stock_qty', 'image', 'fallback_image', 'short_desc',
-    'sort_order'
+    'sort_order', 'updated_at'
   ].join(',');
 
   // Cleaned inner photos live in the same bucket under clean-gallery/, one
@@ -218,6 +218,14 @@
 
   function mapDbProductToLocal(dbProd) {
     if (!dbProd) return null;
+    // Bust any cached copy of the product photo whenever the product row (and
+    // therefore a replaced image) is saved, even if the storage path is reused.
+    const mediaVersion = dbProd.updated_at ? encodeURIComponent(String(dbProd.updated_at)) : '';
+    const versionMediaUrl = (u) => {
+      const url = String(u || '');
+      if (!url || !mediaVersion || !/\/storage\/v1\/object\/public\/product-media\//.test(url) || /[?&]v=/.test(url)) return url;
+      return url + (url.includes('?') ? '&' : '?') + 'v=' + mediaVersion;
+    };
     return {
       id: dbProd.id,
       model: dbProd.model || '',
@@ -235,8 +243,8 @@
       badge: dbProd.badge || '',
       inStock: dbProd.in_stock !== false && (dbProd.stock_qty === undefined || Number(dbProd.stock_qty) > 0),
       stockQty: dbProd.stock_qty !== undefined ? Number(dbProd.stock_qty) : 100,
-      image: dbProd.image || '',
-      gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl)),
+      image: versionMediaUrl(dbProd.image || ''),
+      gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl).map(versionMediaUrl)),
       fallbackImage: dbProd.fallback_image || '',
       shortDesc: cleanProductCopy(dbProd.short_desc),
       specs: withSpecUnits(dbProd.specs, dbProd),
@@ -387,21 +395,24 @@
 
   const CATALOG_CACHE_KEY = 'diamond_catalog_cache_v1';
   const PRODUCTS_CACHE_KEY = 'diamond_products_cache_v1';
-  const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+  const CATALOG_CACHE_TTL_MS = 60 * 1000; // 1 minute, then refetch so admin edits show quickly
   // Set by the admin panel right after a successful save: the cached catalog is
   // stale, so the storefront must refetch from Supabase on its next load.
   // localStorage (shared across all tabs of this origin, unlike sessionStorage)
   // so a save in the admin tab instantly invalidates the storefront tab's cache.
   const CATALOG_DIRTY_KEY = 'diamond_catalog_dirty_at';
 
-  function readCatalogCache() {
+  function readCatalogCache(allowStale = false) {
     try {
       const raw = sessionStorage.getItem(CATALOG_CACHE_KEY) || localStorage.getItem(CATALOG_CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (!parsed || !parsed.ts || (Date.now() - parsed.ts) > CATALOG_CACHE_TTL_MS) return null;
-      const dirtyAt = Number(localStorage.getItem(CATALOG_DIRTY_KEY) || sessionStorage.getItem(CATALOG_DIRTY_KEY) || 0);
-      if (dirtyAt && dirtyAt > parsed.ts) return null; // admin saved after this cache was written
+      if (!parsed || !parsed.ts) return null;
+      if (!allowStale) {
+        if ((Date.now() - parsed.ts) > CATALOG_CACHE_TTL_MS) return null;
+        const dirtyAt = Number(localStorage.getItem(CATALOG_DIRTY_KEY) || sessionStorage.getItem(CATALOG_DIRTY_KEY) || 0);
+        if (dirtyAt && dirtyAt > parsed.ts) return null; // admin saved after this cache was written
+      }
       return parsed.data && parsed.data.source === 'supabase' ? parsed.data : null;
     } catch (e) {
       return null;
@@ -424,17 +435,19 @@
   }
 
   // Product list cache: the storefront list is ~230KB, so remember it for the
-  // same 5 minutes as the catalog. Shared through localStorage because the
+  // same short TTL as the catalog. Shared through localStorage because the
   // shopper moves between index/category/product in separate navigations.
-  function readProductsCache() {
+  function readProductsCache(allowStale = false) {
     try {
       const raw = localStorage.getItem(PRODUCTS_CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || !parsed.ts || !Array.isArray(parsed.products)) return null;
-      if ((Date.now() - parsed.ts) > CATALOG_CACHE_TTL_MS) return null;
-      const dirtyAt = Number(localStorage.getItem(CATALOG_DIRTY_KEY) || sessionStorage.getItem(CATALOG_DIRTY_KEY) || 0);
-      if (dirtyAt && dirtyAt > parsed.ts) return null;
+      if (!allowStale) {
+        if ((Date.now() - parsed.ts) > CATALOG_CACHE_TTL_MS) return null;
+        const dirtyAt = Number(localStorage.getItem(CATALOG_DIRTY_KEY) || sessionStorage.getItem(CATALOG_DIRTY_KEY) || 0);
+        if (dirtyAt && dirtyAt > parsed.ts) return null;
+      }
       return parsed.products;
     } catch (e) {
       return null;
@@ -481,6 +494,7 @@
         siteContent: {}
       });
       if (!client) return localShell();
+      const stale = readCatalogCache(true);
 
       try {
         const [catRes, heroRes, setRes, revRes, contentRes] = await Promise.all([
@@ -492,27 +506,31 @@
         ]);
 
         const hasDbCategories = !catRes.error && Array.isArray(catRes.data) && catRes.data.length > 0;
-        const categories = hasDbCategories ? catRes.data.map(mapDbCategoryToLocal) : getLocalFallbackCategories();
+        const categories = hasDbCategories
+          ? catRes.data.map(mapDbCategoryToLocal)
+          : (stale && Array.isArray(stale.categories) && stale.categories.length ? stale.categories : getLocalFallbackCategories());
 
         const hasDbHero = !heroRes.error && Array.isArray(heroRes.data) && heroRes.data.length > 0;
         const heroSlides = hasDbHero
           ? heroRes.data.map(mapDbHeroSlideToLocal).filter(Boolean)
-          : getLocalFallbackHeroSlides();
+          : (stale && Array.isArray(stale.heroSlides) && stale.heroSlides.length ? stale.heroSlides : getLocalFallbackHeroSlides());
 
         const defaultSettings = getLocalFallbackSettings();
         const settings = (!setRes.error && setRes.data && typeof setRes.data.data === 'object')
           ? { ...defaultSettings, ...setRes.data.data }
-          : defaultSettings;
+          : (stale && stale.settings ? { ...defaultSettings, ...stale.settings } : defaultSettings);
 
         const reviews = (!revRes.error && Array.isArray(revRes.data))
           ? revRes.data.map(mapDbReviewToLocal)
-          : getLocalFallbackReviews();
+          : (stale && Array.isArray(stale.reviews) ? stale.reviews : getLocalFallbackReviews());
 
         const siteContent = {};
         if (!contentRes.error && Array.isArray(contentRes.data)) {
           contentRes.data.forEach(row => {
             siteContent[row.key] = mapDbSiteContent(row.key, row.value);
           });
+        } else if (stale && stale.siteContent && typeof stale.siteContent === 'object') {
+          Object.assign(siteContent, stale.siteContent);
         }
 
         return {
@@ -522,6 +540,19 @@
           heroSlides: heroSlides.map(slide => mergeHeroSlideWithProduct(slide, [], settings))
         };
       } catch (err) {
+        if (stale) {
+          const settings = { ...getLocalFallbackSettings(), ...(stale.settings || {}) };
+          return {
+            source: 'supabase',
+            fromStaleCache: true,
+            categories: stale.categories || getLocalFallbackCategories(),
+            settings,
+            reviews: Array.isArray(stale.reviews) ? stale.reviews : [],
+            siteContent: stale.siteContent || {},
+            heroSlides: (stale.heroSlides && stale.heroSlides.length ? stale.heroSlides : getLocalFallbackHeroSlides())
+              .map(slide => mergeHeroSlideWithProduct(slide, [], settings))
+          };
+        }
         console.warn('[Diamond StoreData] Shell fetch failed, using local fallback:', err);
         return localShell();
       }
@@ -546,13 +577,27 @@
       }
 
       try {
-        const { data, error } = await client
+        const query = client
           .from('products')
           .select(PRODUCT_LIST_COLUMNS)
           .eq('is_active', true)
           .order('sort_order', { ascending: true });
+        const timeout = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('products fetch timeout')), 10000);
+        });
+        timeout.catch(() => {});
+        const { data, error } = await Promise.race([query, timeout]);
 
         const hasDbProducts = !error && Array.isArray(data) && data.length > 0;
+        if (!hasDbProducts) {
+          const stale = readProductsCache(true);
+          if (stale && stale.length) {
+            const staleProducts = stale.map(p => ({ ...p }));
+            if (wanted.length) await mergeSpecs(client, staleProducts, wanted);
+            window.DIAMOND_DB_PRODUCTS = staleProducts;
+            return { source: 'supabase', products: staleProducts, fromStaleCache: true };
+          }
+        }
         const products = hasDbProducts ? data.map(mapDbProductToLocal) : getLocalFallbackProducts();
 
         if (hasDbProducts && wanted.length) await mergeSpecs(client, products, wanted);
@@ -563,6 +608,13 @@
         }
         return { source: hasDbProducts ? 'supabase' : 'local_fallback', products };
       } catch (err) {
+        const stale = readProductsCache(true);
+        if (stale && stale.length) {
+          const staleProducts = stale.map(p => ({ ...p }));
+          if (wanted.length) await mergeSpecs(client, staleProducts, wanted);
+          window.DIAMOND_DB_PRODUCTS = staleProducts;
+          return { source: 'supabase', products: staleProducts, fromStaleCache: true };
+        }
         console.warn('[Diamond StoreData] Product list fetch failed, using local fallback:', err);
         return { source: 'local_fallback', products: getLocalFallbackProducts() };
       }
@@ -596,6 +648,7 @@
         };
       }
 
+      const stale = readCatalogCache(true);
       try {
         const queries = Promise.all([
           client.from('products').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
@@ -606,10 +659,10 @@
           client.from('site_content').select('key, value')
         ]);
         // Never leave the storefront stuck on its loading skeleton: if Supabase
-        // is unreachable or slow, fall back to the local catalog after 4s.
+        // is unreachable or slow, fall back to the last real catalog after 8s.
         queries.catch(() => {});
         const timeout = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('catalog fetch timeout')), 4000);
+          setTimeout(() => reject(new Error('catalog fetch timeout')), 8000);
         });
         timeout.catch(() => {});
         const [prodRes, catRes, heroRes, setRes, revRes, contentRes] = await Promise.race([queries, timeout]);
@@ -617,21 +670,22 @@
         const hasDbProducts = !prodRes.error && Array.isArray(prodRes.data) && prodRes.data.length > 0;
         const products = hasDbProducts
           ? prodRes.data.map(mapDbProductToLocal)
-          : getLocalFallbackProducts();
+          : (stale && Array.isArray(stale.products) && stale.products.length ? stale.products : getLocalFallbackProducts());
 
         // Expose the fresh Supabase products so getStoreProducts() (products.js)
         // prefers them over any stale localStorage copy on this visitor's browser.
         if (hasDbProducts) window.DIAMOND_DB_PRODUCTS = products;
+        else if (stale && Array.isArray(stale.products) && stale.products.length) window.DIAMOND_DB_PRODUCTS = stale.products;
 
         const hasDbCategories = !catRes.error && Array.isArray(catRes.data) && catRes.data.length > 0;
         const categories = hasDbCategories
           ? catRes.data.map(mapDbCategoryToLocal)
-          : getLocalFallbackCategories();
+          : (stale && Array.isArray(stale.categories) && stale.categories.length ? stale.categories : getLocalFallbackCategories());
 
         const defaultSettings = getLocalFallbackSettings();
         const settings = (!setRes.error && setRes.data && typeof setRes.data.data === 'object')
           ? { ...defaultSettings, ...setRes.data.data }
-          : defaultSettings;
+          : (stale && stale.settings ? { ...defaultSettings, ...stale.settings } : defaultSettings);
 
         const hasDbHero = !heroRes.error && Array.isArray(heroRes.data) && heroRes.data.length > 0;
         const heroSlides = hasDbHero
@@ -639,16 +693,18 @@
               .map(mapDbHeroSlideToLocal)
               .map(slide => mergeHeroSlideWithProduct(slide, products, settings))
               .filter(Boolean)
-          : getLocalFallbackHeroSlides();
+          : (stale && Array.isArray(stale.heroSlides) && stale.heroSlides.length ? stale.heroSlides : getLocalFallbackHeroSlides());
 
         // Editable homepage content (admin-managed)
         const reviews = (!revRes.error && Array.isArray(revRes.data))
           ? revRes.data.map(mapDbReviewToLocal)
-          : getLocalFallbackReviews();
+          : (stale && Array.isArray(stale.reviews) ? stale.reviews : getLocalFallbackReviews());
 
         const siteContentRaw = {};
         if (!contentRes.error && Array.isArray(contentRes.data)) {
           contentRes.data.forEach(row => { siteContentRaw[row.key] = mapDbSiteContent(row.key, row.value); });
+        } else if (stale && stale.siteContent && typeof stale.siteContent === 'object') {
+          Object.assign(siteContentRaw, stale.siteContent);
         }
 
         const catalog = {
@@ -660,9 +716,13 @@
           reviews,
           siteContent: siteContentRaw
         };
-        writeCatalogCache(catalog);
+        if (hasDbProducts) writeCatalogCache(catalog);
         return catalog;
       } catch (err) {
+        if (stale) {
+          if (Array.isArray(stale.products) && stale.products.length) window.DIAMOND_DB_PRODUCTS = stale.products;
+          return { ...stale, source: 'supabase', fromStaleCache: true };
+        }
         console.warn('[Diamond StoreData] Supabase catalog fetch failed, using local fallback:', err);
         return {
           source: 'local_fallback',

@@ -1,7 +1,7 @@
 // Diamond Store — service worker for the installable app.
 // Keeps the shell (pages, styles, scripts, icons) available offline and serves
 // it from the cache instantly, while product data still comes live from Supabase.
-const CACHE = 'diamond-app-v37';
+const CACHE = 'diamond-app-v38';
 const SHELL = [
   './',
   './index.html',
@@ -57,7 +57,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
@@ -68,18 +68,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-first for the shell, scripts and local images: an updated file or
+  // product photo appears on the next visit instead of being served stale from
+  // the cache. The cache stays as an offline fallback.
   event.respondWith(
-    caches.match(request).then((hit) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
+    fetch(request, { cache: 'no-cache' })
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
           return response;
-        })
-        .catch(() => hit);
-      return hit || network;
-    })
+        }
+        return caches.match(request).then((hit) => hit || response);
+      })
+      .catch(() => caches.match(request).then((hit) => hit))
   );
 });
