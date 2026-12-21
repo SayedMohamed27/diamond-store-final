@@ -3513,7 +3513,7 @@ async function initProductDetailsPage() {
     'القدرة الكهربائية': product.wattage,
     'السعة / الغيارات': product.capacity,
     'الضمان': warrantyTxt,
-    'الشحن': 'شحن مجاني لجميع المحافظات'
+    'الشحن': 'شحن مجاني للطلبات من 1000 ج.م'
   }).map(([k, v]) => `
     <tr>
       <td>${escapeHTML(k)}</td>
@@ -3712,7 +3712,7 @@ async function initProductDetailsPage() {
             <div class="pdp-trust-card highlight">
               <div class="pdp-trust-icon"><i class="fa-solid fa-truck-fast"></i></div>
               <div>
-                <strong>شحن مجاني لجميع المحافظات</strong>
+                <strong>شحن مجاني للطلبات من 1000 ج.م</strong>
                 <span>توصيل سريع لباب المنزل خلال 24 - 48 ساعة مجاناً</span>
               </div>
             </div>
@@ -4471,6 +4471,73 @@ window.updateCartQty = function(productId, delta) {
   }
   localStorage.setItem('diamond_cart', JSON.stringify(state.cart));
   updateCartView();
+};
+
+const DEFAULT_GOVERNORATE_SHIPPING = {
+  'القاهرة': 40, 'الجيزة': 40, 'القليوبية': 45, 'الإسكندرية': 50,
+  'الدقهلية': 55, 'الشرقية': 55, 'الغربية': 55, 'المنوفية': 55,
+  'البحيرة': 60, 'كفر الشيخ': 60, 'دمياط': 60, 'بورسعيد': 60,
+  'الإسماعيلية': 60, 'السويس': 60, 'الفيوم': 65, 'بني سويف': 65,
+  'المنيا': 75, 'أسيوط': 80, 'سوهاج': 85, 'قنا': 90,
+  'الأقصر': 95, 'أسوان': 100, 'البحر الأحمر': 120, 'مطروح': 100
+};
+const DEFAULT_FREE_SHIPPING_THRESHOLD = 1000;
+
+function getGovernorateShippingFees() {
+  const custom = state.settings && state.settings.governorateShipping;
+  return { ...DEFAULT_GOVERNORATE_SHIPPING, ...(custom && typeof custom === 'object' ? custom : {}) };
+}
+
+function getFreeShippingThreshold() {
+  const raw = state.settings ? Number(state.settings.freeShippingThreshold) : NaN;
+  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_FREE_SHIPPING_THRESHOLD;
+}
+
+function calculateCheckoutShipping(gov, goodsTotal) {
+  const g = Number(goodsTotal) || 0;
+  if (g <= 0) return 0;
+  if (g >= getFreeShippingThreshold()) return 0;
+  const fees = getGovernorateShippingFees();
+  const fee = Number(fees[gov]);
+  return Number.isFinite(fee) && fee >= 0 ? fee : 100;
+}
+
+function calculateCheckoutTotals(gov) {
+  const totals = calculateTotals();
+  const selectedGov = gov || (document.getElementById('ordGov') && document.getElementById('ordGov').value) || 'القاهرة';
+  const shipping = calculateCheckoutShipping(selectedGov, totals.total);
+  return { ...totals, shipping, grandTotal: totals.total + shipping };
+}
+
+function updateCheckoutGovLabels() {
+  const sel = document.getElementById('ordGov');
+  if (!sel) return;
+  const fees = getGovernorateShippingFees();
+  Array.from(sel.options).forEach(opt => {
+    if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent.trim();
+    const fee = Number(fees[opt.value]);
+    opt.textContent = Number.isFinite(fee) && fee >= 0
+      ? `${opt.dataset.baseLabel} (الشحن ${fee} ج.م)`
+      : opt.dataset.baseLabel;
+  });
+}
+
+function updateCheckoutSummaryLine() {
+  const banner = document.getElementById('checkoutSummaryBanner');
+  if (!banner) return;
+  const { count, grandTotal, shipping } = calculateCheckoutTotals();
+  const gov = (document.getElementById('ordGov') && document.getElementById('ordGov').value) || '';
+  const threshold = getFreeShippingThreshold();
+  const shipTxt = shipping > 0
+    ? `${formatEGP(shipping)} (${gov}) — مجاني للطلبات من ${formatEGP(threshold)}`
+    : 'مجاني';
+  banner.textContent = `إجمالي الطلب (${count} قطعة): ${formatEGP(grandTotal)} — الشحن: ${shipTxt} + ضمان سنة كاملة`;
+}
+
+window.onCheckoutGovChange = function() {
+  updateCheckoutSummaryLine();
+  const payEl = document.getElementById('ordPay');
+  if (payEl && state.cart.length) renderPaymentGatewayPanel(payEl.value || 'الدفع عند الاستلام');
 };
 
 function calculateTotals() {
@@ -5266,7 +5333,7 @@ function renderPaymentGatewayPanel(methodName) {
   const panel = document.getElementById('paymentGatewayPanel');
   if (!panel) return;
 
-  const { total } = calculateTotals();
+  const { grandTotal: total, shipping } = calculateCheckoutTotals();
   const s = state.settings || DEFAULT_STORE_SETTINGS;
   const cfg = getPaymentConfig();
   const ipLink = cfg.ipLink;
@@ -5444,7 +5511,7 @@ function renderPaymentGatewayPanel(methodName) {
   panel.innerHTML = `
     <div style="margin-top:12px; background:var(--brand-soft); border:1.5px solid var(--brand-tint); border-radius:12px; padding:10px 14px; font-size:0.82rem; font-weight:800; color:var(--brand-dark); display:flex; align-items:center; gap:8px;">
       <i class="fa-solid fa-shield-halved"></i>
-      <span>الدفع نقداً عند الاستلام بعد معاينة وفحص الجهاز بنفسك (شامل الشحن المجاني 0 ج.م وضمان سنة كاملة).</span>
+      <span>الدفع نقداً عند الاستلام بعد معاينة وفحص الجهاز بنفسك (${shipping > 0 ? 'الشحن: ' + formatEGP(shipping) : 'شحن مجاني'} وضمان سنة كاملة).</span>
     </div>
   `;
 }
@@ -5456,8 +5523,8 @@ window.openCheckoutWindow = function() {
   }
   closeAllOverlays();
   pendingOrderScreenshotDataUrl = '';
-  const { total, count } = calculateTotals();
-  document.getElementById('checkoutSummaryBanner').textContent = `إجمالي الطلب (${count} قطعة): ${formatEGP(total)} — شحن مجاني لجميع المحافظات (0 ج.م) + ضمان سنة كاملة`;
+  updateCheckoutGovLabels();
+  updateCheckoutSummaryLine();
   document.getElementById('checkoutResultBox').style.display = 'none';
   const form = document.querySelector('#checkoutModal form');
   if (form) form.style.display = 'grid';
@@ -5500,6 +5567,7 @@ window.submitCustomerOrder = async function(e) {
   let finalOrderCode = 'DM-' + Math.floor(100000 + Math.random() * 900000);
   let finalSubtotal = 0;
   let finalDiscount = 0;
+  let finalShipping = 0;
   let finalAmount = 0;
   let serverOrderRecorded = false;
 
@@ -5536,6 +5604,7 @@ window.submitCustomerOrder = async function(e) {
         finalOrderCode = serverRes.result.order_code;
         finalSubtotal = Number(serverRes.result.subtotal) || 0;
         finalDiscount = Number(serverRes.result.discount) || 0;
+        finalShipping = Number(serverRes.result.shipping) || 0;
         finalAmount = Number(serverRes.result.total) || 0;
         serverOrderRecorded = true;
       } else {
@@ -5559,10 +5628,11 @@ window.submitCustomerOrder = async function(e) {
 
   if (!serverOrderRecorded) {
     // No Supabase configured (local/dev only): price locally so WhatsApp still works
-    const { subtotal, discount, total } = calculateTotals();
+    const { subtotal, discount, shipping, grandTotal } = calculateCheckoutTotals(gov);
     finalSubtotal = subtotal;
     finalDiscount = discount;
-    finalAmount = total;
+    finalShipping = shipping;
+    finalAmount = grandTotal;
   }
 
   // Also record in localStorage for quick client-side reference
@@ -5581,7 +5651,7 @@ window.submitCustomerOrder = async function(e) {
     subtotal: finalSubtotal,
     discount: finalDiscount,
     coupon: state.appliedCoupon ? state.appliedCoupon.code : '',
-    shipping: 0,
+    shipping: finalShipping,
     warranty: state.settings?.warrantyText || 'ضمان معتمد رسمي من شركة المغربي لمدة سنة',
     total: finalAmount,
     status: 'جديد'
@@ -5597,13 +5667,13 @@ window.submitCustomerOrder = async function(e) {
   const transferLine = isElectronicPay
     ? `\nبيانات التحويل: ${pay}${transferRef ? ` (محول من: ${transferRef})` : ''}\n📸 مرفق مع هذه الرسالة صورة (اسكرين شوت) إيصال التحويل لتأكيد الأوردر.`
     : '';
-  const waMsg = `مرحباً ${storeName}،\nأرغب في تأكيد طلبي رقم: ${finalOrderCode}\nالاسم: ${name}\nالموبايل: ${phone}\nالمحافظة والعنوان: ${gov} - ${addr}\nطريقة الدفع: ${pay}${transferLine}\n\nالمنتجات:\n${waLines}${discountLine}\n\nالشحن: مجاني لجميع المحافظات (0 ج.م)\nالضمان: ${warrantyTxt}\nالإجمالي المطلوب: ${formatEGP(finalAmount)}`;
+  const waMsg = `مرحباً ${storeName}،\nأرغب في تأكيد طلبي رقم: ${finalOrderCode}\nالاسم: ${name}\nالموبايل: ${phone}\nالمحافظة والعنوان: ${gov} - ${addr}\nطريقة الدفع: ${pay}${transferLine}\n\nالمنتجات:\n${waLines}${discountLine}\n\nالشحن: ${finalShipping > 0 ? formatEGP(finalShipping) + ' (' + gov + ')' : 'مجاني'}\nالضمان: ${warrantyTxt}\nالإجمالي المطلوب: ${formatEGP(finalAmount)}`;
 
   const resBox = document.getElementById('checkoutResultBox');
   resBox.style.display = 'block';
   resBox.innerHTML = `
     <h4 style="color:var(--brand-dark); margin-bottom:6px;"><i class="fa-solid fa-circle-check"></i> تم تسجيل طلبك بنجاح رقم ${finalOrderCode}</h4>
-    <p style="font-size:0.86rem; color:var(--text-body);">الإجمالي الكلي: <strong>${formatEGP(finalAmount)}</strong> (شامل الشحن المجاني لجميع المحافظات + شهادة ضمان سنة كاملة)</p>
+    <p style="font-size:0.86rem; color:var(--text-body);">الإجمالي الكلي: <strong>${formatEGP(finalAmount)}</strong> (شامل ${finalShipping > 0 ? 'الشحن: ' + formatEGP(finalShipping) : 'الشحن المجاني'} + شهادة ضمان سنة كاملة)</p>
     ${isElectronicPay ? `
       <div style="margin-top:10px; background:#fffbeb; border:1.5px solid #f59e0b; border-radius:12px; padding:10px 14px; color:#92400e; font-size:0.84rem; font-weight:800;">
         <i class="fa-solid fa-camera-retro"></i> تنبيه هام للدفع عبر ${escapeHTML(pay)}:
@@ -6178,7 +6248,7 @@ window.openStorePolicyModal = function(policyKey = 'refund') {
         <div class="policy-info-card">
           <h4><i class="fa-solid fa-gift"></i> مصاريف الشحن والمعاينة</h4>
           <ul>
-            <li>شحن مجاني تماماً لجميع المحافظات على عروض المتجر.</li>
+            <li>شحن مجاني للطلبات من 1000 ج.م فأكثر على عروض المتجر.</li>
             <li>حق المعاينة والتأكد من سلامة الكرتونة والموديل الأصلي قبل الدفع للمندوب.</li>
           </ul>
         </div>
@@ -6277,7 +6347,7 @@ window.openStorePolicyModal = function(policyKey = 'refund') {
           <h4><i class="fa-solid fa-clock"></i> مواعيد العمل وخدمة الشحن</h4>
           <ul>
             <li><i class="fa-solid fa-check"></i> <strong>خدمة العملاء والواتساب:</strong> متاحون يومياً طوال أيام الأسبوع.</li>
-            <li><i class="fa-solid fa-check"></i> <strong>الشحن والتوصيل:</strong> شحن مجاني تماماً لجميع محافظات مصر خلال 24 - 48 ساعة.</li>
+            <li><i class="fa-solid fa-check"></i> <strong>الشحن والتوصيل:</strong> شحن مجاني للطلبات من 1000 ج.م فأكثر — والتوصيل لجميع المحافظات خلال 24 - 48 ساعة.</li>
             <li><i class="fa-solid fa-check"></i> <strong>الضمان الرسمي:</strong> ${escapeHTML(warrantyTxt)}.</li>
           </ul>
         </div>

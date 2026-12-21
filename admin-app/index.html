@@ -17,7 +17,7 @@
   <script defer src="../product-reviews.js?v=20261212m"></script>
   <script defer src="analytics.js?v=20261219d"></script>
   <script defer src="expense-types.js?v=20261219a"></script>
-  <script defer src="app.js?v=20261221a"></script>
+  <script defer src="app.js?v=20261221b"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -998,8 +998,16 @@
                 <input id="setWarranty" type="text" required />
               </div>
               <div class="form-group full">
-                <label for="setShipping">نص الشحن المجاني</label>
+                <label for="setShipping">نص سياسة الشحن</label>
                 <input id="setShipping" type="text" required />
+              </div>
+              <div class="form-group">
+                <label for="setFreeShippingThreshold">حد الشحن المجاني (ج.م) — الطلبات من هذا المبلغ فأكثر شحنها مجاني</label>
+                <input id="setFreeShippingThreshold" type="number" min="0" step="1" />
+              </div>
+              <div class="form-group full">
+                <label>رسوم الشحن لكل محافظة (ج.م) — تُطبّق على الطلبات الأقل من حد الشحن المجاني</label>
+                <div id="setGovShippingGrid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px;"></div>
               </div>
               <div class="form-group">
                 <label for="setVodafone">رقم فودافون كاش / المحافظ</label>

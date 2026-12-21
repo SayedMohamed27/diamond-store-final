@@ -235,7 +235,7 @@
       wattage: dbProd.wattage || '',
       capacity: dbProd.capacity || '',
       warranty: unifiedWarranty(dbProd.warranty),
-      shipping: dbProd.shipping || 'شحن مجاني لجميع المحافظات',
+      shipping: dbProd.shipping || 'شحن مجاني للطلبات من 1000 ج.م',
       price: Number(dbProd.price) || 0,
       oldPrice: dbProd.old_price ? Number(dbProd.old_price) : null,
       rating: Number(dbProd.rating) || 0,
