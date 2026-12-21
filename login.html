@@ -228,11 +228,34 @@
           <h3 id="accountGreeting">أهلاً بك</h3>
           <p class="auth-account-email" id="accountEmail"></p>
           <p class="auth-account-since" id="accountSince" hidden></p>
+          <div class="auth-orders" id="accountOrdersBox">
+            <h4><i class="fa-solid fa-box-open"></i> طلباتي</h4>
+            <div id="accountOrdersList" class="auth-orders-list" aria-live="polite">جارٍ تحميل الطلبات...</div>
+          </div>
           <div class="auth-account-actions">
             <a href="index.html" class="auth-submit auth-submit-link"><i class="fa-solid fa-bag-shopping"></i> <span>متابعة التسوق</span></a>
             <button type="button" class="auth-btn-secondary" id="logoutButton"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
           </div>
         </section>
+      </section>
+    </div>
+
+    <div class="container">
+      <section class="auth-card track-card" aria-labelledby="trackTitle">
+        <div class="auth-card-head">
+          <div class="auth-card-icon" aria-hidden="true"><i class="fa-solid fa-truck-fast"></i></div>
+          <h2 id="trackTitle">تتبع طلبك</h2>
+          <p class="auth-card-sub">أدخل رقم الطلب (مثال: DM-123456) ورقم الموبايل الذي طلبت به.</p>
+        </div>
+        <form id="trackOrderForm" class="track-form" novalidate>
+          <label class="auth-field-label" for="trackOrderCode">رقم الطلب</label>
+          <input id="trackOrderCode" class="track-input" type="text" placeholder="DM-123456" autocomplete="off" required />
+          <label class="auth-field-label" for="trackPhone">رقم الموبايل</label>
+          <input id="trackPhone" class="track-input" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" required />
+          <p class="auth-field-error" id="trackError" role="alert" hidden></p>
+          <button type="submit" class="auth-submit" id="trackSubmit"><i class="fa-solid fa-magnifying-glass"></i> <span>تتبع الطلب</span></button>
+        </form>
+        <div id="trackResult" class="auth-orders-list" aria-live="polite"></div>
       </section>
     </div>
   </main>
