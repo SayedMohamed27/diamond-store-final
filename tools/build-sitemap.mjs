@@ -116,6 +116,15 @@ function cleanGallery(p) {
   return [...new Set([...urls, ...fallback])];
 }
 
+function clipMetaDescription(text, max = 160) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  const base = (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s—–\-،,:;.]+$/u, '');
+  return base + '…';
+}
+
 function productMeta(p) {
   const id = String(p.id);
   const staticUrl = `${base}/p/${encodeURIComponent(id)}.html`;
@@ -127,12 +136,12 @@ function productMeta(p) {
   const short = desc || `${categoryLabel ? categoryLabel + ' — ' : ''}جهاز سوكاني SOKANY بمواصفات كاملة وضمان سنة من شركة المغربي.`;
   const warranty = String(p.warranty || '').trim();
   const shipping = String(p.shipping || '').trim();
-  const metaDesc = [
+  const metaDesc = clipMetaDescription([
     `${name} بسعر ${price.toLocaleString('en-US')} ج.م${oldPrice > price ? ` بدل ${oldPrice.toLocaleString('en-US')}` : ''}`,
     short,
     warranty,
     shipping
-  ].filter(Boolean).join(' — ').slice(0, 300);
+  ].filter(Boolean).join(' — '));
   const gallery = cleanGallery(p).map(webpAssetUrl);
   const image = absoluteUrl(gallery[0] || p.image);
   const imageAlt = name;
@@ -294,3 +303,34 @@ const sitemap = [
 
 fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap);
 console.log(`sitemap.xml: ${urls.length} URLs (${metas.length} active products, ${written.size} static pages)`);
+
+// Static catalog snapshot for the storefront: one file on the CDN instead of
+// five shell queries plus a ~740KB product list from Supabase per cold visit.
+// store-data.js falls back to live Supabase queries when this file is missing
+// or when the admin just saved something in the same browser.
+const CATALOG_COLUMNS = 'id,model,name,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,badge,in_stock,stock_qty,image,fallback_image,short_desc,sort_order,updated_at';
+const [catalogProducts, catalogCategories, catalogHeroSlides, catalogSettings, catalogReviews, catalogSiteContent] = await Promise.all([
+  rest(`products?select=${CATALOG_COLUMNS}&is_active=eq.true&order=sort_order.asc&limit=2000`),
+  rest('categories?select=*&is_active=eq.true&order=sort_order.asc'),
+  rest('hero_slides?select=*&is_active=eq.true&order=sort_order.asc'),
+  rest('store_settings?select=data&id=eq.default'),
+  rest('customer_reviews?select=*&is_active=eq.true&order=sort_order.asc'),
+  rest('site_content?select=key,value')
+]);
+const catalog = {
+  source: 'supabase',
+  generatedAt: new Date().toISOString(),
+  products: catalogProducts.filter(p => p && p.is_active !== false),
+  shell: {
+    categories: catalogCategories,
+    heroSlides: catalogHeroSlides,
+    settingsRow: Array.isArray(catalogSettings) ? (catalogSettings[0] || null) : null,
+    reviews: catalogReviews,
+    siteContent: catalogSiteContent
+  }
+};
+const dataDir = path.join(root, 'data');
+fs.mkdirSync(dataDir, { recursive: true });
+const catalogJson = JSON.stringify(catalog);
+fs.writeFileSync(path.join(dataDir, 'catalog.json'), catalogJson);
+console.log(`data/catalog.json: ${catalog.products.length} products, ${(Buffer.byteLength(catalogJson) / 1024).toFixed(0)} KB`);

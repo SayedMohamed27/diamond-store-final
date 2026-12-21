@@ -510,3 +510,88 @@ test("footer social row shows WhatsApp, Facebook, Instagram, TikTok and YouTube 
     assert.ok(row.includes('aria-label="Facebook"') && row.includes('aria-label="Instagram"') && row.includes('aria-label="TikTok"') && row.includes('aria-label="YouTube"'), `${page}: social icons need accessible labels`);
   }
 });
+
+test("static catalog snapshot exists and matches the storefront shape", () => {
+  assert.ok(existsSync(join(root, "data/catalog.json")), "data/catalog.json is missing; run node tools/build-sitemap.mjs");
+  const raw = read("data/catalog.json");
+  assert.ok(raw.length < 1200 * 1024, `data/catalog.json is too large: ${raw.length} bytes`);
+  const catalog = JSON.parse(raw);
+  assert.equal(catalog.source, "supabase");
+  assert.ok(Array.isArray(catalog.products) && catalog.products.length > 0, "catalog has no products");
+  for (const p of catalog.products) {
+    assert.notEqual(p.is_active, false, `inactive product ${p.id} in static catalog`);
+    assert.ok(!("gallery" in p) && !("specs" in p), `product ${p.id} carries heavy fields into the list snapshot`);
+  }
+  const shell = catalog.shell || {};
+  assert.ok(Array.isArray(shell.categories) && shell.categories.length > 0, "catalog shell has no categories");
+  assert.ok(Array.isArray(shell.heroSlides) && shell.heroSlides.length > 0, "catalog shell has no hero slides");
+  assert.ok(shell.settingsRow && typeof shell.settingsRow.data === "object", "catalog shell has no settings");
+  assert.ok(Array.isArray(shell.reviews), "catalog shell has no reviews list");
+  assert.ok(Array.isArray(shell.siteContent), "catalog shell has no site content list");
+});
+
+function storeDataEnv({ fetchImpl, dirty = false, clientSpy = { called: false } }) {
+  const catalog = JSON.parse(read("data/catalog.json"));
+  const store = new Map();
+  const storage = {
+    getItem: (k) => (k === "diamond_catalog_dirty_at" ? (dirty ? "123" : null) : (store.has(k) ? store.get(k) : null)),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); },
+  };
+  const ctx = {
+    console,
+    setTimeout,
+    clearTimeout,
+    fetch: fetchImpl || (async () => ({ ok: true, json: async () => catalog })),
+    document: { addEventListener() {} },
+    sessionStorage: storage,
+    localStorage: storage,
+    DIAMOND_SUPABASE_CONFIG: { url: "https://x.supabase.co", anonKey: "public-anon" },
+    supabase: {
+      createClient() {
+        return {
+          from(table) { clientSpy.called = table; throw new Error("live query should not run"); },
+          rpc() { clientSpy.called = "rpc"; throw new Error("live rpc should not run"); },
+        };
+      },
+    },
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read("store-data.js"), ctx, { filename: "store-data.js" });
+  return { ctx, catalog, clientSpy };
+}
+
+test("storefront serves products and shell from the static catalog without querying Supabase", async () => {
+  let fetchedUrl = null;
+  const catalogRaw = JSON.parse(read("data/catalog.json"));
+  const clientSpy = { called: false };
+  const { ctx } = storeDataEnv({
+    clientSpy,
+    fetchImpl: async (url) => { fetchedUrl = url; return { ok: true, json: async () => catalogRaw }; },
+  });
+  const { products } = await ctx.DiamondStoreData.loadProducts();
+  assert.equal(fetchedUrl, "data/catalog.json");
+  assert.equal(products.length, catalogRaw.products.length);
+  assert.equal(products[0].id, catalogRaw.products[0].id);
+  assert.equal(clientSpy.called, false, "Supabase client was queried despite the static catalog");
+  const shell = await ctx.DiamondStoreData.loadShell();
+  assert.ok(Array.isArray(shell.categories) && shell.categories.length > 0);
+  assert.ok(Array.isArray(shell.heroSlides) && shell.heroSlides.length > 0);
+  assert.ok(shell.settings && typeof shell.settings === "object");
+  assert.equal(clientSpy.called, false, "Supabase client was queried for the shell despite the static catalog");
+});
+
+test("after an admin save in this browser the static catalog is skipped for live Supabase data", async () => {
+  let fetched = false;
+  const clientSpy = { called: false };
+  const { ctx } = storeDataEnv({
+    dirty: true,
+    clientSpy,
+    fetchImpl: async () => { fetched = true; throw new Error("static catalog must be skipped"); },
+  });
+  await ctx.DiamondStoreData.loadProducts();
+  await ctx.DiamondStoreData.loadShell();
+  assert.equal(fetched, false, "static catalog was fetched while the dirty marker was set");
+  assert.ok(clientSpy.called, "live Supabase was not queried after an admin save");
+});

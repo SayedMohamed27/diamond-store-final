@@ -396,7 +396,35 @@
 
   const CATALOG_CACHE_KEY = 'diamond_catalog_cache_v1';
   const PRODUCTS_CACHE_KEY = 'diamond_products_cache_v1';
-  const CATALOG_CACHE_TTL_MS = 60 * 1000; // 1 minute, then refetch so admin edits show quickly
+  const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes; the admin panel marks the cache dirty on save
+  // Static snapshot written by tools/build-sitemap.mjs at deploy time. Reading
+  // it from the CDN keeps a burst of visitors off Supabase entirely.
+  const STATIC_CATALOG_URL = 'data/catalog.json';
+  let staticCatalogPromise = null;
+
+  function isStaticCatalogAllowed() {
+    try {
+      const dirtyAt = Number(localStorage.getItem(CATALOG_DIRTY_KEY) || sessionStorage.getItem(CATALOG_DIRTY_KEY) || 0);
+      return !dirtyAt;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function loadStaticCatalog() {
+    if (typeof fetch !== 'function' || !isStaticCatalogAllowed()) return Promise.resolve(null);
+    if (!staticCatalogPromise) {
+      staticCatalogPromise = fetch(STATIC_CATALOG_URL, { cache: 'no-cache' })
+        .then(res => (res && res.ok ? res.json() : null))
+        .then(data => (data && data.source === 'supabase' && Array.isArray(data.products) && data.products.length ? data : null))
+        .catch(() => null)
+        .then(data => {
+          if (!data) staticCatalogPromise = null;
+          return data;
+        });
+    }
+    return staticCatalogPromise;
+  }
   // Set by the admin panel right after a successful save: the cached catalog is
   // stale, so the storefront must refetch from Supabase on its next load.
   // localStorage (shared across all tabs of this origin, unlike sessionStorage)
@@ -495,6 +523,36 @@
         siteContent: {}
       });
       if (!client) return localShell();
+
+      const staticData = await loadStaticCatalog();
+      if (staticData && staticData.shell) {
+        const shell = staticData.shell;
+        const catRows = Array.isArray(shell.categories) ? shell.categories : [];
+        const heroRows = Array.isArray(shell.heroSlides) ? shell.heroSlides : [];
+        if (catRows.length && heroRows.length) {
+          const defaultSettings = getLocalFallbackSettings();
+          const settings = (shell.settingsRow && typeof shell.settingsRow.data === 'object')
+            ? { ...defaultSettings, ...shell.settingsRow.data }
+            : defaultSettings;
+          const siteContent = {};
+          if (Array.isArray(shell.siteContent)) {
+            shell.siteContent.forEach(row => {
+              siteContent[row.key] = mapDbSiteContent(row.key, row.value);
+            });
+          }
+          const heroSlides = heroRows.map(mapDbHeroSlideToLocal).filter(Boolean);
+          return {
+            source: 'supabase',
+            categories: catRows.map(mapDbCategoryToLocal),
+            settings,
+            reviews: Array.isArray(shell.reviews) ? shell.reviews.map(mapDbReviewToLocal) : getLocalFallbackReviews(),
+            siteContent,
+            heroSlides: heroSlides.map(slide => mergeHeroSlideWithProduct(slide, [], settings)),
+            fromStaticCatalog: true
+          };
+        }
+      }
+
       const stale = readCatalogCache(true);
 
       try {
@@ -575,6 +633,15 @@
         if (wanted.length) await mergeSpecs(client, cachedProducts, wanted);
         window.DIAMOND_DB_PRODUCTS = cachedProducts;
         return { source: 'supabase', products: cachedProducts };
+      }
+
+      const staticData = await loadStaticCatalog();
+      if (staticData) {
+        const products = staticData.products.map(mapDbProductToLocal);
+        if (wanted.length) await mergeSpecs(client, products, wanted);
+        window.DIAMOND_DB_PRODUCTS = products;
+        writeProductsCache(products);
+        return { source: 'supabase', products, fromStaticCatalog: true };
       }
 
       try {

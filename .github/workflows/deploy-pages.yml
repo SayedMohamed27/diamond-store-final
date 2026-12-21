@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Admin edits go straight to Supabase; refresh the static catalog snapshot
+  # (data/catalog.json) and product pages so the storefront picks them up.
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: write
@@ -30,7 +34,7 @@ jobs:
           };
           EOF
 
-      - name: Regenerate sitemap and static product pages from the live catalog
+      - name: Regenerate sitemap, static product pages and catalog snapshot from the live catalog
         run: node tools/build-sitemap.mjs
 
       - name: Deploy to Pages
