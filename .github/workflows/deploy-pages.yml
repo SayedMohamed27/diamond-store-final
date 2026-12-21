@@ -30,6 +30,9 @@ jobs:
           };
           EOF
 
+      - name: Regenerate sitemap and static product pages from the live catalog
+        run: node tools/build-sitemap.mjs
+
       - name: Deploy to Pages
         uses: peaceiris/actions-gh-pages@v4
         with:

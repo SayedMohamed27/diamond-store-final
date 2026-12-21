@@ -3,6 +3,11 @@
 // Usage: node tools/build-sitemap.mjs [baseUrl]
 // Credentials come from admin-app/config.js (local, not committed) or from
 // SUPABASE_URL / SUPABASE_ANON_KEY in the environment.
+//
+// Also writes the static product pages (p/<id>.html): each one carries its
+// title, description, social card and Product JSON-LD in the HTML itself, so
+// link previews and crawlers do not depend on JavaScript; a small script tells
+// app.js which product to render.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,6 +33,7 @@ function readConfig() {
 const { url: supabaseUrl, key: anonKey } = readConfig();
 const base = (process.argv[2] || 'https://sayedmohamed27.github.io/diamond-store-final').replace(/\/+$/, '');
 const today = new Date().toISOString().slice(0, 10);
+const priceValidUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
 const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}` };
 
@@ -37,37 +43,248 @@ async function rest(query) {
   return res.json();
 }
 
-const escapeXml = value => String(value || '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;');
-
-function entry(loc, priority, changefreq, image) {
-  return [
-    '  <url>',
-    `    <loc>${escapeXml(loc)}</loc>`,
-    `    <lastmod>${today}</lastmod>`,
-    `    <changefreq>${changefreq}</changefreq>`,
-    `    <priority>${priority}</priority>`,
-    image ? `    <image:image><image:loc>${escapeXml(image)}</image:loc></image:image>` : '',
-    '  </url>'
-  ].filter(Boolean).join('\n');
+function normalizeDigits(value) {
+  return String(value || '')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
 }
 
-const products = await rest('products?select=id,is_active,sort_order&order=sort_order.asc');
-const categories = await rest('categories?select=id,name,sort_order&order=sort_order.asc').catch(() => []);
-const liveProducts = products.filter(p => p && p.id && p.is_active !== false);
+function sanitizeDescription(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/www\.\S+/gi, ' ')
+    .replace(/\b[\w.-]+\.(com|net|org|me|io|ly|be|co|shop|store)\/\S*/gi, ' ')
+    .replace(/\?{2,}|�+/g, ' ')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\)(?=\S)/g, ') ')
+    .replace(/(\S)\(/g, '$1 (')
+    .replace(/،(?=\S)/g, '، ')
+    .replace(/([\u0600-\u06FF])([A-Za-z])/g, '$1 $2')
+    .replace(/([A-Za-z])([\u0600-\u06FF])/g, '$1 $2')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s+([،.!?:;])/g, '$1')
+    .replace(/([،.:;!?])(?=[^\s\d])/g, '$1 ')
+    .replace(/\.{3,}/g, '…')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^[ \t,،.؛:•\u2013\u2014-]+/gm, '')
+    .trim();
+}
 
-const urls = [
-  entry(`${base}/`, '1.0', 'daily', `${base}/assets/og-image.jpg`),
-  entry(`${base}/category.html`, '0.9', 'daily'),
-  ...categories.filter(c => c && c.id && c.id !== 'contact').map(c => entry(`${base}/category.html?cat=${encodeURIComponent(c.id)}`, '0.9', 'daily')),
-  ...liveProducts.map(p => entry(`${base}/product.html?id=${encodeURIComponent(p.id)}`, '0.7', 'weekly')),
-  ...['returns', 'shipping', 'warranty', 'privacy', 'terms'].map(page => entry(`${base}/${page}.html`, '0.4', 'monthly'))
-];
+function webpAssetUrl(url) {
+  return String(url || '').replace(/(assets\/(?!og-image\.|icons\/)[^"'\s?#]+)\.(?:jpe?g|png)(?=$|[?#])/i, '$1.webp');
+}
 
-const xml = [
+function absoluteUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return `${base}/assets/og-image.jpg`;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return `${base}/${raw.replace(/^\.?\//, '')}`;
+}
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function valueWithUnit(value, unit) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  if (/[^\d.,\s]/.test(text)) return text;
+  return `${text} ${unit}`;
+}
+
+function productSeoTitle(p) {
+  const name = normalizeDigits(p.name).trim();
+  const bits = [];
+  const watt = valueWithUnit(p.wattage, 'وات');
+  const capacity = valueWithUnit(p.capacity, 'لتر');
+  if (watt && !/وات/.test(name)) bits.push(watt);
+  if (capacity && !/(لتر|مل)/.test(name)) bits.push(capacity);
+  const head = bits.length ? `${name} — ${bits.join(' • ')}` : name;
+  return `${head} | ضمان سنة | Diamond Store`;
+}
+
+function cleanGallery(p) {
+  const list = Array.isArray(p.gallery) ? p.gallery : [];
+  const urls = list.filter(u => typeof u === 'string' && /^https?:\/\//.test(u));
+  const fallback = p.image ? [p.image] : [];
+  return [...new Set([...urls, ...fallback])];
+}
+
+function productMeta(p) {
+  const id = String(p.id);
+  const staticUrl = `${base}/p/${encodeURIComponent(id)}.html`;
+  const name = normalizeDigits(p.name);
+  const price = Number(p.price) || 0;
+  const oldPrice = Number(p.old_price) || 0;
+  const desc = sanitizeDescription(p.short_desc || '').slice(0, 200);
+  const categoryLabel = p.category_label || '';
+  const short = desc || `${categoryLabel ? categoryLabel + ' — ' : ''}جهاز سوكاني SOKANY بمواصفات كاملة وضمان سنة من شركة المغربي.`;
+  const warranty = String(p.warranty || '').trim();
+  const shipping = String(p.shipping || '').trim();
+  const metaDesc = [
+    `${name} بسعر ${price.toLocaleString('en-US')} ج.م${oldPrice > price ? ` بدل ${oldPrice.toLocaleString('en-US')}` : ''}`,
+    short,
+    warranty,
+    shipping
+  ].filter(Boolean).join(' — ').slice(0, 300);
+  const gallery = cleanGallery(p).map(webpAssetUrl);
+  const image = absoluteUrl(gallery[0] || p.image);
+  const imageAlt = name;
+  const rating = Number(p.rating) || 0;
+  const reviews = Number(p.reviews_count) || 0;
+  const specs = [
+    p.wattage ? { '@type': 'PropertyValue', 'name': 'القدرة', 'value': String(p.wattage) } : null,
+    p.capacity ? { '@type': 'PropertyValue', 'name': 'السعة', 'value': String(p.capacity) } : null,
+    warranty ? { '@type': 'PropertyValue', 'name': 'الضمان', 'value': warranty } : null
+  ].filter(Boolean);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Product',
+        '@id': `${staticUrl}#product`,
+        'name': name,
+        'description': short,
+        'sku': id,
+        ...(p.model ? { 'mpn': String(p.model) } : {}),
+        'image': gallery.map(absoluteUrl),
+        'brand': { '@type': 'Brand', 'name': 'SOKANY' },
+        'category': categoryLabel || p.category || '',
+        'url': staticUrl,
+        ...(specs.length ? { 'additionalProperty': specs } : {}),
+        ...(reviews > 0 && rating > 0
+          ? { 'aggregateRating': { '@type': 'AggregateRating', 'ratingValue': rating, 'reviewCount': reviews } }
+          : {}),
+        'offers': {
+          '@type': 'Offer',
+          'url': staticUrl,
+          'priceCurrency': 'EGP',
+          'price': String(price),
+          'availability': p.in_stock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+          'itemCondition': 'https://schema.org/NewCondition',
+          'priceValidUntil': priceValidUntil,
+          'seller': { '@type': 'Organization', 'name': 'Diamond Store' }
+        }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${staticUrl}#breadcrumb`,
+        'itemListElement': [
+          { '@type': 'ListItem', 'position': 1, 'name': 'الرئيسية', 'item': `${base}/` },
+          {
+            '@type': 'ListItem',
+            'position': 2,
+            'name': categoryLabel || 'المنتجات',
+            'item': `${base}/category.html?cat=${encodeURIComponent(p.category || 'all')}`
+          },
+          { '@type': 'ListItem', 'position': 3, 'name': name, 'item': staticUrl }
+        ]
+      }
+    ]
+  };
+  const title = productSeoTitle(p);
+  const block = [
+    '  <!-- SEO: static product metadata generated by tools/build-sitemap.mjs -->',
+    `  <meta name="description" content="${escapeHtml(metaDesc)}" />`,
+    '  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />',
+    `  <link rel="canonical" id="seoCanonical" href="${escapeHtml(staticUrl)}" />`,
+    '  <meta property="og:type" content="product" />',
+    '  <meta property="og:site_name" content="Diamond Store" />',
+    '  <meta property="og:locale" content="ar_EG" />',
+    `  <meta property="og:title" content="${escapeHtml(title)}" />`,
+    `  <meta property="og:description" content="${escapeHtml(metaDesc)}" />`,
+    `  <meta property="og:url" content="${escapeHtml(staticUrl)}" />`,
+    `  <meta property="og:image" content="${escapeHtml(image)}" />`,
+    ...(image === `${base}/assets/og-image.jpg`
+      ? ['  <meta property="og:image:type" content="image/jpeg" />',
+         '  <meta property="og:image:width" content="1200" />',
+         '  <meta property="og:image:height" content="630" />']
+      : []),
+    `  <meta property="og:image:alt" content="${escapeHtml(imageAlt)}" />`,
+    '  <meta name="twitter:card" content="summary_large_image" />',
+    `  <meta name="twitter:title" content="${escapeHtml(title)}" />`,
+    `  <meta name="twitter:description" content="${escapeHtml(metaDesc)}" />`,
+    `  <meta name="twitter:image" content="${escapeHtml(image)}" />`,
+    `  <meta property="product:price:amount" content="${price}" />`,
+    '  <meta property="product:price:currency" content="EGP" />',
+    '  <script type="application/ld+json" id="seoStructuredData">',
+    JSON.stringify(jsonLd, null, 2),
+    '  </script>',
+    `  <script>window.__STATIC_PRODUCT_ID__ = ${JSON.stringify(id).replace(/</g, '\\u003c')};</script>`,
+    ''
+  ].join('\n');
+  return { id, staticUrl, title, metaDesc, image, block, updated: (p.updated_at || '').slice(0, 10) || today };
+}
+
+const template = fs.readFileSync(path.join(root, 'product.html'), 'utf8');
+const headEnd = template.indexOf('  <!-- SEO: description');
+const tailStart = template.indexOf('  <link rel="icon"');
+if (headEnd < 0 || tailStart < 0 || tailStart <= headEnd) {
+  throw new Error('product.html: could not find the SEO head block to replace');
+}
+const headTemplate = template.slice(0, headEnd);
+const tailTemplate = template.slice(tailStart);
+
+function renderProductPage(meta) {
+  let head = headTemplate.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n  <base href="../" />');
+  head = head.replace(/<title id="pdpPageTitle">[^<]*<\/title>/, `<title id="pdpPageTitle">${escapeHtml(meta.title)}</title>`);
+  return head + meta.block
+    + `  <link rel="preload" as="image" href="${escapeHtml(meta.image)}" />\n`
+    + tailTemplate;
+}
+
+const products = (await rest('products?select=id,name,model,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,short_desc,image,gallery,in_stock,is_active,updated_at&is_active=eq.true&order=id&limit=2000'))
+  .filter(p => p && p.is_active !== false);
+
+const pagesDir = path.join(root, 'p');
+fs.mkdirSync(pagesDir, { recursive: true });
+const written = new Set();
+const metas = [];
+for (const p of products) {
+  const meta = productMeta(p);
+  const file = `${encodeURIComponent(meta.id)}.html`;
+  if (!/^[A-Za-z0-9._%-]+\.html$/.test(file)) throw new Error(`unsafe product id: ${meta.id}`);
+  fs.writeFileSync(path.join(pagesDir, file), renderProductPage(meta));
+  written.add(file);
+  metas.push(meta);
+}
+for (const name of fs.readdirSync(pagesDir)) {
+  if (name.endsWith('.html') && !written.has(name)) fs.rmSync(path.join(pagesDir, name));
+}
+
+function xmlEscape(value) {
+  return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+const urls = [];
+function addUrl(loc, lastmod, extra = '') {
+  urls.push(`  <url>\n    <loc>${xmlEscape(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>${extra}\n  </url>`);
+}
+
+addUrl(`${base}/`, today);
+addUrl(`${base}/category.html`, today);
+for (const cat of ['kitchen', 'home', 'care']) {
+  addUrl(
+    `${base}/category.html?cat=${cat}`,
+    today,
+    '\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>'
+  );
+}
+for (const page of ['returns.html', 'refund.html', 'shipping.html', 'warranty.html', 'privacy.html', 'terms.html']) {
+  addUrl(`${base}/${page}`, today);
+}
+for (const meta of metas) {
+  const img = meta.image ? `\n    <image:image><image:loc>${xmlEscape(meta.image)}</image:loc></image:image>` : '';
+  addUrl(meta.staticUrl, meta.updated, img);
+}
+
+const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
   ...urls,
@@ -75,6 +292,5 @@ const xml = [
   ''
 ].join('\n');
 
-const out = path.join(root, 'sitemap.xml');
-fs.writeFileSync(out, xml, 'utf8');
-console.log(`sitemap.xml written: ${urls.length} urls (${liveProducts.length} products, ${categories.length} categories) -> ${out}`);
+fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap);
+console.log(`sitemap.xml: ${urls.length} URLs (${metas.length} active products, ${written.size} static pages)`);

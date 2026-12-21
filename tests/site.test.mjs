@@ -8,7 +8,7 @@ import vm from "node:vm";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 
-const legalPages = ["returns.html", "shipping.html", "warranty.html", "privacy.html", "terms.html"];
+const legalPages = ["returns.html", "refund.html", "shipping.html", "warranty.html", "privacy.html", "terms.html"];
 const pages = ["index.html", "category.html", "product.html", "login.html", "admin-app/index.html", ...legalPages];
 const scripts = ["app.js", "store-data.js", "products.js", "login.js", "admin-app/app.js", "admin-app/analytics.js"];
 const styles = ["styles.css", "legal.css", "login.css", "admin-app/styles.css"];
@@ -358,15 +358,15 @@ test("clean gallery urls carry the rebuild version and listed originals map to t
   assert.deepEqual([...products[0].gallery], [clean + "?v=" + version, other]);
 });
 
-test("bundled product titles never repeat the model number the sku tag already shows", () => {
+test("the built-in catalog is gone: no database data and empty storage means no products", () => {
   const ctx = { console };
   ctx.window = ctx;
+  ctx.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   vm.createContext(ctx);
-  vm.runInContext(read("products.js") + "\n;globalThis.__PRODUCTS = DEFAULT_PRODUCTS;", ctx, { filename: "products.js" });
-  const offenders = ctx.__PRODUCTS.filter(p =>
-    p.model && p.name && p.name.toLowerCase().includes(String(p.model).toLowerCase())
-  ).map(p => p.id);
-  assert.equal(offenders.length, 0, "titles duplicate the model: " + offenders.join(", "));
+  vm.runInContext(read("products.js"), ctx, { filename: "products.js" });
+  assert.equal(typeof ctx.DEFAULT_PRODUCTS, "undefined", "the bundled DEFAULT_PRODUCTS array is back");
+  const local = ctx.getStoreProducts();
+  assert.ok(Array.isArray(local) && local.length === 0, "a local product catalog resurfaced");
 });
 
 test("the admin dashboard never bulk-writes stock quantities", () => {
@@ -394,12 +394,37 @@ for (const page of legalPages) {
 }
 
 test("main pages link their footer and top bar to the legal pages", () => {
-  for (const page of ["index.html", "category.html", "product.html"]) {
+  for (const page of ["index.html", "category.html", "product.html", "login.html", "404.html"]) {
     const html = read(page);
     for (const target of legalPages) {
       assert.ok(html.includes(`href="${target}"`), `${page}: missing footer link to ${target}`);
     }
     assert.ok(!html.includes("openStorePolicyModal('refund')"), `${page}: top bar still opens the refund modal`);
+  }
+});
+
+test("every legal page links to the refund policy from its footer", () => {
+  for (const page of legalPages) {
+    const html = read(page);
+    const footer = html.slice(html.lastIndexOf("<footer"));
+    assert.ok(footer.includes('href="refund.html"'), `${page}: footer missing link to refund.html`);
+  }
+});
+
+test("shipping covers all 27 Egyptian governorates consistently", () => {
+  const govs = ["القاهرة", "الجيزة", "الإسكندرية", "القليوبية", "الدقهلية", "الشرقية", "الغربية", "المنوفية", "البحيرة", "كفر الشيخ", "دمياط", "بورسعيد", "الإسماعيلية", "السويس", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "مطروح", "الوادي الجديد", "شمال سيناء", "جنوب سيناء"];
+  const index = read("index.html");
+  const ordGov = index.slice(index.indexOf('id="ordGov"'), index.indexOf("</select>", index.indexOf('id="ordGov"')));
+  const shipping = read("shipping.html");
+  const app = read("app.js");
+  const products = read("products.js");
+  const admin = read("admin-app/app.js");
+  for (const gov of govs) {
+    assert.ok(ordGov.includes(`value="${gov}"`), `index.html checkout: missing governorate ${gov}`);
+    assert.ok(shipping.includes(`>${gov}<`), `shipping.html: missing governorate ${gov}`);
+    for (const [name, src] of [["app.js", app], ["products.js", products], ["admin-app/app.js", admin]]) {
+      assert.ok(new RegExp(`["']${gov}["']\\s*:\\s*\\d+`).test(src), `${name}: missing shipping fee for ${gov}`);
+    }
   }
 });
 

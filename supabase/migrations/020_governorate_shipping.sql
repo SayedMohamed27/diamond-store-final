@@ -1,7 +1,7 @@
 -- 020_governorate_shipping.sql
 -- Shipping rule: orders whose goods total (subtotal - discount) is >= freeShippingThreshold
 -- ship free. Orders below the threshold pay a per-governorate fee from governorateShipping.
--- Defaults: free at 1000 EGP and above, otherwise 40..120 EGP by governorate.
+-- Defaults: free at 1000 EGP and above, otherwise 40..130 EGP by governorate (all 27 governorates).
 
 update public.store_settings
 set data = coalesce(data, '{}'::jsonb)
@@ -14,7 +14,8 @@ set data = coalesce(data, '{}'::jsonb)
          "البحيرة": 60, "كفر الشيخ": 60, "دمياط": 60, "بورسعيد": 60,
          "الإسماعيلية": 60, "السويس": 60, "الفيوم": 65, "بني سويف": 65,
          "المنيا": 75, "أسيوط": 80, "سوهاج": 85, "قنا": 90,
-         "الأقصر": 95, "أسوان": 100, "البحر الأحمر": 120, "مطروح": 100
+         "الأقصر": 95, "أسوان": 100, "البحر الأحمر": 120, "مطروح": 100,
+        "الوادي الجديد": 120, "شمال سيناء": 120, "جنوب سيناء": 130
        }'::jsonb
      ))
 where id = 'default';
@@ -150,7 +151,8 @@ begin
         "البحيرة": 60, "كفر الشيخ": 60, "دمياط": 60, "بورسعيد": 60,
         "الإسماعيلية": 60, "السويس": 60, "الفيوم": 65, "بني سويف": 65,
         "المنيا": 75, "أسيوط": 80, "سوهاج": 85, "قنا": 90,
-        "الأقصر": 95, "أسوان": 100, "البحر الأحمر": 120, "مطروح": 100
+        "الأقصر": 95, "أسوان": 100, "البحر الأحمر": 120, "مطروح": 100,
+        "الوادي الجديد": 120, "شمال سيناء": 120, "جنوب سيناء": 130
       }'::jsonb
     );
     if v_fee_map ? v_clean_gov then
