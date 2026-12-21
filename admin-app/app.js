@@ -428,6 +428,7 @@
     if (error) {
       showAdminToast("تعذر تحديث حالة المخزون", "error");
     } else {
+      markCatalogDirty();
       showAdminToast(`تم تحديث حالة المنتج إلى ${nextState ? 'متوفر' : 'غير متوفر'}`, "success");
       await loadProducts();
       renderOverviewKPIs();
@@ -1715,6 +1716,7 @@
         .map(box => box.value)
         .slice(0, HERO_PARTS_LIMIT);
       const fieldsError = await saveHeroPartsFields(slideId, picked);
+      markCatalogDirty();
       showAdminToast(
         fieldsError
           ? "تم حفظ الشريحة بس تعذّر حفظ أسهم الشرح: " + fieldsError.message
