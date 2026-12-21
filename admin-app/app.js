@@ -51,6 +51,14 @@
   let reviewsCache = [];
   let siteContentCache = {};
   let settingsCache = {};
+  const GOV_SHIPPING_DEFAULTS = {
+    "القاهرة": 40, "الجيزة": 40, "القليوبية": 45, "الإسكندرية": 50,
+    "الدقهلية": 55, "الشرقية": 55, "الغربية": 55, "المنوفية": 55,
+    "البحيرة": 60, "كفر الشيخ": 60, "دمياط": 60, "بورسعيد": 60,
+    "الإسماعيلية": 60, "السويس": 60, "الفيوم": 65, "بني سويف": 65,
+    "المنيا": 75, "أسيوط": 80, "سوهاج": 85, "قنا": 90,
+    "الأقصر": 95, "أسوان": 100, "البحر الأحمر": 120, "مطروح": 100
+  };
   let selectedOrderId = null;
   let galleryUrls = [];
   let specsData = [];   // [{label, value}]
@@ -2278,6 +2286,18 @@
   // ==========================================================================
   // 6. STORE SETTINGS & LOCAL DATA MIGRATION
   // ==========================================================================
+  function renderGovShippingInputs(fees) {
+    const grid = $("setGovShippingGrid");
+    if (!grid) return;
+    const map = (fees && typeof fees === "object") ? fees : {};
+    grid.innerHTML = Object.keys(GOV_SHIPPING_DEFAULTS).map((gov) => {
+      const val = map[gov] !== undefined && map[gov] !== null && map[gov] !== "" && Number.isFinite(Number(map[gov]))
+        ? Number(map[gov])
+        : GOV_SHIPPING_DEFAULTS[gov];
+      return `<div><label style="font-size:0.8rem; display:block; margin-bottom:4px;">${gov}</label><input type="number" min="0" step="1" data-gov="${gov}" value="${val}" style="width:100%;" /></div>`;
+    }).join("");
+  }
+
   async function loadStoreSettings() {
     const { data, error } = await client
       .from("store_settings")
@@ -2291,7 +2311,9 @@
     $("setStoreName").value = settingsCache.storeName || "Diamond Store";
     $("setWhatsapp").value = settingsCache.whatsappNumber || "201000000000";
     $("setWarranty").value = settingsCache.warrantyText || "ضمان معتمد رسمي من شركة المغربي لمدة سنة";
-    $("setShipping").value = settingsCache.shippingText || "شحن مجاني لجميع المحافظات";
+    $("setShipping").value = settingsCache.shippingText || "شحن مجاني للطلبات من 1000 ج.م وحسب المحافظة للأقل";
+    if ($("setFreeShippingThreshold")) $("setFreeShippingThreshold").value = settingsCache.freeShippingThreshold ?? 1000;
+    renderGovShippingInputs(settingsCache.governorateShipping);
     $("setVodafone").value = settingsCache.vodafoneCashNumber || "";
     $("setInstapay").value = settingsCache.instapayHandle || "";
     if ($("setInstapayNumber")) $("setInstapayNumber").value = settingsCache.instapayNumber || "";
@@ -2328,6 +2350,14 @@
     else if (ipNumber && badNum(ipNumber)) settingsErr = "رقم إنستا باي غير صحيح — اكتب رقم مصري من 11 رقم أو اتركه فارغًا";
     else if (ipLink && (!/^https?:\/\//i.test(ipLink) || /\/0{4,}\/?$/.test(ipLink))) settingsErr = "لينك إنستا باي غير صحيح — أدخل الرابط الحقيقي أو اتركه فارغًا";
     else if ($("setInstapay").value.trim() === "diamondstore@instapay") settingsErr = "عنوان إنستا باي ما زال القيمة التجريبية — أدخل العنوان الحقيقي أو اتركه فارغًا";
+    const thresholdRaw = $("setFreeShippingThreshold") ? $("setFreeShippingThreshold").value.trim() : "";
+    const thresholdVal = thresholdRaw === "" ? 1000 : Number(thresholdRaw);
+    if (!Number.isFinite(thresholdVal) || thresholdVal < 0) settingsErr = "حد الشحن المجاني غير صحيح — أدخل رقمًا صحيحًا أكبر من أو يساوي 0";
+    const governorateShipping = {};
+    document.querySelectorAll("#setGovShippingGrid input[data-gov]").forEach((inp) => {
+      const n = Number(inp.value);
+      governorateShipping[inp.dataset.gov] = (inp.value.trim() !== "" && Number.isFinite(n) && n >= 0) ? n : GOV_SHIPPING_DEFAULTS[inp.dataset.gov];
+    });
     if (settingsErr) {
       btn.disabled = false;
       btn.textContent = "حفظ الإعدادات";
@@ -2341,6 +2371,8 @@
       whatsappNumber: $("setWhatsapp").value.trim(),
       warrantyText: $("setWarranty").value.trim(),
       shippingText: $("setShipping").value.trim(),
+      freeShippingThreshold: thresholdVal,
+      governorateShipping,
       vodafoneCashNumber: $("setVodafone").value.trim(),
       instapayHandle: $("setInstapay").value.trim(),
       instapayNumber: $("setInstapayNumber") ? $("setInstapayNumber").value.trim() : (settingsCache.instapayNumber || ""),
