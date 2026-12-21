@@ -112,6 +112,7 @@ def main():
 
     products, missing, bad = [], [], []
     counter = [0]
+    last_report = [time.monotonic()]
 
     def scrape(url):
         html = get(url)
@@ -136,7 +137,9 @@ def main():
             return
         products.append((code, url, files))
         counter[0] += 1
-        if counter[0] % 50 == 0:
+        now = time.monotonic()
+        if now - last_report[0] >= 1.0:
+            last_report[0] = now
             print(f'scraped {counter[0]}', flush=True)
 
     with ThreadPoolExecutor(max_workers=10) as ex:

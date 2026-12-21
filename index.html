@@ -548,10 +548,10 @@
         <div class="filter-controls-group">
           <div style="display:flex; align-items:center; gap:10px; font-size:0.88rem; font-weight:800;">
             <span>السعر حتى: <strong id="priceSliderVal" style="color:#181512;">8,000 ج.م</strong></span>
-            <input type="range" id="priceSlider" min="700" max="8000" step="100" value="8000" style="accent-color:var(--brand); cursor:pointer;" />
+            <input type="range" id="priceSlider" min="700" max="8000" step="100" value="8000" aria-label="الحد الأقصى للسعر" style="accent-color:var(--brand); cursor:pointer;" />
           </div>
 
-          <select class="clean-select" id="sortSelect">
+          <select class="clean-select" id="sortSelect" aria-label="ترتيب المنتجات">
             <option value="popular">الأكثر مبيعاً</option>
             <option value="price-asc">السعر: من الأقل للأعلى</option>
             <option value="price-desc">السعر: من الأعلى للأقل</option>
@@ -870,7 +870,7 @@
       <h3 style="font-size:1.12rem; font-weight:900;">
         <i class="fa-solid fa-bag-shopping" style="color:var(--brand);"></i> سلة التسوق
       </h3>
-      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()">
+      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -878,7 +878,7 @@
     <div class="drawer-content" id="cartDrawerList"></div>
 
     <div class="drawer-foot">
-      <div style="background:var(--brand-soft); border:1px solid var(--brand-tint); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:0.8rem; font-weight:800; color:var(--brand-dark); display:flex; align-items:center; gap:8px;">
+      <div style="background:var(--brand-soft); border:1px solid var(--brand-tint); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:0.8rem; font-weight:800; color:var(--brand-text); display:flex; align-items:center; gap:8px;">
         <i class="fa-solid fa-truck-fast"></i>
         <span>شحن مجاني لجميع المحافظات + <span class="js-warranty-text">ضمان معتمد رسمي من شركة المغربي لمدة سنة</span></span>
       </div>
@@ -893,17 +893,17 @@
         <span>المجموع الفرعي:</span>
         <strong id="cartSubTotal">0 ج.م</strong>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:6px; color:var(--brand-dark);">
+      <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:6px; color:var(--brand-text);">
         <span>مصاريف الشحن:</span>
         <strong>مجاني (0 ج.م)</strong>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:8px; color:var(--brand-dark);">
+      <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:8px; color:var(--brand-text);">
         <span>قيمة الخصم:</span>
         <strong id="cartDiscountTotal">0 ج.م</strong>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:1.15rem; font-weight:900; padding-top:10px; border-top:1px solid var(--border); margin-bottom:16px;">
         <span>الإجمالي النهائي:</span>
-        <strong id="cartGrandTotal" style="color:var(--brand-dark);">0 ج.م</strong>
+        <strong id="cartGrandTotal" style="color:var(--brand-text);">0 ج.م</strong>
       </div>
 
       <button class="btn-brand" style="width:100%; justify-content:center;" onclick="openCheckoutWindow()">
@@ -917,7 +917,7 @@
   <div class="center-modal" id="quickViewModal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
       <span class="section-kicker" style="margin:0;">معاينة سريعة للجهاز</span>
-      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()">
+      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -928,7 +928,7 @@
   <div class="center-modal" id="wishlistModal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
       <h3 style="font-size:1.2rem; font-weight:900;">قائمة المفضلة</h3>
-      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()">
+      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -939,7 +939,7 @@
   <div class="center-modal" id="checkoutModal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
       <h3 style="font-size:1.2rem; font-weight:900;">بيانات الشحن المجاني وإتمام الطلب</h3>
-      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()">
+      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -1042,7 +1042,7 @@
         <span class="section-kicker" style="margin:0;"><i class="fa-solid fa-scale-balanced"></i> مقارنة المواصفات والأسعار</span>
         <h3 style="font-size:1.22rem; font-weight:900; margin-top:4px;">مقارنة أجهزة سوكاني جنباً إلى جنب</h3>
       </div>
-      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()">
+      <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="closeAllOverlays()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>

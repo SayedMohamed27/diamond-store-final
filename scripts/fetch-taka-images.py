@@ -65,10 +65,11 @@ def main():
     total = len(jobs)
     print('products', len(products), 'folders', len(os.listdir(OUT)), 'images', total, flush=True)
     done = ok = 0
+    last_report = 0.0
     lock_fail = []
 
     def work(job):
-        nonlocal done, ok
+        nonlocal done, ok, last_report
         src, path = job
         if os.path.exists(path) and os.path.getsize(path) > 1024:
             done += 1
@@ -80,7 +81,9 @@ def main():
             ok += 1
         else:
             lock_fail.append(path)
-        if done % 50 == 0:
+        now = time.monotonic()
+        if now - last_report >= 1.0:
+            last_report = now
             print(f'progress {done}/{total} ok {ok}', flush=True)
 
     with ThreadPoolExecutor(max_workers=12) as ex:

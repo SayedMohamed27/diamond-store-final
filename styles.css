@@ -384,7 +384,7 @@ body {
 .tool-btn.cart-trigger {
   background: var(--brand-solid);
   border-color: var(--brand);
-  color: var(--on-brand);
+  color: #1f1710;
   padding: 0 18px;
   box-shadow: 0 8px 20px var(--brand-glow);
 }
@@ -404,7 +404,7 @@ body {
   border-radius: 999px;
   border: 1.5px dashed var(--brand);
   background: var(--brand-soft);
-  color: var(--brand-dark);
+  color: var(--brand-text);
   font-family: inherit;
   font-size: 0.86rem;
   font-weight: 800;
@@ -413,7 +413,7 @@ body {
 }
 
 .install-app-fab i {
-  color: var(--brand);
+  color: var(--brand-text);
 }
 
 .install-app-fab:hover {
@@ -433,13 +433,13 @@ body {
 }
 
 .tool-btn.cart-trigger i {
-  color: var(--on-brand);
+  color: #1f1710;
 }
 
 .tool-btn.cart-trigger:hover {
   background: var(--brand-dark);
   border-color: var(--brand-dark);
-  color: var(--on-brand);
+  color: #1f1710;
 }
 
 .count-pill {
@@ -457,8 +457,8 @@ body {
 }
 
 .tool-btn.cart-trigger .count-pill {
-  background: rgba(36, 19, 0, 0.16);
-  color: var(--on-brand);
+  background: #1f1710;
+  color: #ffffff;
 }
 
 /* Tier 2: Dedicated Single-Line Category Bar */
@@ -3274,12 +3274,12 @@ body {
 
 .mob-nav-item.active,
 .mob-nav-item:hover {
-  color: var(--brand-dark);
+  color: var(--brand-text);
 }
 
 .mob-nav-item.active i,
 .mob-nav-item:hover i {
-  color: var(--brand);
+  color: var(--brand-dark);
   transform: translateY(-2px);
 }
 
@@ -3351,13 +3351,36 @@ body {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   body {
     padding-bottom: 70px; /* Space for mobile bottom navigation */
   }
   .mobile-bottom-nav {
     display: grid;
   }
+}
+
+@media (max-width: 767px) {
+  .hero-copy-col {
+    padding-top: 120px;
+  }
+  .hero-identity-top {
+    flex-wrap: wrap;
+  }
+  .hero-identity-top .hero-tag-badge {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hero-tag-badge #heroTagText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px) {
   .whatsapp-float {
     bottom: 82px;
     right: 16px;
@@ -9215,9 +9238,9 @@ a.egy-prod-tag:focus-visible {
 
 @keyframes topUtilityAutoLifecycle {
   0% {
-    opacity: 0;
-    transform: translate3d(-55px, 0, 0) scale(0.96);
-    filter: blur(2px);
+    opacity: 0.85;
+    transform: translate3d(-40px, 0, 0) scale(0.97);
+    filter: blur(1px);
   }
   16% {
     opacity: 1;
@@ -9230,9 +9253,9 @@ a.egy-prod-tag:focus-visible {
     filter: blur(0);
   }
   100% {
-    opacity: 0;
-    transform: translate3d(65px, 0, 0) scale(0.96);
-    filter: blur(2px);
+    opacity: 0.85;
+    transform: translate3d(50px, 0, 0) scale(0.97);
+    filter: blur(1px);
   }
 }
 
@@ -9254,8 +9277,8 @@ a.egy-prod-tag:focus-visible {
    so the rotation fades in place instead. */
 @keyframes topUtilityMobileFade {
   0% {
-    opacity: 0;
-    filter: blur(2px);
+    opacity: 0.85;
+    filter: blur(1px);
   }
   16% {
     opacity: 1;
@@ -9266,8 +9289,8 @@ a.egy-prod-tag:focus-visible {
     filter: blur(0);
   }
   100% {
-    opacity: 0;
-    filter: blur(2px);
+    opacity: 0.85;
+    filter: blur(1px);
   }
 }
 
@@ -11486,3 +11509,102 @@ body {
 .category-filter-bar {
   border-radius: var(--radius-md);
 }
+
+/* Minimum readable text size: nothing below 12px (0.75rem). */
+.count-pill,
+.metric-label,
+.hero-arrow-btn,
+.hero-3d-price-chip .chip-lbl,
+.hero-thumb-item span,
+.cat-showcard-badge,
+.cat-showcard-count,
+.cat-showcard-btn,
+.products-grid .card-badge, .products-grid .discount-pill,
+.products-grid .trust-mini-pill,
+.products-grid .btn-outline, .products-grid .btn-card-add,
+.discount-pill,
+.sc-address,
+.sc-phone, .sc-wa,
+.trust-mini-pill,
+.pdp-trust-card span,
+.mob-nav-item,
+.mob-badge,
+.top-utility-bar,
+.brand-tagline,
+.pdp-zoom-hint,
+.compare-mini-chip button, .compare-thumb-chip button,
+.nav-compare-badge,
+.compare-winner-crown,
+.sim3d-action-chip,
+.sim3d-pip-photo span,
+.af3d-presets-dots,
+.af3d-airflow-label,
+.sw3d-led-dot,
+.sw3d-upper-plate,
+.sw3d-plate-tag,
+.bl3d-dial,
+.exploded-layer-tag,
+.exploded-layer-desc,
+.pay-method-card span,
+.copy-field-info small,
+.qr-center-badge,
+.rich-toast-kicker,
+.hero-spec-chip small,
+.price-spotlight-sub,
+.stage-rotate-hint,
+.hotspot-beacon,
+.hotspot-card small,
+.hotspot-card strong,
+.stage-telemetry-pill,
+.exploded-anatomy-mode .exploded-layer-title,
+.exploded-anatomy-mode .exploded-layer-desc,
+.hero-exhibition-layout .hero-mode-btn,
+.thumb-sidebar-header small,
+.thumb-model,
+.thumb-power,
+.thumb-price,
+.tool-btn:not(.cart-trigger) .count-pill,
+.tool-btn.cart-trigger .count-pill,
+.primary-nav a,
+.stage-live-pill,
+.exploded-layer-icon,
+.thumb-sidebar-header span,
+.hero-tag-badge,
+.hero-sku-pill,
+.hero-spec-chip strong,
+.feature-pill p,
+.workspace-tab-btn,
+.ws-tab-badge,
+.hover-icon-btn,
+.card-meta-row,
+.sku-tag,
+.products-grid .price-now small,
+.products-grid .price-was,
+.btn-card-add,
+.bundle-steps,
+.dev-phone-pill,
+.cat-nav-link .cat-chevron,
+.cat-dd-viewall-btn,
+.cat-dropdown-item .cat-dd-arrow,
+.cat-dd-models-title,
+.egy-verified-pill,
+.egy-review-loc,
+.egy-author-meta span,
+.egy-review-loc .egy-dot-sep,
+.egy-prod-tag,
+.bottom-features-showcase .feature-pill p,
+.bottom-features-showcase .feature-pill h4,
+.pdp-video-thumb-shortcut,
+.pdp-video-live-badge,
+.utility-ticker .utility-item.active-ticker-item,
+.footer-pay-badges span,
+.thanks-badge,
+.policy-bs-sku,
+.trip-eyebrow,
+.trip-eyebrow i,
+.trip-sub,
+.trip-cta,
+.pdp-badges-top > * {
+  font-size: 0.75rem !important;
+}
+

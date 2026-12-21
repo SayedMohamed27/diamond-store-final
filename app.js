@@ -2697,7 +2697,7 @@ function buildCategoryGridGroups(cats) {
           || (matched[0] && matched[0].image) || sub.image || cat.image || 'assets/logo.webp'),
         count: matched.length
       };
-    });
+    }).filter(it => it.count > 0);
 
     return { cat, items };
   }).filter(group => group.items.length);
@@ -3128,7 +3128,7 @@ function renderLiveSearchDropdown(rawQuery) {
         <div class="search-live-info">
           <div class="search-live-title">${escapeHTML(p.name)}</div>
           <div class="search-live-meta">
-            <span class="sku-tag" style="font-size:0.68rem;">${escapeHTML(p.model)}</span>
+            <span class="sku-tag" style="font-size:0.75rem;">${escapeHTML(p.model)}</span>
             <span>${escapeHTML(p.categoryLabel)}</span>
             <span>• ${escapeHTML(p.wattage)}</span>
           </div>
@@ -4262,11 +4262,14 @@ function getBundleTierPercents() {
 }
 
 function getBundlePercentForCount(count) {
-  const { t2, t3, t4 } = getBundleTierPercents();
-  if (count >= 4) return t4;
-  if (count === 3) return t3;
-  if (count === 2) return t2;
-  return 0;
+  const percents = getBundleTierPercents();
+  const steps = [
+    { min: 4, percent: percents.t4 },
+    { min: 3, percent: percents.t3 },
+    { min: 2, percent: percents.t2 }
+  ];
+  const step = steps.find(s => count >= s.min);
+  return step ? step.percent : 0;
 }
 
 function isDefaultBrideBundleSelection(selectedIds) {
@@ -4332,7 +4335,7 @@ function renderBundleSection() {
     const isBridePick = defIds.includes(p.id);
     return `
       <div class="bundle-select-card ${sel ? 'selected' : ''}" onclick="toggleBundleProduct('${escapeHTML(p.id)}')">
-        ${isBridePick ? `<span style="position:absolute; top:8px; right:8px; background:rgba(16,185,129,0.12); color:var(--brand-dark); font-size:0.66rem; font-weight:900; padding:2px 7px; border-radius:99px;"><i class="fa-solid fa-crown"></i> أساسي للعروسة</span>` : ''}
+        ${isBridePick ? `<span style="position:absolute; top:8px; right:8px; background:rgba(16,185,129,0.12); color:var(--brand-dark); font-size:0.75rem; font-weight:900; padding:2px 7px; border-radius:99px;"><i class="fa-solid fa-crown"></i> أساسي للعروسة</span>` : ''}
         <img ${getSafeImageAttr(p)} loading="lazy" />
         <div class="sku-tag" style="display:inline-block; margin-bottom:4px;">${escapeHTML(p.model)}</div>
         <h4 style="font-size:0.86rem; font-weight:800; line-height:1.35; margin-bottom:6px;">${escapeHTML(p.name)}</h4>
@@ -4350,11 +4353,14 @@ function renderBundleSection() {
 
   // Keep the tier labels in sync with the admin settings
   const stepLabels = document.querySelectorAll('.bundle-steps span');
-  if (stepLabels.length === 3) {
-    stepLabels[0].textContent = `جهازين = خصم ${tiers.t2}% + شحن مجاني`;
-    stepLabels[1].textContent = `3 أجهزة = خصم ${tiers.t3}% + شحن مجاني`;
-    stepLabels[2].textContent = `4 أجهزة فأكثر = خصم ${tiers.t4}% + شحن مجاني`;
-  }
+  const tierStepTexts = [
+    `جهازين = خصم ${tiers.t2}% + شحن مجاني`,
+    `3 أجهزة = خصم ${tiers.t3}% + شحن مجاني`,
+    `4 أجهزة فأكثر = خصم ${tiers.t4}% + شحن مجاني`
+  ];
+  stepLabels.forEach((label, index) => {
+    if (index < tierStepTexts.length) label.textContent = tierStepTexts[index];
+  });
 
   const pricing = calculateBundlePricing(state.bundleSelected);
 
@@ -5314,7 +5320,7 @@ function renderPaymentGatewayPanel(methodName) {
               ${!customQr ? `<span class="qr-center-badge">InstaPay</span>` : ''}
             </div>
             <strong style="font-size:0.78rem; color:#4c1d95; margin-top:8px;">كود QR إنستا باي</strong>
-            <span style="font-size:0.68rem; color:var(--text-muted); font-weight:700;">امسح الكود من تطبيق InstaPay للدفع الفوري</span>
+            <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">امسح الكود من تطبيق InstaPay للدفع الفوري</span>
           </div>
         </div>
 

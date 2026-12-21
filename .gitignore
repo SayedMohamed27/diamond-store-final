@@ -1,6 +1,4 @@
 # Local Supabase configuration
-/admin-app/config.js
-/supabase-config.js
 .env
 .env.local
 
