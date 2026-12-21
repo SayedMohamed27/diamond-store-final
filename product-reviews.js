@@ -600,7 +600,11 @@
     const tags = pickDistinct(rnd, PERSONA_TAGS, 2);
     const genders = [rnd() < 0.4, rnd() < 0.4, rnd() < 0.4, rnd() < 0.4, rnd() < 0.4];
     const detailQueue = details.slice();
-    let tagIndex = 0;
+    const reviewCount = ASPECT_BUILDERS.length;
+    const tagByReview = new Map(tags.map((tag, k) => [
+      Math.min(reviewCount - 1, Math.floor(((k + 1) * reviewCount) / (tags.length + 1))),
+      tag
+    ]));
     let smallUsed = false;
 
     function takeDetail() {
@@ -609,10 +613,8 @@
 
     const reviews = ASPECT_BUILDERS.map((build, i) => {
       const bits = [];
-      if (i === 1 || i === 4) {
-        const tag = tags[tagIndex++];
-        if (tag) bits.push(tag);
-      }
+      const tag = tagByReview.get(i);
+      if (tag) bits.push(tag);
       bits.push(...build(rnd, kind, takeDetail));
       if (ratings[i] <= 4 && !smallUsed && bits.length < 3) {
         bits.push(kind.small || GENERIC.small);
