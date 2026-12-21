@@ -228,6 +228,7 @@
     };
     return {
       id: dbProd.id,
+      active: dbProd.is_active !== false,
       model: dbProd.model || '',
       name: dbProd.name || '',
       category: dbProd.category || 'kitchen',

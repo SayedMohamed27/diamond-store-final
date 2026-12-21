@@ -93,6 +93,7 @@ function setPageSeo({ title, description, canonical, image, imageAlt, type, robo
 
 let state = {
   products: [],
+  catalogLoading: true,
   categories: [],
   heroSlides: [],
   settings: {},
@@ -388,6 +389,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (['diamond_catalog_v4', 'diamond_categories_v4', 'diamond_categories_v5', 'diamond_hero_v4', 'diamond_hero_v5', 'diamond_hero_v6', 'diamond_settings_v4'].includes(e.key)) {
       if (e.key === 'diamond_settings_v4') state.bundleInitialized = false;
       loadAllStoreData();
+      // The other tab wrote what it fetched from the database; stop waiting.
+      state.catalogLoading = false;
       applyDynamicCMSSettings();
       renderHeaderCategoriesNav();
       renderEditableSiteSections();
@@ -554,6 +557,7 @@ function loadAllStoreData() {
       const products = (res && Array.isArray(res.products)) ? res.products : [];
       if (products.length) {
         state.products = products;
+        state.catalogLoading = false;
         applyRealRatings();
         sanitizeStoredSelections();
         syncPriceSliderBounds();
@@ -2958,6 +2962,10 @@ function renderCatalogGrid() {
     renderCatalogGrid.lastFilterSignature = filterSignature;
     state.visibleCount = HOME_FEATURED_INITIAL;
   }
+  if (state.catalogLoading) {
+    renderCatalogSkeleton();
+    return;
+  }
   if (countEl) {
     const activeCatObj = (state.categories || []).find(c => c.id === state.activeCategory);
     const activeCatLabel = activeCatObj ? (activeCatObj.navTitle || activeCatObj.name) : '';
@@ -3367,6 +3375,33 @@ async function hydratePdpIdbVideo() {
 }
 
 // ==================== DEDICATED PRODUCT DETAILS PAGE (product.html) ====================
+// Product id from ?id= / ?model=, or from the static page p/<id>.html that
+// tools/build-sitemap.mjs generates for every active product.
+function currentProductKey() {
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get('id') || params.get('model');
+  if (fromQuery) return fromQuery;
+  if (typeof window.__STATIC_PRODUCT_ID__ === 'string' && window.__STATIC_PRODUCT_ID__) {
+    return window.__STATIC_PRODUCT_ID__;
+  }
+  const match = window.location.pathname.match(/\/p\/([^/]+)\.html$/);
+  if (match) {
+    try { return decodeURIComponent(match[1]); } catch (e) { return match[1]; }
+  }
+  return '';
+}
+
+// One canonical URL per product: the static page when one is generated
+// (active catalogue), the query URL otherwise (hidden rows, local fallback).
+function productPageUrl(product) {
+  const id = String((product && product.id) || '').trim();
+  if (!id) return SEO_SITE_URL + 'product.html';
+  const hasStaticPage = product && product.active !== false && (state.products || []).some(p => p.id === id);
+  return hasStaticPage
+    ? SEO_SITE_URL + 'p/' + encodeURIComponent(id) + '.html'
+    : SEO_SITE_URL + 'product.html?id=' + encodeURIComponent(id);
+}
+
 function findCatalogProductByKey(key) {
   const raw = String(key || '').trim();
   if (!raw) return null;
@@ -3382,8 +3417,14 @@ async function initProductDetailsPage() {
   const root = document.getElementById('productDetailPageRoot');
   if (!root) return;
 
-  const params = new URLSearchParams(window.location.search);
-  const prodId = params.get('id') || params.get('model');
+  const prodId = currentProductKey();
+  // While the live catalog is still loading, wait instead of rendering the
+  // stale localStorage copy (which may predate an admin edit); the catalog
+  // load completion re-runs this initializer with the fresh products.
+  if (state.catalogLoading) {
+    root.innerHTML = '<div style="padding:60px; text-align:center;"><h3>جارٍ تحميل المنتج…</h3></div>';
+    return;
+  }
   // No ?id= means there is no product to show; never fall back to an
   // arbitrary catalog row, or every bare product.html link looks like a bug.
   let product = prodId ? findCatalogProductByKey(prodId) : null;
@@ -3551,7 +3592,7 @@ async function initProductDetailsPage() {
     : { rating: 0, count: 0 };
 
   // Product SEO: each ?id= URL gets its own title, description, card and rich result.
-  const pdpUrl = SEO_SITE_URL + 'product.html?id=' + encodeURIComponent(product.id);
+  const pdpUrl = productPageUrl(product);
   const pdpPrice = Number(product.price) || 0;
   const pdpOldPrice = Number(product.oldPrice) || 0;
   // Real copy from the catalogue row (short_desc) beats a generated filler line.
@@ -3845,7 +3886,7 @@ async function initProductDetailsPage() {
           <div style="background:var(--brand-soft); border:1.5px solid var(--brand-tint); border-radius:16px; padding:20px;">
             <h4 style="color:var(--brand-dark); font-size:1.05rem; margin-bottom:8px;"><i class="fa-solid fa-truck-fast"></i> سياسة الشحن المجاني لجميع المحافظات</h4>
             <p style="font-size:0.9rem; color:var(--text-body);">
-              يقدم متجر <strong>${escapeHTML(storeName)}</strong> شحناً مجانياً تماماً (0 ج.م مصاريف شحن) لجميع محافظات مصر (القاهرة، الجيزة، الإسكندرية، الدلتا، القناة، والصعيد) خلال 24 إلى 48 ساعة عمل لباب المنزل.
+              يقدم متجر <strong>${escapeHTML(storeName)}</strong> شحناً لكل محافظات مصر (القاهرة، الجيزة، الإسكندرية، الدلتا، القناة، الصعيد، وسيناء) خلال 24 إلى 48 ساعة عمل لباب المنزل. الشحن مجاني للطلبات من ${escapeHTML(String(state.settings?.freeShippingThreshold ?? 1000))} ج.م، وللطلبات الأقل تُحسب رسوم الشحن حسب المحافظة وتظهر تلقائياً قبل تأكيد الطلب.
             </p>
           </div>
           <div style="background:var(--bg-page); border:1.5px solid var(--border); border-radius:16px; padding:20px;">
@@ -4479,7 +4520,8 @@ const DEFAULT_GOVERNORATE_SHIPPING = {
   'البحيرة': 60, 'كفر الشيخ': 60, 'دمياط': 60, 'بورسعيد': 60,
   'الإسماعيلية': 60, 'السويس': 60, 'الفيوم': 65, 'بني سويف': 65,
   'المنيا': 75, 'أسيوط': 80, 'سوهاج': 85, 'قنا': 90,
-  'الأقصر': 95, 'أسوان': 100, 'البحر الأحمر': 120, 'مطروح': 100
+  'الأقصر': 95, 'أسوان': 100, 'البحر الأحمر': 120, 'مطروح': 100,
+  'الوادي الجديد': 120, 'شمال سيناء': 120, 'جنوب سيناء': 130
 };
 const DEFAULT_FREE_SHIPPING_THRESHOLD = 1000;
 
@@ -4691,7 +4733,7 @@ window.toggleWishlist = function(id) {
   updateCounters();
   renderCatalogGrid();
   // On product.html: refresh related cards so their heart icons reflect the new state
-  const pdpProduct = state.products.find(p => p.id === new URLSearchParams(window.location.search).get('id'));
+  const pdpProduct = state.products.find(p => p.id === currentProductKey());
   if (pdpProduct && document.getElementById('relatedProductsGrid')) renderRelatedProducts(pdpProduct);
   const pdpWishBtn = document.getElementById('pdpWishBtn');
   if (pdpWishBtn) pdpWishBtn.classList.toggle('active', state.wishlist.includes(id));
@@ -4790,7 +4832,7 @@ window.openCompareTab = function() {
     switchStoreWorkspaceTab('compare', true);
   } else {
     // On product.html: ensure current product is in comparison, then open modal or navigate to tab
-    const curId = new URLSearchParams(window.location.search).get('id');
+    const curId = currentProductKey();
     if (curId && !state.compare.includes(curId) && state.compare.length < 4) {
       state.compare.push(curId);
       localStorage.setItem('diamond_compare', JSON.stringify(state.compare));
@@ -4858,7 +4900,7 @@ window.toggleCompareProduct = function(id) {
   renderCompareBar();
   renderCatalogGrid();
   renderCompareStudioTab();
-  const pdpProduct = state.products.find(p => p.id === new URLSearchParams(window.location.search).get('id'));
+  const pdpProduct = state.products.find(p => p.id === currentProductKey());
   if (pdpProduct && document.getElementById('relatedProductsGrid')) renderRelatedProducts(pdpProduct);
   const pdpCompareBtn = document.getElementById('pdpCompareBtn');
   if (pdpCompareBtn) pdpCompareBtn.classList.toggle('active', state.compare.includes(id));
