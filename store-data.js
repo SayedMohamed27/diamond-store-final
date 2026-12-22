@@ -40,7 +40,10 @@
     return text;
   }
 
-  function isSupabaseConfigured() {
+  const SUPABASE_SCRIPT_URL = 'vendor/supabase.min.js?v=20261212b';
+  let supabaseScriptPromise = null;
+
+  function hasSupabaseConfig() {
     const cfg = window.DIAMOND_SUPABASE_CONFIG;
     return Boolean(
       cfg &&
@@ -49,10 +52,37 @@
       cfg.url.trim() !== '' &&
       cfg.anonKey.trim() !== '' &&
       !cfg.url.includes('YOUR-PROJECT-REF') &&
-      !cfg.anonKey.includes('YOUR_SUPABASE') &&
-      window.supabase &&
-      typeof window.supabase.createClient === 'function'
+      !cfg.anonKey.includes('YOUR_SUPABASE')
     );
+  }
+
+  function isSupabaseConfigured() {
+    return hasSupabaseConfig() && Boolean(window.supabase && typeof window.supabase.createClient === 'function');
+  }
+
+  // The Supabase SDK is fetched only when a page runs a live query; the
+  // storefront catalog and shell are served statically.
+  function ensureSupabaseScript() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(true);
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return Promise.resolve(false);
+    if (!supabaseScriptPromise) {
+      supabaseScriptPromise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = SUPABASE_SCRIPT_URL;
+        script.async = true;
+        script.onload = () => resolve(Boolean(window.supabase && typeof window.supabase.createClient === 'function'));
+        script.onerror = () => { supabaseScriptPromise = null; resolve(false); };
+        (document.head || document.documentElement).appendChild(script);
+      });
+    }
+    return supabaseScriptPromise;
+  }
+
+  async function ensureClient() {
+    if (!hasSupabaseConfig()) return null;
+    if (getClient()) return supabaseClient;
+    await ensureSupabaseScript();
+    return getClient();
   }
 
   function getClient() {
@@ -491,6 +521,26 @@
     }
   }
 
+  function applyStaticHeroSpecs(catalog, products, wanted) {
+    const heroSpecs = catalog && catalog.heroSpecs && typeof catalog.heroSpecs === 'object' ? catalog.heroSpecs : null;
+    if (!heroSpecs || !wanted.length) return;
+    const byId = new Map(Object.entries(heroSpecs).map(([k, v]) => [String(k).toLowerCase(), v]));
+    products.forEach(prod => {
+      const specs = byId.get(String(prod.id).toLowerCase());
+      if (specs && typeof specs === 'object') prod.specs = specs;
+    });
+  }
+
+  async function ensureSpecs(products, wanted) {
+    const missing = wanted.filter(id => {
+      const prod = products.find(p => String(p.id).toLowerCase() === String(id).toLowerCase());
+      return !prod || !prod.specs || typeof prod.specs !== 'object';
+    });
+    if (!missing.length) return;
+    const client = await ensureClient();
+    if (client) await mergeSpecs(client, products, missing);
+  }
+
   async function mergeSpecs(client, products, wanted) {
     try {
       const candidates = [...new Set(wanted.flatMap(id => [id, id.toUpperCase(), id.toLowerCase()]))];
@@ -507,13 +557,13 @@
   }
 
   const StoreData = {
-    isConfigured: isSupabaseConfigured,
+    isConfigured: hasSupabaseConfig,
     getClient,
+    ensureClient,
 
     // Shell payload only — hero, nav, settings, reviews and editable copy.
     // Small, fast queries so the page can paint before the catalog lands.
     async loadShell() {
-      const client = getClient();
       const localShell = () => ({
         source: 'local_fallback',
         categories: getLocalFallbackCategories(),
@@ -522,7 +572,7 @@
         reviews: getLocalFallbackReviews(),
         siteContent: {}
       });
-      if (!client) return localShell();
+      if (!hasSupabaseConfig()) return localShell();
 
       const staticData = await loadStaticCatalog();
       if (staticData && staticData.shell) {
@@ -553,6 +603,8 @@
         }
       }
 
+      const client = await ensureClient();
+      if (!client) return localShell();
       const stale = readCatalogCache(true);
 
       try {
@@ -622,15 +674,14 @@
     // the dashboard's picked arrows can be read without sending every specs
     // blob to the browser.
     async loadProducts({ specIds = [] } = {}) {
-      const client = getClient();
-      if (!client) return { source: 'local_fallback', products: getLocalFallbackProducts() };
+      if (!hasSupabaseConfig()) return { source: 'local_fallback', products: getLocalFallbackProducts() };
 
       const wanted = [...new Set(specIds.filter(Boolean).map(String))];
 
       const cached = readProductsCache();
       if (cached) {
         const cachedProducts = cached.map(p => ({ ...p }));
-        if (wanted.length) await mergeSpecs(client, cachedProducts, wanted);
+        if (wanted.length) await ensureSpecs(cachedProducts, wanted);
         window.DIAMOND_DB_PRODUCTS = cachedProducts;
         return { source: 'supabase', products: cachedProducts };
       }
@@ -638,10 +689,23 @@
       const staticData = await loadStaticCatalog();
       if (staticData) {
         const products = staticData.products.map(mapDbProductToLocal);
-        if (wanted.length) await mergeSpecs(client, products, wanted);
+        if (wanted.length) {
+          applyStaticHeroSpecs(staticData, products, wanted);
+          await ensureSpecs(products, wanted);
+        }
         window.DIAMOND_DB_PRODUCTS = products;
         writeProductsCache(products);
         return { source: 'supabase', products, fromStaticCatalog: true };
+      }
+
+      const client = await ensureClient();
+      if (!client) {
+        const stale = readProductsCache(true);
+        if (stale && stale.length) {
+          window.DIAMOND_DB_PRODUCTS = stale;
+          return { source: 'supabase', products: stale, fromStaleCache: true };
+        }
+        return { source: 'local_fallback', products: getLocalFallbackProducts() };
       }
 
       try {
@@ -703,7 +767,7 @@
         if (cached) return { ...cached, fromCache: true };
       }
 
-      const client = getClient();
+      const client = await ensureClient();
       if (!client) {
         return {
           source: 'local_fallback',
@@ -808,7 +872,7 @@
     // hidden from the catalog, so old/bookmarked deep links still open.
     async findProduct(key) {
       const raw = String(key || '').trim();
-      const client = getClient();
+      const client = await ensureClient();
       if (!raw || !client) return null;
       try {
         const { data, error } = await client
@@ -836,7 +900,7 @@
 
     // Server-side price quotation RPC
     async quoteCart({ items, coupon = null, bundleIds = null }) {
-      const client = getClient();
+      const client = await ensureClient();
       if (!client) {
         return { success: false, reason: 'unconfigured' };
       }
@@ -859,7 +923,7 @@
 
     // Server-side safe order creation RPC
     async createOrder({ customer, items, coupon = null, bundleIds = null }) {
-      const client = getClient();
+      const client = await ensureClient();
       if (!client) {
         return { success: false, reason: 'unconfigured' };
       }
@@ -883,7 +947,7 @@
 
     // Upload of customer payment proof screenshot (accepts File, Blob, or DataURL string)
     async uploadPaymentProof(fileOrDataUrl) {
-      const client = getClient();
+      const client = await ensureClient();
       if (!client || !fileOrDataUrl) return null;
 
       try {

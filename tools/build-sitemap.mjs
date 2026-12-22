@@ -317,10 +317,22 @@ const [catalogProducts, catalogCategories, catalogHeroSlides, catalogSettings, c
   rest('customer_reviews?select=*&is_active=eq.true&order=sort_order.asc'),
   rest('site_content?select=key,value')
 ]);
+const heroProductIds = [...new Set((Array.isArray(catalogHeroSlides) ? catalogHeroSlides : [])
+  .map(slide => slide && (slide.product_id || slide.model))
+  .filter(Boolean)
+  .map(String))];
+const heroSpecRows = heroProductIds.length
+  ? await rest(`products?select=id,specs&id=in.(${heroProductIds.map(encodeURIComponent).join(',')})`)
+  : [];
+const heroSpecs = {};
+for (const row of Array.isArray(heroSpecRows) ? heroSpecRows : []) {
+  if (row && row.id && row.specs && typeof row.specs === 'object') heroSpecs[row.id] = row.specs;
+}
 const catalog = {
   source: 'supabase',
   generatedAt: new Date().toISOString(),
   products: catalogProducts.filter(p => p && p.is_active !== false),
+  heroSpecs,
   shell: {
     categories: catalogCategories,
     heroSlides: catalogHeroSlides,
