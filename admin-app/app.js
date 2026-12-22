@@ -242,7 +242,17 @@
       return;
     }
 
-    productsCache = data || [];
+    const costsRes = await client
+      .from("product_costs")
+      .select("product_id,cost_price");
+    if (costsRes.error) console.error("loadProductCosts error:", costsRes.error);
+    const costById = new Map(
+      (costsRes.data || []).map(c => [String(c.product_id), Number(c.cost_price) || 0])
+    );
+    productsCache = (data || []).map(p => ({
+      ...p,
+      cost_price: costById.get(String(p.id)) || 0
+    }));
 
     $("badgeProductsCount").textContent = productsCache.length;
     renderProductsTable();
@@ -786,7 +796,6 @@
         : $("pCategoryLabel").value,
       price: Number($("pPrice").value) || 0,
       old_price: $("pOldPrice").value ? Number($("pOldPrice").value) : null,
-      cost_price: Number($("pCostPrice").value) || 0,
       wattage: $("pWattage").value.trim(),
       capacity: $("pCapacity").value.trim(),
       badge: $("pBadge").value.trim(),
@@ -820,7 +829,19 @@
       console.error("Save product error:", result.error);
       showAdminToast("حدث خطأ أثناء الحفظ: " + result.error.message, "error");
     } else {
-      markCatalogDirty(); showAdminToast("تم حفظ بيانات الجهاز بنجاح", "success");
+      const costRes = await client
+        .from("product_costs")
+        .upsert(
+          { product_id: payload.id, cost_price: Number($("pCostPrice").value) || 0 },
+          { onConflict: "product_id" }
+        );
+      if (costRes.error) {
+        console.error("Save product cost error:", costRes.error);
+        showAdminToast("تم حفظ المنتج لكن تعذر حفظ سعر التكلفة", "error");
+      } else {
+        showAdminToast("تم حفظ بيانات الجهاز بنجاح", "success");
+      }
+      markCatalogDirty();
       window.closeAdminModal("productModal");
       await syncHeroSlidesForProduct(payload);
       await loadProducts();
