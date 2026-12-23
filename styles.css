@@ -11416,22 +11416,27 @@ body {
 }
 
 .top-utility-bar {
-  background: var(--text-dark) !important;
+  background: linear-gradient(90deg, #9A3412 0%, #C2410C 50%, #9A3412 100%) !important;
   border-bottom: 2px solid var(--brand) !important;
-  color: #fdf7f0 !important;
-  box-shadow: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.22) !important;
 }
 
 .top-utility-bar .utility-item,
 .top-utility-bar .utility-sep,
 .top-utility-bar .utility-links a,
 .top-utility-bar .utility-links span {
-  color: #fdf7f0 !important;
+  color: #ffffff !important;
+}
+
+.top-utility-bar .utility-links a:hover,
+.top-utility-bar .utility-links a:hover i {
+  color: #FFEDD5 !important;
 }
 
 .top-utility-bar .utility-links i,
 .top-utility-bar i {
-  color: var(--brand-light) !important;
+  color: #FFEDD5 !important;
 }
 
 .site-header {
