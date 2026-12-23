@@ -1182,11 +1182,53 @@ body {
 }
 
 .hero-thumb-item.active .thumb-progress {
-  animation: fillProgress 6s linear forwards;
+  animation: fillProgress var(--hero-cycle, 6500ms) linear forwards;
+  animation-play-state: paused;
 }
 
+.hero-showcase.hero-autoplay .hero-thumb-item.active .thumb-progress {
+  animation-play-state: running;
+}
+
+.hero-showcase.hero-autoplay.is-player-paused .hero-thumb-item.active .thumb-progress,
 .hero-studio-stage.is-dragging .hero-thumb-item.active .thumb-progress {
   animation-play-state: paused;
+}
+
+.hero-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.hero-dot {
+  appearance: none;
+  border: 0;
+  padding: 8px 4px;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.hero-dot span {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(124, 90, 58, 0.28);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.hero-dot:hover span,
+.hero-dot:focus-visible span {
+  background: rgba(234, 88, 12, 0.6);
+}
+
+.hero-dot.active span {
+  width: 26px;
+  background: var(--brand-solid, #ea580c);
 }
 
 @keyframes fillProgress {
@@ -6990,8 +7032,14 @@ body {
     grid-column: 1 / -1;
   }
   .hero-exhibition-layout .hero-studio-stage {
-    order: -1;
     min-height: 0;
+  }
+  /* On phones the product name, price and CTA come first, then the stage. */
+  .hero-exhibition-layout .hero-copy-col {
+    padding-top: 0;
+  }
+  .hero-exhibition-layout .hero-specs-strip {
+    display: none;
   }
   .hero-exhibition-layout .hero-thumb-dock {
     grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
