@@ -250,7 +250,7 @@ function sanitizeStoredSelections() {
     state.compare = cleanCompare;
     localStorage.setItem('diamond_compare', JSON.stringify(state.compare));
   }
-  state.bundleSelected = state.bundleSelected.filter(id => ids.has(id));
+  state.bundleSelected = state.bundleSelected.filter(id => purchasableIds.has(id));
 }
 
 // Price slider max follows the most expensive product (so products above 8000 are not hidden)
