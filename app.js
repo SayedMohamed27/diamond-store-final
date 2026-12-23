@@ -114,8 +114,11 @@ let state = {
   bundleInitialized: false,
   activeHeroSlide: 0,
   heroTimer: null,
+  heroElapsed: 0,
   heroPaused: false,
   heroEngaged: false,
+  heroInView: true,
+  heroPrefersReducedMotion: false,
   hero3DViewMode: 'live', // 'live' (with explanation arrows, default) | 'exploded' (component breakdown) | 'photo' (clean)
   heroDrawerOpen: true,   // toggles the explanation arrows/callouts on the stage
   activeWorkspaceTab: 'catalog',
@@ -992,11 +995,34 @@ function initHeroShowcase() {
   pauseHeroWhileHovering(document.getElementById('heroNavStrip'));
   pauseHeroWhileHovering(document.getElementById('heroFloatPriceBadge'));
   const heroSection = document.getElementById('heroShowcaseSection');
+  state.heroPrefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (heroSection) {
-    ['pointerdown', 'keydown', 'wheel'].forEach(type => {
-      heroSection.addEventListener(type, () => { state.heroEngaged = true; }, { passive: true });
+    heroSection.addEventListener('pointerdown', () => { state.heroEngaged = true; syncHeroPlayback(); }, { passive: true });
+    heroSection.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+      e.preventDefault();
+      // RTL: the left arrow moves forward to the next product.
+      stepHeroSlide(e.key === 'ArrowLeft' ? 1 : -1);
     });
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        state.heroInView = !!entries[0]?.isIntersecting;
+        syncHeroPlayback();
+      }, { threshold: 0.15 });
+      observer.observe(heroSection);
+    }
+    // Start the slideshow on its own shortly after the hero is ready, instead of
+    // waiting for the visitor to touch it first.
+    if (!state.heroPrefersReducedMotion) {
+      setTimeout(() => {
+        state.heroEngaged = true;
+        syncHeroPlayback();
+      }, HERO_AUTO_DELAY_MS);
+    }
   }
+  document.addEventListener('visibilitychange', syncHeroPlayback);
+  syncHeroPlayback();
 
   let isDraggingStage = false;
   let dragStartX = 0;
@@ -1041,13 +1067,17 @@ function initHeroShowcase() {
     isDraggingStage = true;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
+    state.heroPaused = true;
     stage.classList.add('is-dragging');
+    syncHeroPlayback();
   });
 
   window.addEventListener('mouseup', () => {
     if (isDraggingStage) {
       isDraggingStage = false;
+      state.heroPaused = false;
       stage.classList.remove('is-dragging');
+      syncHeroPlayback();
     }
   });
 
@@ -1107,27 +1137,49 @@ function initHeroShowcase() {
 }
 
 const HERO_CYCLE_MS = 6500;
+const HERO_TICK_MS = 100;
+const HERO_AUTO_DELAY_MS = 2200;
+
+// The CSS progress bar and the JS countdown must pause on the same events.
+function syncHeroPlayback() {
+  const section = document.getElementById('heroShowcaseSection');
+  if (!section) return;
+  const autoplay = state.heroEngaged && !state.heroPrefersReducedMotion;
+  section.classList.toggle('hero-autoplay', autoplay);
+  section.classList.toggle('is-player-paused', autoplay && (state.heroPaused || document.hidden || !state.heroInView));
+}
 
 function startHeroLoop() {
   clearInterval(state.heroTimer);
+  state.heroElapsed = 0;
+  const section = document.getElementById('heroShowcaseSection');
+  if (section) section.style.setProperty('--hero-cycle', `${HERO_CYCLE_MS}ms`);
+  const progress = document.querySelector('#heroNavStrip .hero-thumb-item.active .thumb-progress');
+  if (progress) {
+    progress.style.animation = 'none';
+    void progress.offsetWidth;
+    progress.style.animation = '';
+  }
+  syncHeroPlayback();
   state.heroTimer = setInterval(() => {
-    // Stay on the first product until the visitor touches the hero.
-    if (!state.heroEngaged) return;
-    // Never advance while the tab is hidden or the visitor is choosing a slide.
-    if (state.heroPaused || document.hidden) return;
+    if (!state.heroEngaged || state.heroPrefersReducedMotion) return;
+    // Never advance while the tab is hidden, the hero is off-screen or the visitor is choosing a slide.
+    if (state.heroPaused || document.hidden || !state.heroInView) return;
     const slides = state.heroSlides.length ? state.heroSlides : DEFAULT_HERO_SLIDES;
-    if (!slides.length) return;
-    const next = (state.activeHeroSlide + 1) % slides.length;
-    renderHeroSlide(next);
-  }, HERO_CYCLE_MS);
+    if (slides.length < 2) return;
+    state.heroElapsed += HERO_TICK_MS;
+    if (state.heroElapsed < HERO_CYCLE_MS) return;
+    state.heroElapsed = 0;
+    renderHeroSlide((state.activeHeroSlide + 1) % slides.length);
+  }, HERO_TICK_MS);
 }
 
 function pauseHeroWhileHovering(el) {
   if (!el) return;
-  el.addEventListener('mouseenter', () => { state.heroEngaged = true; state.heroPaused = true; });
-  el.addEventListener('mouseleave', () => { state.heroPaused = false; });
-  el.addEventListener('focusin', () => { state.heroEngaged = true; state.heroPaused = true; });
-  el.addEventListener('focusout', () => { state.heroPaused = false; });
+  el.addEventListener('mouseenter', () => { state.heroEngaged = true; state.heroPaused = true; syncHeroPlayback(); });
+  el.addEventListener('mouseleave', () => { state.heroPaused = false; syncHeroPlayback(); });
+  el.addEventListener('focusin', () => { state.heroEngaged = true; state.heroPaused = true; syncHeroPlayback(); });
+  el.addEventListener('focusout', () => { state.heroPaused = false; syncHeroPlayback(); });
 }
 
 window.stepHeroSlide = function(delta) {
@@ -1306,6 +1358,31 @@ function renderHeroSlide(index) {
       }
     }
   }
+
+  const dots = document.getElementById('heroDots');
+  if (dots) {
+    const signature = slides.map(item => item.model).join('|');
+    if (dots.dataset.signature !== signature) {
+      dots.dataset.signature = signature;
+      dots.innerHTML = slides.map((item, idx) => `
+        <button type="button" class="hero-dot" onclick="goToHeroSlide(${idx})" aria-label="عرض ${escapeHTML(item.model)}"><span></span></button>
+      `).join('');
+    }
+    dots.querySelectorAll('.hero-dot').forEach((dot, idx) => {
+      const active = idx === state.activeHeroSlide;
+      dot.classList.toggle('active', active);
+      if (active) dot.setAttribute('aria-current', 'true'); else dot.removeAttribute('aria-current');
+    });
+  }
+
+  // Warm up the next slide's photo while the visitor is still looking at this one.
+  const nextSlide = slides[(state.activeHeroSlide + 1) % slides.length];
+  if (nextSlide && nextSlide.image) {
+    const preload = () => { const img = new Image(); img.decoding = 'async'; img.src = webpAssetUrl(nextSlide.image); };
+    if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 1500 }); else setTimeout(preload, 600);
+  }
+
+  syncHeroPlayback();
 }
 
 window.setHero3DViewMode = function(mode) {
@@ -2134,8 +2211,72 @@ function cutoutDataUrl(img) {
     }
   }
 
+  // Product sheets often show spare plates or attachments next to the appliance.
+  // Keep the main appliance (largest opaque cluster plus pieces sitting right
+  // beside it) and crop the transparent margins so the hero stages one clean,
+  // large product instead of a spread of parts.
+  const label = new Int32Array(total).fill(-1);
+  const comps = [];
+  const flood = [];
+  for (let i = 0; i < total; i++) {
+    if (label[i] !== -1 || px[i * 4 + 3] === 0) continue;
+    const id = comps.length;
+    const c = { id, size: 0, minX: w, maxX: 0, minY: h, maxY: 0 };
+    label[i] = id;
+    flood.push(i);
+    while (flood.length) {
+      const j = flood.pop();
+      c.size++;
+      const x = j % w;
+      const y = (j - x) / w;
+      if (x < c.minX) c.minX = x;
+      if (x > c.maxX) c.maxX = x;
+      if (y < c.minY) c.minY = y;
+      if (y > c.maxY) c.maxY = y;
+      if (x > 0 && label[j - 1] === -1 && px[(j - 1) * 4 + 3] > 0) { label[j - 1] = id; flood.push(j - 1); }
+      if (x < w - 1 && label[j + 1] === -1 && px[(j + 1) * 4 + 3] > 0) { label[j + 1] = id; flood.push(j + 1); }
+      if (y > 0 && label[j - w] === -1 && px[(j - w) * 4 + 3] > 0) { label[j - w] = id; flood.push(j - w); }
+      if (y < h - 1 && label[j + w] === -1 && px[(j + w) * 4 + 3] > 0) { label[j + w] = id; flood.push(j + w); }
+    }
+    comps.push(c);
+  }
+  let crop = { minX: 0, minY: 0, maxX: w - 1, maxY: h - 1 };
+  if (comps.length > 1) {
+    const main = comps.reduce((a, b) => (b.size > a.size ? b : a));
+    const gap = Math.max(w, h) * 0.012;
+    const keep = new Uint8Array(comps.length);
+    keep[main.id] = 1;
+    crop = { minX: main.minX, minY: main.minY, maxX: main.maxX, maxY: main.maxY };
+    comps.forEach((c) => {
+      if (c.id === main.id) return;
+      const near = c.maxX >= main.minX - gap && c.minX <= main.maxX + gap
+        && c.maxY >= main.minY - gap && c.minY <= main.maxY + gap;
+      if (!near) return;
+      keep[c.id] = 1;
+      crop.minX = Math.min(crop.minX, c.minX);
+      crop.minY = Math.min(crop.minY, c.minY);
+      crop.maxX = Math.max(crop.maxX, c.maxX);
+      crop.maxY = Math.max(crop.maxY, c.maxY);
+    });
+    for (let i = 0; i < total; i++) {
+      if (!keep[label[i]]) px[i * 4 + 3] = 0;
+    }
+  }
+
   ctx.putImageData(imageData, 0, 0);
   try {
+    const pad = Math.round(Math.max(w, h) * 0.02);
+    const x0 = Math.max(0, crop.minX - pad);
+    const y0 = Math.max(0, crop.minY - pad);
+    const x1 = Math.min(w, crop.maxX + 1 + pad);
+    const y1 = Math.min(h, crop.maxY + 1 + pad);
+    if (x1 - x0 < w || y1 - y0 < h) {
+      const cropped = document.createElement('canvas');
+      cropped.width = x1 - x0;
+      cropped.height = y1 - y0;
+      cropped.getContext('2d').drawImage(canvas, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
+      return cropped.toDataURL('image/png');
+    }
     return canvas.toDataURL('image/png');
   } catch (err) {
     return null;
@@ -2185,7 +2326,7 @@ function buildHero3DApplianceHTML(s) {
              class="stage-centerpiece-img"
              width="600" height="600"
              decoding="async" fetchpriority="high"
-             onerror="this.onerror=null;this.style.display='none'" />`;
+             onerror="${imgFallbackOnError('assets/products/placeholder.webp')}" />`;
 
   // Support real interactive 3D <model-viewer> if a .glb/.gltf model URL is configured on the slide,
   // otherwise display the frameless real product on the 3D circular exhibition pedestal
@@ -2215,7 +2356,7 @@ function buildHero3DApplianceHTML(s) {
           <img id="hero-img-${escapeHTML(s.productId)}"
                src="${escapeHTML(heroImage)}"
                alt="${escapeHTML(s.model)}"
-               onerror="this.onerror=null;this.style.display='none'" />
+               onerror="${imgFallbackOnError('assets/products/placeholder.webp')}" />
         </div>
         <div class="sim3d-exploded-stack">
           ${layers.map(l => `

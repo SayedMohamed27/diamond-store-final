@@ -188,7 +188,7 @@
   <!-- FontAwesome 6 -->
   <link rel="stylesheet" href="vendor/css/all-store.min.css?v=20261222a" />
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261223b" />
+  <link rel="stylesheet" href="styles.css?v=20261223d" />
 </head>
 <body>
 
@@ -377,7 +377,7 @@
         </div>
 
         <!-- Zone 2 (Center): Free-Standing Interactive Product Stage & 3D Pedestal -->
-        <div class="hero-studio-stage" id="heroStudioStage">
+        <div class="hero-studio-stage" id="heroStudioStage" role="region" aria-roledescription="عرض المنتجات" aria-label="معرض منتجات سوكاني">
           <!-- Subtle Non-Overlapping Top Stage Bar -->
           <div class="stage-top-hud">
             <div class="stage-live-pill" id="heroFloatTop">
@@ -390,13 +390,13 @@
               <span>حرّك أو اسحب لتدوير المنصة</span>
             </div>
 
-            <div class="hero-slide-ctrl-pill" id="heroSlideCtrl">
-              <button type="button" class="hero-arrow-btn" onclick="stepHeroSlide(-1)" title="المنتج السابق">
-                <i class="fa-solid fa-chevron-right"></i>
+            <div class="hero-slide-ctrl-pill" id="heroSlideCtrl" role="group" aria-label="التنقل بين منتجات العرض">
+              <button type="button" class="hero-arrow-btn" onclick="stepHeroSlide(-1)" title="المنتج السابق" aria-label="المنتج السابق">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
               </button>
-              <span id="heroSlideCounter">01 / 05</span>
-              <button type="button" class="hero-arrow-btn" onclick="stepHeroSlide(1)" title="المنتج التالي">
-                <i class="fa-solid fa-chevron-left"></i>
+              <span id="heroSlideCounter" aria-live="polite">01 / 05</span>
+              <button type="button" class="hero-arrow-btn" onclick="stepHeroSlide(1)" title="المنتج التالي" aria-label="المنتج التالي">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -468,6 +468,7 @@
           <div class="hero-thumb-dock" id="heroNavStrip"></div>
         </aside>
       </div>
+      <div class="hero-dots" id="heroDots" role="group" aria-label="اختيار منتج العرض"></div>
     </div>
   </section>
 
@@ -1191,6 +1192,6 @@
   <script defer src="gallery-duplicates.js?v=20261208a"></script>
   <script defer src="store-data.js?v=20261223a"></script>
   <script defer src="products.js?v=20261213a"></script>
-  <script defer src="app.js?v=20261223a"></script>
+  <script defer src="app.js?v=20261223d"></script>
 </body>
 </html>
