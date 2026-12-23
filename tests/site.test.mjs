@@ -519,7 +519,8 @@ test("static catalog snapshot exists and matches the storefront shape", () => {
   assert.equal(catalog.source, "supabase");
   assert.ok(Array.isArray(catalog.products) && catalog.products.length > 0, "catalog has no products");
   for (const p of catalog.products) {
-    assert.notEqual(p.is_active, false, `inactive product ${p.id} in static catalog`);
+    assert.equal(typeof p.is_active, "boolean", `product ${p.id} must carry its visibility flag for hidden-product search`);
+    assert.ok(!("stock_qty" in p), `product ${p.id} leaks stock_qty into the public catalog`);
     assert.ok(!("gallery" in p) && !("specs" in p), `product ${p.id} carries heavy fields into the list snapshot`);
   }
   const shell = catalog.shell || {};
@@ -580,6 +581,29 @@ test("storefront serves products and shell from the static catalog without query
   assert.ok(Array.isArray(shell.heroSlides) && shell.heroSlides.length > 0);
   assert.ok(shell.settings && typeof shell.settings === "object");
   assert.equal(clientSpy.called, false, "Supabase client was queried for the shell despite the static catalog");
+});
+
+test("hidden products are flagged unavailable on the storefront and never expose stock quantity", async () => {
+  const catalog = JSON.parse(read("data/catalog.json"));
+  const hidden = { ...catalog.products[0], id: "TEST-HIDDEN", model: "TEST-HIDDEN", name: "جهاز اختبار مخفي", is_active: false, in_stock: true, stock_qty: 99 };
+  catalog.products = [catalog.products[0], hidden];
+  const { ctx } = storeDataEnv({ fetchImpl: async () => ({ ok: true, json: async () => catalog }) });
+  const { products } = await ctx.DiamondStoreData.loadProducts();
+  const mapped = products.find((p) => p.id === "TEST-HIDDEN");
+  assert.ok(mapped, "hidden product should be present in the mapped storefront list for search");
+  assert.equal(mapped.active, false);
+  assert.equal(mapped.inStock, false, "hidden product must be treated as unavailable");
+  assert.ok(!("stockQty" in mapped), "stock quantity must not reach the storefront");
+  assert.ok(read("app.js").includes("hiddenProductSearchMatch"));
+  assert.ok(read("app.js").includes("تم نفذ الكمية"));
+});
+
+test("admin exposes a visibility toggle for hiding unavailable products from the storefront", () => {
+  const adminHtml = read("admin-app/index.html");
+  const adminJs = read("admin-app/app.js");
+  assert.ok(adminHtml.includes('id="pIsActive"'), "visibility checkbox is missing from the product form");
+  assert.ok(adminJs.includes("toggleProductVisibility"), "visibility toggle handler is missing");
+  assert.ok(/is_active:\s*\$\("pIsActive"\)\.checked/.test(adminJs), "visibility checkbox is not saved with the product");
 });
 
 test("after an admin save in this browser the static catalog is skipped for live Supabase data", async () => {

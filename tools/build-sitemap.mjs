@@ -43,6 +43,16 @@ async function rest(query) {
   return res.json();
 }
 
+async function restRpc(fn, body = {}) {
+  const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`rpc/${fn} -> ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
 function normalizeDigits(value) {
   return String(value || '')
     .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
@@ -308,9 +318,11 @@ console.log(`sitemap.xml: ${urls.length} URLs (${metas.length} active products, 
 // five shell queries plus a ~740KB product list from Supabase per cold visit.
 // store-data.js falls back to live Supabase queries when this file is missing
 // or when the admin just saved something in the same browser.
-const CATALOG_COLUMNS = 'id,model,name,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,badge,in_stock,stock_qty,image,fallback_image,short_desc,sort_order,updated_at';
+// store_catalog_products() returns active and hidden products (hidden ones carry
+// is_active=false so the storefront only surfaces them on a code/name search).
+// It never returns stock quantity, so the public catalog cannot leak it.
 const [catalogProducts, catalogCategories, catalogHeroSlides, catalogSettings, catalogReviews, catalogSiteContent] = await Promise.all([
-  rest(`products?select=${CATALOG_COLUMNS}&is_active=eq.true&order=sort_order.asc&limit=2000`),
+  restRpc('store_catalog_products'),
   rest('categories?select=*&is_active=eq.true&order=sort_order.asc'),
   rest('hero_slides?select=*&is_active=eq.true&order=sort_order.asc'),
   rest('store_settings?select=data&id=eq.default'),
@@ -331,7 +343,7 @@ for (const row of Array.isArray(heroSpecRows) ? heroSpecRows : []) {
 const catalog = {
   source: 'supabase',
   generatedAt: new Date().toISOString(),
-  products: catalogProducts.filter(p => p && p.is_active !== false),
+  products: catalogProducts.filter(p => p && p.id),
   heroSpecs,
   shell: {
     categories: catalogCategories,
