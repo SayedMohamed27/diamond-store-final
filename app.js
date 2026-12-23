@@ -145,14 +145,10 @@ function formatEGP(val) {
   return Number(val || 0).toLocaleString('en-US') + ' ج.م';
 }
 
-// حالة المخزون من بيانات المنتج نفسها، مش نص واحد لكل المتجر.
+// حالة التوفر فقط — كمية المخزون لا تظهر للزوار إطلاقاً.
 function stockStatusLabel(product) {
-  if (!product || product.inStock === false) return 'غير متوفر حالياً';
-  const qty = Number(product.stockQty);
-  if (!Number.isFinite(qty) || qty >= 100) return 'متاح للطلب';
-  if (qty <= 0) return 'غير متوفر حالياً';
-  if (qty <= 3) return `متوفر — آخر ${normalizeDigits(String(qty))} ${qty === 1 ? 'قطعة' : qty === 2 ? 'قطعتين' : 'قطع'}`;
-  return `متوفر في المخزن — ${normalizeDigits(String(qty))} قطعة`;
+  if (!product || product.active === false || product.inStock === false) return 'تم نفذ الكمية';
+  return 'متاح للطلب';
 }
 
 // «1000» لوحدها مبقتش كفاية: بنضيف الوحدة لو القيمة رقمية من غير وحدة.
@@ -202,23 +198,45 @@ function getSafeImageAttr(prod, customSrc = null) {
 }
 
 function isProductAvailable(prod) {
-  return !!prod && prod.inStock !== false;
+  return !!prod && prod.active !== false && prod.inStock !== false;
+}
+
+function isProductHidden(prod) {
+  return !!prod && prod.active === false;
+}
+
+// Hidden products (is_active=false) only surface on a code/model or name search.
+function hiddenProductSearchMatch(product, rawQuery) {
+  if (!product || product.active !== false) return false;
+  const q = normalizeArabicText(normalizeDigits(String(rawQuery || '')));
+  const tokens = q.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return false;
+  const codeCompact = normalizeArabicText(normalizeDigits(
+    [product.id, product.model].filter(Boolean).join(' ')
+  )).replace(/[^a-z0-9]/g, '');
+  const nameCorpus = normalizeArabicText(product.name || '');
+  return tokens.every(token => {
+    const compact = token.replace(/[^a-z0-9]/g, '');
+    if (compact && codeCompact.includes(compact)) return true;
+    return nameCorpus.includes(token) || nameCorpus.includes(stemArabicApplianceToken(token));
+  });
 }
 
 // Remove cart/wishlist/bundle entries that point to products deleted from the catalog
 function sanitizeStoredSelections() {
-  const ids = new Set(state.products.map(p => p.id));
+  const activeIds = new Set(state.products.filter(p => p && p.active !== false).map(p => p.id));
+  const purchasableIds = new Set(state.products.filter(p => isProductAvailable(p)).map(p => p.id));
   if (!Array.isArray(state.cart)) state.cart = [];
   if (!Array.isArray(state.wishlist)) state.wishlist = [];
   if (!Array.isArray(state.compare)) state.compare = [];
   const cleanCart = state.cart
-    .filter(c => c && ids.has(c.id) && Number(c.qty) > 0)
+    .filter(c => c && purchasableIds.has(c.id) && Number(c.qty) > 0)
     .map(c => {
       const cap = maxPiecesFor(state.products.find(p => p.id === c.id));
       return Number(c.qty) > cap ? { ...c, qty: cap } : c;
     });
-  const cleanWish = state.wishlist.filter(id => ids.has(id));
-  const cleanCompare = state.compare.filter(id => ids.has(id)).slice(0, 4);
+  const cleanWish = state.wishlist.filter(id => activeIds.has(id));
+  const cleanCompare = state.compare.filter(id => activeIds.has(id)).slice(0, 4);
   if (cleanCart.length !== state.cart.length
       || cleanCart.some((c, i) => c.qty !== state.cart[i].qty)) {
     state.cart = cleanCart;
@@ -674,7 +692,7 @@ function resolveCategoryDisplayName(catId) {
     const sub = (cat.subItems || []).find(s => (s.sCat || s.cat) === catId);
     if (sub) return sub.label || sub.sCat;
   }
-  const matching = state.products.filter(p => doesProductMatchCategory(p, catId));
+  const matching = state.products.filter(p => !isProductHidden(p) && doesProductMatchCategory(p, catId));
   const label = matching.find(p => p.categoryLabel)?.categoryLabel;
   return label || catId;
 }
@@ -704,7 +722,7 @@ function initCategoryDetailsPage() {
       <li><span class="bc-sep">/</span></li>
       <li class="bc-current">${escapeHTML(name + qLabel)}</li>`;
   }
-  const catProducts = state.products.filter(p => doesProductMatchCategory(p, catId));
+  const catProducts = state.products.filter(p => !isProductHidden(p) && doesProductMatchCategory(p, catId));
   const prices = catProducts.map(p => Number(p.price)).filter(v => v > 0);
   state.priceFloor = prices.length ? Math.max(0, Math.floor(Math.min(...prices))) : 0;
   state.priceCeiling = prices.length ? Math.ceil(Math.max(...prices)) : 8000;
@@ -846,7 +864,7 @@ function renderCategoryPageGrid() {
   }
 
   const countEl = document.getElementById('catPageCount');
-  const all = state.products.filter(p => doesProductMatchCategory(p, state.activeCategory));
+  const all = state.products.filter(p => !isProductHidden(p) && doesProductMatchCategory(p, state.activeCategory));
   const list = getFilteredProducts();
 
   if (countEl) {
@@ -2681,7 +2699,7 @@ function pickBestImageProduct(products, label, query) {
 
 function buildCategoryGridGroups(cats) {
   return cats.map(cat => {
-    const catProducts = state.products.filter(p => doesProductMatchCategory(p, cat.id));
+    const catProducts = state.products.filter(p => !isProductHidden(p) && doesProductMatchCategory(p, cat.id));
     const subs = Array.isArray(cat.subItems) && cat.subItems.length
       ? cat.subItems
       : [{ label: `كل ${cat.name}`, query: '', icon: cat.icon, image: cat.image }];
@@ -2830,12 +2848,19 @@ function subLabelIsKnown(label) {
 }
 
 function getFilteredProducts() {
+  const query = String(state.searchQuery || '').trim();
+  const inSubLabel = state.subLabel && subLabelIsKnown(state.subLabel);
   return state.products
     .filter(p => {
+      // Hidden products are kept out of browsing; they only appear when the
+      // visitor searches by product code or name.
+      if (isProductHidden(p) && (!query || inSubLabel)) return false;
       const matchCat = doesProductMatchCategory(p, state.activeCategory);
-      const matchSearch = state.subLabel && subLabelIsKnown(state.subLabel)
+      const matchSearch = inSubLabel
         ? productMatchesSubLabel(p, state.subLabel)
-        : smartProductSearchMatch(p, state.searchQuery);
+        : isProductHidden(p)
+          ? hiddenProductSearchMatch(p, query)
+          : smartProductSearchMatch(p, state.searchQuery);
       const matchPrice = Number(p.price) >= (state.minPrice || 0) && Number(p.price) <= state.maxPrice;
       return matchCat && matchSearch && matchPrice;
     })
@@ -2901,6 +2926,7 @@ function buildProductCardHTML(prod, idx = 0) {
     <article class="product-card reveal-up" style="--delay: ${(idx % 8) * 45}ms" data-id="${prod.id}">
       <div class="card-header-row">
         <span class="card-badge">${escapeHTML(prod.badge || prod.categoryLabel)}</span>
+        ${!isProductAvailable(prod) ? '<span class="discount-pill" style="background:#FEE2E2; color:#B91C1C;">تم نفذ الكمية</span>' : ''}
         ${discountPct > 0 ? `<span class="discount-pill">خصم ${discountPct}%</span>` : ''}
       </div>
 
@@ -2942,8 +2968,8 @@ function buildProductCardHTML(prod, idx = 0) {
           <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('${prod.id}')" title="صفحة تفاصيل المنتج">
             التفاصيل
           </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('${prod.id}', event)" ${isProductAvailable(prod) ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;" title="غير متوفر حالياً"'}>
-            ${isProductAvailable(prod) ? '<i class="fa-solid fa-plus"></i> للسلة' : 'نفذت الكمية'}
+          <button class="btn-card-add" onclick="addToCartWithAnimation('${prod.id}', event)" ${isProductAvailable(prod) ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;" title="تم نفذ الكمية"'}>
+            ${isProductAvailable(prod) ? '<i class="fa-solid fa-plus"></i> للسلة' : 'تم نفذ الكمية'}
           </button>
         </div>
       </div>
@@ -3112,8 +3138,11 @@ function renderLiveSearchDropdown(rawQuery) {
     return;
   }
 
-  // Search across ALL products regardless of active category so user always finds what they type
-  const matched = state.products.filter(p => smartProductSearchMatch(p, q));
+  // Search across ALL products regardless of active category so user always finds what they type.
+  // Hidden products only match by product code or name and are labelled «تم نفذ الكمية».
+  const matched = state.products.filter(p => isProductHidden(p)
+    ? hiddenProductSearchMatch(p, q)
+    : smartProductSearchMatch(p, q));
 
   if (matched.length === 0) {
     dropdown.innerHTML = `
@@ -3833,7 +3862,7 @@ async function initProductDetailsPage() {
             <div class="pdp-cta-grid">
               <button type="button" class="pdp-btn-add-cart" id="pdpAddCartBtn" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addPdpProductToCart('${product.id}', false)">
                 <i class="fa-solid fa-bag-shopping"></i>
-                <span id="pdpAddCartBtnTxt">${available ? 'أضف للسلة' : 'غير متوفر حالياً'}</span>
+                <span id="pdpAddCartBtnTxt">${available ? 'أضف للسلة' : 'تم نفذ الكمية'}</span>
               </button>
 
               <button type="button" class="pdp-btn-buy-now" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addPdpProductToCart('${product.id}', true)">
@@ -3993,7 +4022,7 @@ function renderPdpStickyBuyBar(product) {
       </div>
       <div style="display:flex; align-items:center; gap:10px;">
         <button type="button" class="btn-brand" style="padding:10px 20px; font-size:0.86rem; ${available ? '' : 'opacity:0.55; cursor:not-allowed;'}" ${available ? '' : 'disabled'} onclick="addPdpProductToCart('${product.id}', false)">
-          <i class="fa-solid fa-bag-shopping"></i> <span>${available ? 'أضف للسلة' : 'غير متوفر'}</span>
+          <i class="fa-solid fa-bag-shopping"></i> <span>${available ? 'أضف للسلة' : 'تم نفذ الكمية'}</span>
         </button>
         <button type="button" class="btn-brand" style="background:#1E1B18; padding:10px 18px; font-size:0.86rem; ${available ? '' : 'opacity:0.55; cursor:not-allowed;'}" ${available ? '' : 'disabled'} onclick="addPdpProductToCart('${product.id}', true)">
           <i class="fa-solid fa-bolt"></i> <span>اطلب الآن</span>
@@ -4035,7 +4064,7 @@ window.addPdpProductToCart = function(productId, openCheckoutImmediately = false
   const prod = state.products.find(p => p.id === productId);
   if (!prod) return;
   if (!isProductAvailable(prod)) {
-    showToast('عذراً، هذا المنتج غير متوفر حالياً');
+    showToast('عذراً، تم نفذ الكمية');
     return;
   }
 
@@ -4109,7 +4138,7 @@ function renderRelatedProducts(currentProduct) {
   // falling back to the broader category, which used to mix devices.
   const wantLabel = normalizeArabicText(currentProduct.categoryLabel || '');
   const relatedList = !wantLabel ? [] : state.products
-    .filter(p => p.id !== currentProduct.id && normalizeArabicText(p.categoryLabel || '') === wantLabel)
+    .filter(p => !isProductHidden(p) && p.id !== currentProduct.id && normalizeArabicText(p.categoryLabel || '') === wantLabel)
     .slice(0, 4);
 
   relGrid.innerHTML = relatedList.map((prod, idx) => buildProductCardHTML(prod, idx)).join('');
@@ -4180,7 +4209,7 @@ function triggerBadgePop(id) {
 window.addToCartWithAnimation = function(productId, evt, skipCartAdd = false) {
   const prodForAnim = state.products.find(p => p.id === productId);
   if (!skipCartAdd && !isProductAvailable(prodForAnim)) {
-    showToast('عذراً، هذا المنتج غير متوفر حالياً');
+    showToast('عذراً، تم نفذ الكمية');
     return;
   }
 
@@ -4489,7 +4518,7 @@ window.addToCart = function(productId, notify = true) {
   const prod = state.products.find(p => p.id === productId);
   if (!prod) return;
   if (!isProductAvailable(prod)) {
-    if (notify) showToast('عذراً، هذا المنتج غير متوفر حالياً');
+    if (notify) showToast('عذراً، تم نفذ الكمية');
     return;
   }
   const cap = maxPiecesFor(prod);
@@ -4850,7 +4879,7 @@ window.openCompareTab = function() {
 };
 
 window.loadComparePreset = function(categoryKey) {
-  const matches = state.products.filter(p => p.category === categoryKey).slice(0, 4);
+  const matches = state.products.filter(p => !isProductHidden(p) && p.category === categoryKey).slice(0, 4);
   if (matches.length === 0) return;
   state.compare = matches.map(p => p.id);
   localStorage.setItem('diamond_compare', JSON.stringify(state.compare));
@@ -4971,7 +5000,7 @@ function parseWattageNum(wStr) {
 }
 
 function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
-  const remainingChoices = state.products.filter(p => !state.compare.includes(p.id));
+  const remainingChoices = state.products.filter(p => !isProductHidden(p) && !state.compare.includes(p.id));
   const emptyCount = allowEmptyPickerSlots ? Math.max(0, Math.min(4 - items.length, items.length === 0 ? 3 : 1)) : 0;
   const emptyCols = Array.from({ length: emptyCount });
 
@@ -5149,7 +5178,7 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
                 <td>
                   <div style="display:grid; gap:8px;">
                     <button type="button" class="btn-brand" style="padding:10px 14px; font-size:0.84rem; justify-content:center; width:100%;" ${avail ? '' : 'disabled style="opacity:0.5;cursor:not-allowed;"'} onclick="addToCart('${p.id}')">
-                      <i class="fa-solid fa-bag-shopping"></i> ${avail ? 'إضافة إلى السلة' : 'غير متوفر'}
+                      <i class="fa-solid fa-bag-shopping"></i> ${avail ? 'إضافة إلى السلة' : 'تم نفذ الكمية'}
                     </button>
                     <button type="button" class="btn-outline" style="padding:8px 12px; font-size:0.8rem; justify-content:center; width:100%;" onclick="openProductPage('${p.id}')">
                       صفحة المنتج الكاملة
@@ -5267,7 +5296,7 @@ window.openQuickViewFull = function(p) {
 
         <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
           <button class="btn-brand" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addToCart('${p.id}'); closeAllOverlays();">
-            <i class="fa-solid fa-bag-shopping"></i> ${available ? 'أضف إلى السلة' : 'غير متوفر حالياً'}
+            <i class="fa-solid fa-bag-shopping"></i> ${available ? 'أضف إلى السلة' : 'تم نفذ الكمية'}
           </button>
           <button class="btn-outline" onclick="openProductPage('${p.id}')">
             <i class="fa-solid fa-up-right-from-square"></i> فتح صفحة المنتج الكاملة

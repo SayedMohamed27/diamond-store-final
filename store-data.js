@@ -256,9 +256,10 @@
       if (!url || !mediaVersion || !/\/storage\/v1\/object\/public\/product-media\//.test(url) || /[?&]v=/.test(url)) return url;
       return url + (url.includes('?') ? '&' : '?') + 'v=' + mediaVersion;
     };
+    const isActive = dbProd.is_active !== false;
     return {
       id: dbProd.id,
-      active: dbProd.is_active !== false,
+      active: isActive,
       model: dbProd.model || '',
       name: dbProd.name || '',
       category: dbProd.category || 'kitchen',
@@ -272,8 +273,9 @@
       rating: Number(dbProd.rating) || 0,
       reviewsCount: Number(dbProd.reviews_count) || 0,
       badge: dbProd.badge || '',
-      inStock: dbProd.in_stock !== false && (dbProd.stock_qty === undefined || Number(dbProd.stock_qty) > 0),
-      stockQty: dbProd.stock_qty !== undefined ? Number(dbProd.stock_qty) : 100,
+      // Hidden products are treated as unavailable on the storefront; the stock
+      // quantity itself is never exposed to the storefront.
+      inStock: isActive && dbProd.in_stock !== false,
       image: versionMediaUrl(dbProd.image || ''),
       gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl).map(versionMediaUrl)),
       fallbackImage: dbProd.fallback_image || '',
@@ -424,8 +426,8 @@
     return new Blob([u8arr], { type: mime });
   }
 
-  const CATALOG_CACHE_KEY = 'diamond_catalog_cache_v1';
-  const PRODUCTS_CACHE_KEY = 'diamond_products_cache_v1';
+  const CATALOG_CACHE_KEY = 'diamond_catalog_cache_v2';
+  const PRODUCTS_CACHE_KEY = 'diamond_products_cache_v2';
   const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes; the admin panel marks the cache dirty on save
   // Static snapshot written by tools/build-sitemap.mjs at deploy time. Reading
   // it from the CDN keeps a burst of visitors off Supabase entirely.
@@ -755,7 +757,9 @@
     // Hero slides can leave price/model blank and borrow them from the linked
     // product, which is only known once the catalog has arrived.
     mergeHeroSlides(slides, products, settings) {
-      return (slides || []).map(slide => mergeHeroSlideWithProduct(slide, products, settings)).filter(Boolean);
+      // Hidden products (is_active=false) never feed hero slides.
+      const visibleProducts = (products || []).filter(p => p && p.active !== false);
+      return (slides || []).map(slide => mergeHeroSlideWithProduct(slide, visibleProducts, settings)).filter(Boolean);
     },
 
     // Fetch store catalog from Supabase with fallback to local defaults.

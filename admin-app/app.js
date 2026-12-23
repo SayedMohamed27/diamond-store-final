@@ -397,7 +397,7 @@
     });
 
     if (filtered.length === 0) {
-      body.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px;" class="muted">لا توجد أجهزة مطابقة للبحث أو التصفية.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:32px;" class="muted">لا توجد أجهزة مطابقة للبحث أو التصفية.</td></tr>`;
       return;
     }
 
@@ -425,6 +425,11 @@
           </button>
         </td>
         <td>
+          <button type="button" class="badge ${p.is_active !== false ? 'badge-success' : 'badge-gray'}" style="cursor:pointer;" title="${p.is_active !== false ? 'اضغط للإخفاء من الموقع' : 'اضغط للإظهار على الموقع'}" onclick="toggleProductVisibility('${escapeHTML(p.id)}', ${p.is_active === false})">
+            ${p.is_active !== false ? 'ظاهر' : 'مخفي'}
+          </button>
+        </td>
+        <td>
           <div class="action-btns">
             <button type="button" class="btn-outline btn-sm" onclick="editProductModal('${escapeHTML(p.id)}')">
               <i class="fa-solid fa-pen-to-square"></i> تعديل
@@ -437,6 +442,22 @@
       </tr>
     `).join("");
   }
+
+  window.toggleProductVisibility = async function(id, nextActive) {
+    const { error } = await client
+      .from("products")
+      .update({ is_active: nextActive })
+      .eq("id", id);
+
+    if (error) {
+      showAdminToast("تعذر تحديث ظهور المنتج على الموقع", "error");
+    } else {
+      markCatalogDirty();
+      showAdminToast(nextActive ? "المنتج ظاهر الآن على الموقع" : "تم إخفاء المنتج من الموقع (يظهر فقط في البحث بكود الصنف أو الاسم)", "success");
+      await loadProducts();
+      renderOverviewKPIs();
+    }
+  };
 
   window.toggleProductStock = async function(id, nextState) {
     const { error } = await client
@@ -512,6 +533,7 @@
     $("pVideoUrl").value = p.video_url || "";
     $("pShortDesc").value = p.short_desc || "";
     $("pInStock").checked = p.in_stock !== false;
+    $("pIsActive").checked = p.is_active !== false;
 
     window.openAdminModal("productModal");
   };
@@ -554,6 +576,7 @@
     renderFeaturesRows();
     $("pVideoUrl").value = "";
     $("pInStock").checked = true;
+    $("pIsActive").checked = true;
     $("pStockQty").value = AVAILABLE_STOCK_QTY;
     window.openAdminModal("productModal");
   });
@@ -811,7 +834,8 @@
       }, {}),
       features: featuresData.map((f) => String(f || "").trim()).filter(Boolean),
       video_url: $("pVideoUrl").value.trim() || null,
-      in_stock: $("pInStock").checked
+      in_stock: $("pInStock").checked,
+      is_active: $("pIsActive").checked
     };
 
     let result;

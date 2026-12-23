@@ -296,11 +296,12 @@
                   <th>السعر</th>
                   <th>المخزون</th>
                   <th>الحالة</th>
+                  <th>الظهور على الموقع</th>
                   <th>إجراءات</th>
                 </tr>
               </thead>
               <tbody id="productsTableBody">
-                <tr><td colspan="8" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل المنتجات...</td></tr>
+                <tr><td colspan="9" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل المنتجات...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1190,6 +1191,12 @@
               <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
                 <input type="checkbox" id="pInStock" checked style="width:auto;" />
                 <span>الجهاز متوفر حالياً بالمخزن وجاهز للشحن الفوري</span>
+              </label>
+            </div>
+            <div class="form-group full">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="pIsActive" checked style="width:auto;" />
+                <span>إظهار الجهاز على الموقع (ألغِ التحديد لإخفائه من التصفح والأقسام، ويظهر فقط عند البحث بكود الصنف أو الاسم بعبارة «تم نفذ الكمية»)</span>
               </label>
             </div>
           </div>
