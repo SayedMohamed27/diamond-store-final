@@ -38,6 +38,52 @@
   let bundleDefaultDraft = [];
   let bundleDraftsReady = false;
 
+  // Admin panel sections (tab keys) and their Arabic labels for per-user permissions
+  const ADMIN_SECTIONS = [
+    { key: "overview", label: "نظرة عامة" },
+    { key: "products", label: "المنتجات" },
+    { key: "categories", label: "الأقسام والفئات" },
+    { key: "bridal", label: "باكدج العروسة" },
+    { key: "orders", label: "الطلبات" },
+    { key: "accounting", label: "المحاسبة" },
+    { key: "analytics", label: "التحليلات" },
+    { key: "invoices", label: "الفواتير" },
+    { key: "hero", label: "سلايدر الهيرو" },
+    { key: "coupons", label: "الكوبونات" },
+    { key: "reviews", label: "التقييمات" },
+    { key: "content", label: "محتوى الموقع" },
+    { key: "homepage", label: "الصفحة الرئيسية" },
+    { key: "settings", label: "إعدادات المتجر" },
+  ];
+  const ALL_SECTION_KEYS = ADMIN_SECTIONS.map((s) => s.key);
+  const sectionLabel = (key) => ADMIN_SECTIONS.find((s) => s.key === key)?.label || key;
+
+  function adminAllowedSections(admin) {
+    if (!admin) return [];
+    if (admin.role === "super_admin") return [...ALL_SECTION_KEYS];
+    // permissions = null means full access (accounts created before permissions existed)
+    if (!Array.isArray(admin.permissions)) return [...ALL_SECTION_KEYS];
+    return admin.permissions.filter((k) => ALL_SECTION_KEYS.includes(k));
+  }
+
+  function applyAdminPermissions(admin) {
+    const allowed = new Set(adminAllowedSections(admin));
+    document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+      const tab = btn.getAttribute("data-tab");
+      if (tab === "users") {
+        btn.style.display = admin?.role === "super_admin" ? "" : "none";
+        return;
+      }
+      btn.style.display = allowed.has(tab) ? "" : "none";
+    });
+    const current = document.querySelector(".tab-section.active")?.id.replace("tab-", "");
+    if (!current || !allowed.has(current)) {
+      const firstKey = ADMIN_SECTIONS.find((s) => allowed.has(s.key))?.key;
+      if (firstKey) window.switchTab(firstKey);
+    }
+    return allowed;
+  }
+
   // State
   let currentAdmin = null;
   let productsCache = [];
@@ -115,6 +161,13 @@
 
   // Switch Tabs
   window.switchTab = function(tabName) {
+    if (currentAdmin) {
+      if (tabName === "users" && currentAdmin.role !== "super_admin") return;
+      if (tabName !== "users" && !adminAllowedSections(currentAdmin).includes(tabName)) {
+        showAdminToast("ليس لديك صلاحية لفتح هذا القسم", "error");
+        return;
+      }
+    }
     document.querySelectorAll(".nav-tab-btn").forEach(btn => {
       btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
     });
@@ -161,7 +214,7 @@
     try {
       const { data: admin, error } = await client
         .from("admin_users")
-        .select("role, active, display_name")
+        .select("role, active, display_name, permissions")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
@@ -188,8 +241,11 @@
       $("appShell").classList.remove("auth-mode");
 
       $("signedInAs").textContent = `${(session.user.email || "").split("@")[0]} (${admin.display_name || 'مسؤول المتجر'})`;
-      $("roleBadge").textContent = admin.role === 'super_admin' ? 'مشرف رئيسي (Super Admin)' : 'مشرف (Admin)';
-      $("navUsersTab").style.display = admin.role === 'super_admin' ? '' : 'none';
+      const allowedSections = applyAdminPermissions(admin);
+      const isLimited = admin.role !== 'super_admin' && allowedSections.length < ALL_SECTION_KEYS.length;
+      $("roleBadge").textContent = admin.role === 'super_admin'
+        ? 'مشرف رئيسي (Super Admin)'
+        : (isLimited ? `مشرف — ${allowedSections.length} من ${ALL_SECTION_KEYS.length} أقسام` : 'مشرف (Admin)');
       if (admin.role === 'super_admin') loadAdminUsers();
 
       // Initial data fetch
@@ -3412,7 +3468,7 @@
       const data = await callAdminUsersApi({ action: "list" });
       adminUsersCache = data.users || [];
       if (adminUsersCache.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;" class="muted">لا يوجد مستخدمون مسجلون.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px;" class="muted">لا يوجد مستخدمون مسجلون.</td></tr>';
         return;
       }
       tbody.innerHTML = adminUsersCache.map((u) => `
@@ -3420,6 +3476,11 @@
           <td><strong>${escapeHTML(u.username || (u.email || '—').split('@')[0])}</strong></td>
           <td>${escapeHTML(u.display_name || '—')}</td>
           <td><span class="user-badge">${u.role === 'super_admin' ? 'مشرف رئيسي' : 'مشرف'}</span></td>
+          <td class="user-perms">${u.role === 'super_admin' || !Array.isArray(u.permissions)
+            ? '<span class="perms-all">كل الأقسام</span>'
+            : (u.permissions.length
+              ? u.permissions.map((k) => `<span class="perm-chip">${escapeHTML(sectionLabel(k))}</span>`).join('')
+              : '<span class="muted">—</span>')}</td>
           <td>${u.active ? '<i class="fa-solid fa-circle-check" style="color:#15803d;"></i> نشط' : '<i class="fa-solid fa-circle-xmark" style="color:#b91c1c;"></i> معطّل'}</td>
           <td class="muted">${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString('ar-EG') : 'لم يسجّل بعد'}</td>
           <td>
@@ -3429,9 +3490,40 @@
         </tr>`).join('');
     } catch (err) {
       console.error("loadAdminUsers error:", err);
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;" class="muted">تعذر تحميل المستخدمين.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px;" class="muted">تعذر تحميل المستخدمين.</td></tr>';
       showAdminToast("تعذر تحميل المستخدمين: " + err.message, "error");
     }
+  }
+
+  function renderPermissionChecks(selectedKeys) {
+    const list = $("auPermissionsList");
+    if (!list) return;
+    const selected = new Set(selectedKeys || []);
+    list.innerHTML = ADMIN_SECTIONS.map((s) => `
+      <label class="perm-item">
+        <input type="checkbox" value="${s.key}" ${selected.has(s.key) ? "checked" : ""}>
+        <span>${s.label}</span>
+      </label>`).join("");
+  }
+
+  function getSelectedPermissions() {
+    return [...document.querySelectorAll("#auPermissionsList input[type=checkbox]:checked")].map((cb) => cb.value);
+  }
+
+  function syncPermissionVisibility() {
+    const group = $("auPermissionsGroup");
+    const list = $("auPermissionsList");
+    const hint = $("auPermissionsHint");
+    if (!group || !list) return;
+    const isSuper = $("auRole").value === "super_admin";
+    group.classList.toggle("is-super", isSuper);
+    list.querySelectorAll("input").forEach((cb) => {
+      cb.disabled = isSuper;
+      if (isSuper) cb.checked = true;
+    });
+    hint.textContent = isSuper
+      ? "المشرف الرئيسي يملك جميع الأقسام دائمًا، بالإضافة إلى إدارة المستخدمين."
+      : "إدارة المستخدمين متاحة للمشرف الرئيسي فقط.";
   }
 
   window.openAddAdminUser = function() {
@@ -3446,6 +3538,8 @@
     $("auPassword").required = true;
     $("auPasswordHint").textContent = "";
     $("auActiveGroup").style.display = "none";
+    renderPermissionChecks(ALL_SECTION_KEYS);
+    syncPermissionVisibility();
     window.openAdminModal("adminUserModal");
   };
 
@@ -3464,8 +3558,18 @@
     $("auPasswordHint").textContent = "(اتركها فارغة للاحتفاظ بالحالية)";
     $("auActiveGroup").style.display = "";
     $("auActive").checked = Boolean(u.active);
+    renderPermissionChecks(adminAllowedSections(u));
+    syncPermissionVisibility();
     window.openAdminModal("adminUserModal");
   };
+
+  $("auRole")?.addEventListener("change", syncPermissionVisibility);
+  $("btnPermAll")?.addEventListener("click", () => {
+    document.querySelectorAll("#auPermissionsList input[type=checkbox]").forEach((cb) => { cb.checked = true; });
+  });
+  $("btnPermNone")?.addEventListener("click", () => {
+    document.querySelectorAll("#auPermissionsList input[type=checkbox]").forEach((cb) => { cb.checked = false; });
+  });
 
   window.deleteAdminUser = async function(userId) {
     const u = adminUsersCache.find(x => x.user_id === userId);
@@ -3488,15 +3592,22 @@
     btn.disabled = true;
     btn.textContent = "جارٍ الحفظ في Supabase...";
     try {
+      const role = $("auRole").value;
+      const permsPayload = role === "super_admin" ? {} : { permissions: getSelectedPermissions() };
+      if (role !== "super_admin" && permsPayload.permissions.length === 0) {
+        showAdminToast("اختر قسمًا واحدًا على الأقل لهذا المستخدم", "error");
+        return;
+      }
       if (currentAdminUser) {
         await callAdminUsersApi({
           action: "update",
           user_id: $("auUserId").value,
           username: $("auUsername").value.trim(),
           display_name: $("auDisplayName").value,
-          role: $("auRole").value,
+          role,
           active: $("auActive").checked,
-          password: $("auPassword").value || undefined
+          password: $("auPassword").value || undefined,
+          ...permsPayload
         });
         showAdminToast("تم تحديث بيانات المشرف مباشرة في Supabase", "success");
       } else {
@@ -3505,7 +3616,8 @@
           username: $("auUsername").value.trim(),
           password: $("auPassword").value,
           display_name: $("auDisplayName").value,
-          role: $("auRole").value
+          role,
+          ...permsPayload
         });
         showAdminToast("تم إنشاء المشرف ويمكنه تسجيل الدخول فوراً", "success");
       }
