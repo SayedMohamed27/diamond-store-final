@@ -13,13 +13,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="../vendor/fonts/google-fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="../vendor/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261219e" />
+  <link rel="stylesheet" href="styles.css?v=20261224a" />
   <script src="../vendor/supabase.min.js"></script>
   <script src="config.js"></script>
   <script defer src="../product-reviews.js?v=20261212m"></script>
   <script defer src="analytics.js?v=20261219d"></script>
   <script defer src="expense-types.js?v=20261219a"></script>
-  <script defer src="app.js?v=20261221b"></script>
+  <script defer src="app.js?v=20261224a"></script>
 </head>
 <body>
   <main class="page-shell" id="appShell">
@@ -1566,13 +1566,14 @@
                   <th>البريد الإلكتروني</th>
                   <th>الاسم المعروض</th>
                   <th>الصلاحية</th>
+                  <th>الأقسام المسموحة</th>
                   <th>الحالة</th>
                   <th>آخر دخول</th>
                   <th>إجراءات</th>
                 </tr>
               </thead>
               <tbody id="adminUsersTableBody">
-                <tr><td colspan="6" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل المستخدمين...</td></tr>
+                <tr><td colspan="7" style="text-align:center; padding:24px;" class="muted">جارٍ تحميل المستخدمين...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1604,6 +1605,15 @@
                 <option value="admin">مشرف (Admin)</option>
                 <option value="super_admin">مشرف رئيسي (Super Admin)</option>
               </select>
+            </div>
+            <div class="form-group full" id="auPermissionsGroup">
+              <label>الأقسام المسموحة <span class="muted" style="font-size:0.8rem;">(حدد الأقسام التي يستطيع هذا المستخدم فتحها)</span></label>
+              <div id="auPermissionsList" class="perm-grid"></div>
+              <div class="perm-actions">
+                <button type="button" class="btn-outline btn-sm" id="btnPermAll">تحديد الكل</button>
+                <button type="button" class="btn-outline btn-sm" id="btnPermNone">إلغاء الكل</button>
+              </div>
+              <p id="auPermissionsHint" class="muted" style="font-size:0.8rem; margin-top:6px;"></p>
             </div>
             <div class="form-group">
               <label for="auPassword">كلمة المرور <span id="auPasswordHint" class="muted" style="font-size:0.8rem;"></span></label>

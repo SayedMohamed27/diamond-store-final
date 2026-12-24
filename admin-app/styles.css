@@ -3823,3 +3823,39 @@ textarea:focus-visible {
   .an-metric-card { transition: none; }
   .an-metric-card:hover { transform: none; }
 }
+
+/* ===== Admin users — per-user section permissions ===== */
+.perm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+#auPermissionsGroup.is-super .perm-grid { opacity: 0.6; }
+.perm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  font-size: 0.85rem;
+  cursor: pointer;
+  user-select: none;
+}
+.perm-item input { width: 16px; height: 16px; accent-color: #c2410c; cursor: pointer; }
+.perm-actions { display: flex; gap: 8px; margin-top: 8px; }
+.user-perms { display: flex; flex-wrap: wrap; gap: 4px; max-width: 280px; }
+.perm-chip, .perms-all {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.perm-chip { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+.perms-all { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }

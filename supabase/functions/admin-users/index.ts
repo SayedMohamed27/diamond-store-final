@@ -11,6 +11,22 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+export const ALLOWED_SECTIONS = [
+  "overview", "products", "categories", "bridal", "orders",
+  "accounting", "analytics", "invoices", "hero", "coupons",
+  "reviews", "content", "homepage", "settings",
+];
+
+function parsePermissions(value: unknown): { ok: true; value: string[] | null } | { ok: false; error: string } {
+  if (value === null) return { ok: true, value: null };
+  if (!Array.isArray(value)) return { ok: false, error: "صلاحيات غير صالحة" };
+  const list = [...new Set(value.map((v) => String(v)))];
+  const invalid = list.filter((v) => !ALLOWED_SECTIONS.includes(v));
+  if (invalid.length) return { ok: false, error: "صلاحيات غير معروفة: " + invalid.join(", ") };
+  if (list.length === 0) return { ok: false, error: "اختر صلاحية واحدة على الأقل" };
+  return { ok: true, value: list };
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -60,7 +76,7 @@ Deno.serve(async (req) => {
   if (action === "list") {
     const { data: rows, error } = await admin
       .from("admin_users")
-      .select("user_id, role, active, display_name, username, created_at, updated_at");
+      .select("user_id, role, active, display_name, username, permissions, created_at, updated_at");
     if (error) return json({ error: error.message }, 500);
 
     const authUsers = new Map<string, { email: string | null; last_sign_in_at: string | null }>();
@@ -95,6 +111,12 @@ Deno.serve(async (req) => {
     const password = String(body.password ?? "");
     const displayName = String(body.display_name ?? "").trim() || null;
     const role = body.role === "super_admin" ? "super_admin" : "admin";
+    let permissions: string[] | null = null;
+    if (role !== "super_admin" && body.permissions !== undefined) {
+      const parsed = parsePermissions(body.permissions);
+      if (!parsed.ok) return json({ error: parsed.error }, 400);
+      permissions = parsed.value;
+    }
 
     if (!/^[a-z0-9._-]{3,30}$/.test(username)) return json({ error: "اسم المستخدم يجب أن يكون 3-30 حرفًا إنجليزيًا (أرقام و . _ - مسموحة)" }, 400);
     if (password.length < 8) return json({ error: "كلمة المرور يجب ألا تقل عن 8 أحرف" }, 400);
@@ -110,12 +132,12 @@ Deno.serve(async (req) => {
 
     const { error: insertErr } = await admin
       .from("admin_users")
-      .insert({ user_id: created.user!.id, role, active: true, display_name: displayName, username });
+      .insert({ user_id: created.user!.id, role, active: true, display_name: displayName, username, permissions });
     if (insertErr) {
       await admin.auth.admin.deleteUser(created.user!.id);
       return json({ error: insertErr.message }, 500);
     }
-    return json({ user: { user_id: created.user!.id, username, email, role, active: true, display_name: displayName } }, 201);
+    return json({ user: { user_id: created.user!.id, username, email, role, active: true, display_name: displayName, permissions } }, 201);
   }
 
   if (action === "update") {
@@ -146,6 +168,16 @@ Deno.serve(async (req) => {
     if (newUsername) dbUpdate.username = newUsername;
     if (body.display_name !== undefined) dbUpdate.display_name = String(body.display_name).trim() || null;
     if (body.role !== undefined) dbUpdate.role = body.role === "super_admin" ? "super_admin" : "admin";
+
+    const { data: targetBefore } = await admin.from("admin_users").select("role").eq("user_id", userId).maybeSingle();
+    const nextRole = body.role !== undefined ? dbUpdate.role : targetBefore?.role;
+    if (nextRole === "super_admin") {
+      dbUpdate.permissions = null;
+    } else if (body.permissions !== undefined) {
+      const parsed = parsePermissions(body.permissions);
+      if (!parsed.ok) return json({ error: parsed.error }, 400);
+      dbUpdate.permissions = parsed.value;
+    }
     if (body.active !== undefined) dbUpdate.active = Boolean(body.active);
 
     if (dbUpdate.active === false || dbUpdate.role === "admin") {
