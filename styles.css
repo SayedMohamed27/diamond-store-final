@@ -2386,13 +2386,13 @@ body {
 .sc-phone { color: var(--text-dark); }
 .sc-phone:hover { color: var(--brand); }
 .sc-wa {
-  background: #e8f6ec;
-  color: #1d7c3e;
+  background: #fff1e6;
+  color: #c2410c;
   padding: 7px 14px;
   border-radius: 999px;
   font-weight: 800;
 }
-.sc-wa:hover { background: #d7efdd; color: #14572a; }
+.sc-wa:hover { background: #ffe3cc; color: #9a3412; }
 
 @media (max-width: 900px) {
   .service-centers-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }

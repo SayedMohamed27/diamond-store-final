@@ -184,7 +184,7 @@ const IMAGE_LAST_RESORT = 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22
 // Legacy rows saved before the switch to WebP still point at .jpg/.png copies
 // of the bundled images; send them to the WebP twin so no stored link 404s.
 function webpAssetUrl(url) {
-  return String(url || '').replace(/(assets\/(?!og-image\.|icons\/)[^"'\s?#]+)\.(?:jpe?g|png)(?=$|[?#])/i, '$1.webp');
+  return String(url || '').replace(/(assets\/(?!og-image\.|icons\/|media\/)[^"'\s?#]+)\.(?:jpe?g|png)(?=$|[?#])/i, '$1.webp');
 }
 
 function imgFallbackOnError(fallback = 'assets/products/placeholder.webp') {
@@ -683,7 +683,7 @@ function applyDynamicCMSSettings() {
 // WhatsApp number of the store, digits only (wa.me rejects "+", spaces or dashes)
 function getStoreWhatsapp() {
   const digits = normalizeDigits(state.settings.whatsappNumber || '').replace(/\D/g, '');
-  return digits || '201000000000';
+  return digits || '201515077360';
 }
 
 // ==================== INTERSECTION OBSERVER SCROLL REVEAL ====================
@@ -881,6 +881,36 @@ function renderCategoryPageGrid() {
   }
 
   if (!list.length) {
+    // Unknown / removed category (e.g. an outdated ?cat= link): show a helpful
+    // message with the real categories instead of the filter-reset notice.
+    const knownCats = (state.categories.length ? state.categories : DEFAULT_CATEGORIES)
+      .filter(cat => cat && !GRID_SKIP_CATEGORIES.has(cat.id));
+    const catExists = knownCats.some(cat => {
+      const ids = [cat.id, ...((cat.subItems || []).map(s => (s.sCat || s.cat)))];
+      return ids.includes(String(state.activeCategory || '').toLowerCase());
+    }) || state.activeCategory === 'all';
+    const catHasProducts = all.length > 0;
+
+    if (!catExists || !catHasProducts) {
+      if (countEl) countEl.textContent = '';
+      const rangeNoteEl = document.getElementById('catPriceRangeNote');
+      if (rangeNoteEl) rangeNoteEl.textContent = '';
+      grid.innerHTML = `
+        <div class="catalog-empty">
+          <i class="fa-solid fa-box-open"></i>
+          <p>${catExists
+            ? `القسم «${escapeHTML(String(state.activeCategory))}» مش متاح حاليًا — تصفّح أقسامنا المتاحة:`
+            : 'القسم ده مش موجود — تصفّح أقسامنا المتاحة:'}</p>
+          <div class="catalog-empty-links" style="display:flex; gap:0.6rem; flex-wrap:wrap; justify-content:center;">
+            ${knownCats.map(cat => `<a class="btn btn-outline-gold" href="category.html?cat=${encodeURIComponent(cat.id)}">${escapeHTML(cat.name || cat.id)}</a>`).join('')}
+          </div>
+          <a class="btn btn-outline-gold" href="index.html">الرئيسية</a>
+        </div>`;
+      const more = document.getElementById('catLoadMoreWrap');
+      if (more) more.innerHTML = '';
+      return;
+    }
+
     grid.innerHTML = `
       <div class="catalog-empty">
         <i class="fa-solid fa-box-open"></i>
@@ -6319,9 +6349,6 @@ function renderEditableSiteSections() {
       // (facebook.com, instagram.com…) is a placeholder, not a destination.
       const isWhatsappLink = (l) => /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '');
       const socialLinks = (Array.isArray(sc.social_links) ? sc.social_links.slice() : []);
-      if (!socialLinks.some(l => /youtube/i.test((l && l.icon) || '') || /youtube/i.test((l && l.label) || ''))) {
-        socialLinks.push({ url: 'https://www.youtube.com', icon: 'fa-youtube', label: 'YouTube', active: true });
-      }
       const orderedLinks = socialLinks
         .filter(l => l && (isWhatsappLink(l) || String(l.url || '').trim()))
         .sort((a, b) => Number(isWhatsappLink(b)) - Number(isWhatsappLink(a)));
@@ -6686,10 +6713,9 @@ window.openStorePolicyModal = function(policyKey = 'refund') {
             <i class="fa-solid fa-bag-shopping"></i> تسوق الآن
           </button>
           <div class="policy-social-pills">
-            <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-            <a href="https://www.instagram.com" target="_blank" rel="noopener noreferrer" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
+            <a href="https://www.facebook.com/profile.php?id=61568903775302" target="_blank" rel="noopener noreferrer" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="https://www.instagram.com/diamond__stores22/" target="_blank" rel="noopener noreferrer" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
             <a href="#whatsapp" onclick="openStoreWhatsappChat(); return false;" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-            <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
           </div>
         </div>
       </div>
