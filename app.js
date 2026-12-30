@@ -3144,7 +3144,7 @@ function buildProductCardHTML(prod, idx = 0) {
             التفاصيل
           </button>
           <button class="btn-card-add" onclick="addToCartWithAnimation('${prod.id}', event)" ${isProductAvailable(prod) ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;" title="تم نفذ الكمية"'}>
-            ${isProductAvailable(prod) ? '<i class="fa-solid fa-plus"></i> للسلة' : 'تم نفذ الكمية'}
+            ${isProductAvailable(prod) ? '<i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة' : 'تم نفذ الكمية'}
           </button>
         </div>
       </div>
@@ -4933,14 +4933,14 @@ window.applyPromoCoupon = async function() {
   }
 
   // Local fallback
-  const customCoupons = readJSONStorage('diamond_coupons', { DIAMOND10: 10, SOKANY15: 15, BRIDE25: 25 });
+  const customCoupons = readJSONStorage('diamond_coupons', {});
   const pct = Number(customCoupons[code]);
   if (code && pct > 0 && pct <= 100) {
     state.appliedCoupon = { code, percent: pct };
     updateCartView();
     showToast(`تم تفعيل كود الخصم ${escapeHTML(code)} (${pct}%)`);
   } else {
-    showToast('كود الخصم غير صالح، جرب DIAMOND10 أو SOKANY15');
+    showToast('كود الخصم غير متاح حالياً');
   }
 };
 
@@ -5385,6 +5385,7 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
 
 function needsProductDetails(p) {
   if (!p) return false;
+  if (p.detailsLoaded) return false;
   const hasSpecs = p.specs && Object.keys(p.specs).length > 0;
   const hasFeatures = Array.isArray(p.features) && p.features.length > 0;
   const hasGallery = Array.isArray(p.gallery) && p.gallery.length > 1;
