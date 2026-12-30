@@ -335,6 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initInstallAppButton();
   loadAllStoreData();
   applyDynamicCMSSettings();
+  refreshDiscountUi();
 
   // Check URL parameters (?cat=... or ?q=... or ?id=...)
   const params = new URLSearchParams(window.location.search);
@@ -638,7 +639,10 @@ function applyDynamicCMSSettings() {
   const tb3 = document.getElementById('topBarText3');
   if (tb1 && s.topBarText1) tb1.innerHTML = `<i class="fa-solid fa-truck-fast"></i> ${escapeHTML(normalizeDigits(s.topBarText1))}`;
   if (tb2 && s.topBarText2) tb2.innerHTML = `<i class="fa-solid fa-shield-halved"></i> ${escapeHTML(normalizeDigits(s.topBarText2))}`;
-  if (tb3 && s.topBarText3) tb3.innerHTML = `<i class="fa-solid fa-tag"></i> ${escapeHTML(normalizeDigits(s.topBarText3))}`;
+  if (tb3) {
+    if (s.topBarText3) tb3.innerHTML = `<i class="fa-solid fa-tag"></i> ${escapeHTML(normalizeDigits(s.topBarText3))}`;
+    else tb3.style.display = 'none';
+  }
 
   const nameEl = document.getElementById('headerStoreName');
   if (nameEl) nameEl.innerHTML = formatBrandNameHTML(storeName);
@@ -3676,7 +3680,6 @@ async function initProductDetailsPage() {
         </p>
         <div class="pdp-notfound-actions">
           <a href="index.html#catalogSection" class="btn-brand">تصفح كل المنتجات <i class="fa-solid fa-arrow-left"></i></a>
-          <a href="index.html#bundleSection" class="btn-outline">باكدج التوفير (خصم 25%)</a>
           <a href="index.html#contactSection" class="btn-outline">تواصل معنا</a>
         </div>
         <div class="pdp-notfound-cats">
@@ -4547,6 +4550,20 @@ function calculateBundlePricing(selectedIds) {
   const net = Math.round(raw * (1 - pct / 100));
   const saved = Math.max(0, raw - net);
   return { raw, net, saved, percent: pct, isCustomFixed: false };
+}
+
+async function refreshDiscountUi() {
+  let hasActiveCoupons = false;
+  try {
+    const client = window.DiamondStoreData?.getClient?.();
+    if (client) {
+      const { data, error } = await client.from('coupons').select('code').eq('is_active', true).limit(1);
+      hasActiveCoupons = !error && Array.isArray(data) && data.length > 0;
+    }
+  } catch (_) {}
+  document.querySelectorAll('[data-discount-ui]').forEach(el => {
+    el.style.display = hasActiveCoupons ? '' : 'none';
+  });
 }
 
 function renderBundleSection() {

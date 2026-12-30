@@ -122,13 +122,11 @@
         <div class="utility-ticker" id="utilityTickerTrack">
           <span class="utility-item active-ticker-item" id="topBarText1"><i class="fa-solid fa-truck-fast"></i> شحن مجاني للطلبات من 1000 ج.م — والتوصيل لجميع المحافظات خلال 24 - 48 ساعة</span>
           <span class="utility-item" id="topBarText2"><i class="fa-solid fa-shield-halved"></i> ضمان معتمد رسمي من شركة المغربي لمدة سنة على جميع الأجهزة</span>
-          <span class="utility-item" id="topBarText3"><i class="fa-solid fa-tag"></i> خصم إضافي 10% باستخدام كود: <strong>DIAMOND10</strong></span>
         </div>
       </div>
       <div class="utility-links">
         <a href="returns.html"><i class="fa-solid fa-rotate-left"></i> سياسة الاسترجاع والاستبدال</a>
         <a href="#catalogSection">الكتالوج الكامل</a>
-        <a href="#bundleSection">عروض المجموعات</a>
         <a href="login.html"><i class="fa-regular fa-user"></i> تسجيل الدخول</a>
       </div>
     </div>
@@ -204,7 +202,7 @@
             <span>تابه المقارنة</span>
             <span class="nav-compare-badge" id="navCompareBadge">0</span>
           </button>
-          <a href="#bundleSection" class="nav-promo-pill" id="navBridePromoBtn">
+          <a href="#bundleSection" class="nav-promo-pill" id="navBridePromoBtn" style="display:none">
             <i class="fa-solid fa-boxes-stacked"></i> <span id="navBridePromoTxt">باكدج العروسة (خصم 25%)</span>
           </a>
         </div>
@@ -501,7 +499,7 @@
           <span>تابه المقارنة الاحترافية بين الأجهزة</span>
           <span class="ws-tab-badge" id="wsCompareTabBadge">0</span>
         </button>
-        <button type="button" class="workspace-tab-btn" id="wsBrideTabBtn" onclick="document.getElementById('bundleSection')?.scrollIntoView({behavior:'smooth'})">
+        <button type="button" class="workspace-tab-btn" id="wsBrideTabBtn" style="display:none" onclick="document.getElementById('bundleSection')?.scrollIntoView({behavior:'smooth'})">
           <i class="fa-solid fa-boxes-stacked"></i>
           <span id="wsBrideTabTxt">باكدج العروسة والتوفير (خصم 25%)</span>
         </button>
@@ -598,7 +596,7 @@
   </section>
 
   <!-- ==================== 8. BRIDE & SMART BUNDLE BUILDER ==================== -->
-  <section class="bundle-showcase-section" id="bundleSection">
+  <section class="bundle-showcase-section" id="bundleSection" style="display:none">
     <div class="container">
       <div class="bundle-box reveal-up">
         <div class="section-head" style="margin-bottom:18px;">
@@ -882,10 +880,12 @@
         <span>شحن مجاني للطلبات من 1000 ج.م + <span class="js-warranty-text">ضمان معتمد رسمي من شركة المغربي لمدة سنة</span></span>
       </div>
 
+      <div data-discount-ui style="display:none">
       <div style="display:flex; gap:8px; margin-bottom:14px;">
-        <input type="text" id="promoInput" placeholder="كود الخصم (مثال: DIAMOND10)"
+        <input type="text" id="promoInput" placeholder="كود الخصم"
                style="flex:1; background:var(--bg-white); border:1.5px solid var(--border); padding:9px 12px; border-radius:10px; font-family:inherit; font-size:0.84rem;" />
         <button class="btn-outline" style="padding:8px 14px; font-size:0.84rem;" onclick="applyPromoCoupon()">تطبيق</button>
+      </div>
       </div>
 
       <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:6px;">
@@ -896,9 +896,11 @@
         <span>مصاريف الشحن:</span>
         <strong>مجاني (0 ج.م)</strong>
       </div>
+      <div data-discount-ui style="display:none">
       <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:8px; color:var(--brand-text);">
         <span>قيمة الخصم:</span>
         <strong id="cartDiscountTotal">0 ج.م</strong>
+      </div>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:1.15rem; font-weight:900; padding-top:10px; border-top:1px solid var(--border); margin-bottom:16px;">
         <span>الإجمالي النهائي:</span>
