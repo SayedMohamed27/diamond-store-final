@@ -199,6 +199,22 @@
     return duplicateGalleryLookup.get(name) || name;
   }
 
+  // Product photos are served from a local copy under assets/media/ so the
+  // storefront does not depend on the external storage bucket.
+  const PRODUCT_MEDIA_PREFIX = '/storage/v1/object/public/product-media/';
+  function localMediaUrl(url) {
+    if (typeof url !== 'string' || !url) return url;
+    const mediaMap = typeof window !== 'undefined' && window.LOCAL_MEDIA_MAP;
+    if (!mediaMap) return url;
+    const at = url.indexOf(PRODUCT_MEDIA_PREFIX);
+    if (at < 0) return url;
+    const path = url.slice(at + PRODUCT_MEDIA_PREFIX.length).split(/[?#]/)[0];
+    const name = mediaMap[path];
+    if (!name) return url;
+    const prefix = /\/p\/[^/]*$/.test(location.pathname) ? '../' : '';
+    return prefix + 'assets/media/' + name;
+  }
+
   function cleanGalleryUrl(url) {
     if (typeof url !== 'string') return url;
     if (url.includes(CLEAN_GALLERY_BUCKET)) {
@@ -276,8 +292,8 @@
       // Hidden products are treated as unavailable on the storefront; the stock
       // quantity itself is never exposed to the storefront.
       inStock: isActive && dbProd.in_stock !== false,
-      image: versionMediaUrl(dbProd.image || ''),
-      gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl).map(versionMediaUrl)),
+      image: localMediaUrl(versionMediaUrl(dbProd.image || '')),
+      gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl).map(versionMediaUrl).map(localMediaUrl)),
       fallbackImage: dbProd.fallback_image || '',
       shortDesc: cleanProductCopy(dbProd.short_desc),
       specs: withSpecUnits(dbProd.specs, dbProd),
@@ -354,7 +370,7 @@
       power: dbSlide.power || '',
       capacity: dbSlide.capacity || '',
       price: dbSlide.price || '',
-      image: dbSlide.image || '',
+      image: localMediaUrl(dbSlide.image || ''),
       fitMode: dbSlide.fit_mode || 'contain',
       productId: dbSlide.product_id || null,
       categoryId: dbSlide.category_id || null,

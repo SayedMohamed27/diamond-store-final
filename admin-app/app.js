@@ -1868,11 +1868,15 @@
         <td>${c.min_order_total > 0 ? formatEGP(c.min_order_total) : 'بدون حد أدنى'}</td>
         <td>${c.used_count || 0} مرات</td>
         <td>
-          <span class="badge ${c.is_active ? 'badge-success' : 'badge-danger'}">
+          <button type="button" class="badge ${c.is_active ? 'badge-success' : 'badge-danger'}" style="border:0; cursor:pointer;" title="${c.is_active ? 'اضغط لإيقاف الكود مؤقتاً' : 'اضغط لتفعيل الكود'}" onclick="toggleCoupon('${escapeHTML(c.code)}')">
             ${c.is_active ? 'مفعل' : 'معطل'}
-          </span>
+          </button>
         </td>
         <td>
+          <button type="button" class="btn-brand btn-sm" onclick="toggleCoupon('${escapeHTML(c.code)}')" title="${c.is_active ? 'إيقاف التفعيل' : 'تفعيل'}">
+            <i class="fa-solid ${c.is_active ? 'fa-toggle-on' : 'fa-toggle-off'}"></i>
+            ${c.is_active ? 'إيقاف' : 'تفعيل'}
+          </button>
           <button type="button" class="btn-danger btn-sm" onclick="deleteCoupon('${escapeHTML(c.code)}')">
             <i class="fa-solid fa-trash"></i>
           </button>
@@ -1904,6 +1908,20 @@
       await loadCoupons();
     }
   });
+
+  window.toggleCoupon = async function(code) {
+    const c = couponsCache.find(x => x.code === code);
+    if (!c) return;
+    const next = !c.is_active;
+    const { error } = await client.from("coupons").update({ is_active: next }).eq("code", code);
+    if (error) {
+      showAdminToast("تعذر تغيير حالة الكود: " + error.message, "error");
+      return;
+    }
+    markCatalogDirty();
+    showAdminToast(next ? `تم تفعيل كود الخصم ${code}` : `تم إيقاف كود الخصم ${code} مؤقتاً`, "success");
+    await loadCoupons();
+  };
 
   window.deleteCoupon = async function(code) {
     if (!confirm(`هل أنت متأكد من حذف كود الخصم "${code}"؟`)) return;
