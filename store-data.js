@@ -293,7 +293,8 @@
       // quantity itself is never exposed to the storefront.
       inStock: isActive && dbProd.in_stock !== false,
       image: localMediaUrl(versionMediaUrl(dbProd.image || '')),
-      gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(cleanGalleryUrl).map(versionMediaUrl).map(localMediaUrl)),
+      gallery: dedupeGallery((Array.isArray(dbProd.gallery) && dbProd.gallery.length ? dbProd.gallery : [dbProd.image]).map(localMediaUrl).map(cleanGalleryUrl).map(versionMediaUrl).map(localMediaUrl)),
+      detailsLoaded: ['specs', 'features', 'gallery'].some(k => Object.prototype.hasOwnProperty.call(dbProd, k)),
       fallbackImage: dbProd.fallback_image || '',
       shortDesc: cleanProductCopy(dbProd.short_desc),
       specs: withSpecUnits(dbProd.specs, dbProd),
@@ -562,8 +563,9 @@
   async function mergeSpecs(client, products, wanted) {
     try {
       const candidates = [...new Set(wanted.flatMap(id => [id, id.toUpperCase(), id.toLowerCase()]))];
-      const specRes = await client.from('products').select('id,specs').in('id', candidates);
-      if (specRes.error || !Array.isArray(specRes.data)) return;
+      const timeout = new Promise(resolve => setTimeout(() => resolve({ data: null, error: new Error('specs timeout') }), 1500));
+      const specRes = await Promise.race([client.from('products').select('id,specs').in('id', candidates), timeout]);
+      if (!specRes || specRes.error || !Array.isArray(specRes.data)) return;
       const byId = new Map(specRes.data.map(row => [String(row.id).toLowerCase(), row.specs]));
       products.forEach(prod => {
         const specs = byId.get(String(prod.id).toLowerCase());

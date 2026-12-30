@@ -254,11 +254,10 @@ function renderProductPage(meta) {
   let head = headTemplate.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n  <base href="../" />');
   head = head.replace(/<title id="pdpPageTitle">[^<]*<\/title>/, `<title id="pdpPageTitle">${escapeHtml(meta.title)}</title>`);
   return head + meta.block
-    + `  <link rel="preload" as="image" href="${escapeHtml(meta.image)}" />\n`
     + tailTemplate;
 }
 
-const products = (await rest('products?select=id,name,model,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,short_desc,image,gallery,in_stock,is_active,updated_at&is_active=eq.true&order=id&limit=2000'))
+const products = (await rest('products?select=id,name,model,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,badge,short_desc,image,gallery,fallback_image,specs,features,video_url,in_stock,is_active,updated_at&is_active=eq.true&order=id&limit=2000'))
   .filter(p => p && p.is_active !== false);
 
 const pagesDir = path.join(root, 'p');
@@ -340,10 +339,19 @@ const heroSpecs = {};
 for (const row of Array.isArray(heroSpecRows) ? heroSpecRows : []) {
   if (row && row.id && row.specs && typeof row.specs === 'object') heroSpecs[row.id] = row.specs;
 }
+const detailById = new Map(products.map(p => [p.id, p]));
+const detailKeys = ['specs', 'features', 'gallery', 'fallback_image', 'video_url', 'badge'];
+const enrichedCatalogProducts = catalogProducts.filter(p => p && p.id).map(cp => {
+  const d = detailById.get(cp.id);
+  if (!d) return cp;
+  const extra = {};
+  for (const k of detailKeys) extra[k] = d[k] ?? null;
+  return { ...cp, ...extra };
+});
 const catalog = {
   source: 'supabase',
   generatedAt: new Date().toISOString(),
-  products: catalogProducts.filter(p => p && p.id),
+  products: enrichedCatalogProducts,
   heroSpecs,
   shell: {
     categories: catalogCategories,
