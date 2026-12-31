@@ -7976,11 +7976,11 @@ body {
 
 /* --- Footer Brand Signature (Diamond Store 2027) --- */
 @font-face {
-  font-family: 'Great Vibes';
+  font-family: 'Abril Fatface';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('vendor/fonts/great-vibes-latin-400.woff2') format('woff2');
+  src: url('vendor/fonts/abril-fatface-latin-400.woff2') format('woff2');
 }
 
 .footer-bottom-bar {
@@ -8012,11 +8012,11 @@ body {
   align-items: center;
   gap: 14px;
   direction: ltr;
-  font-family: 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive;
+  font-family: 'Abril Fatface', 'Playfair Display', Georgia, serif;
   font-weight: 400;
-  font-size: 2rem;
-  line-height: 1.25;
-  letter-spacing: 0;
+  font-size: 1.65rem;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
   color: #ffffff;
   background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #c2410c 100%);
   border: 1px solid rgba(255, 255, 255, 0.45);
