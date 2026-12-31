@@ -7974,7 +7974,15 @@ body {
   }
 }
 
-/* --- Footer Developer Credit & Direct WhatsApp Badge (SayedMohamed) --- */
+/* --- Footer Brand Signature (Diamond Store 2027) --- */
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('vendor/fonts/cinzel-latin-700.woff2') format('woff2');
+}
+
 .footer-bottom-bar {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   padding-top: 22px;
@@ -7996,45 +8004,41 @@ body {
   color: #d8c8bc;
 }
 
-.dev-whatsapp-badge {
+.footer-brand-signature {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1.5px solid rgba(251, 146, 60, 0.4);
-  padding: 5px 12px;
-  border-radius: 99px;
-  color: #ffffff;
-  text-decoration: none;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.dev-whatsapp-badge i {
-  color: #25d366;
-  font-size: 1rem;
-}
-
-.dev-whatsapp-badge strong {
-  font-weight: 900;
-  letter-spacing: 0.3px;
-  color: #ffffff;
-}
-
-.dev-phone-pill {
-  background: rgba(37, 211, 102, 0.18);
-  color: #86efac;
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 99px;
+  gap: 11px;
   direction: ltr;
+  font-family: 'Cinzel', 'Times New Roman', Georgia, serif;
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f6d9a0;
+  background: linear-gradient(135deg, rgba(251, 146, 60, 0.2), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(246, 217, 160, 0.4);
+  padding: 7px 20px;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
 }
 
-.dev-whatsapp-badge:hover {
-  transform: translateY(-2px);
-  background: rgba(37, 211, 102, 0.16);
-  border-color: #25d366;
-  box-shadow: 0 8px 20px rgba(37, 211, 102, 0.22);
+.footer-brand-signature::before,
+.footer-brand-signature::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: linear-gradient(135deg, #ffe2a8, #e85d04);
+  transform: rotate(45deg);
+  display: inline-block;
+}
+
+.footer-brand-signature em {
+  font-style: normal;
+  color: #ffffff;
+  letter-spacing: 0.16em;
 }
 
 @media (max-width: 768px) {
