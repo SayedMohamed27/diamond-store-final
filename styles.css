@@ -8041,6 +8041,12 @@ body {
   letter-spacing: 0.16em;
 }
 
+@media (min-width: 1100px) {
+  .footer-bottom-bar {
+    padding-bottom: 64px;
+  }
+}
+
 @media (max-width: 768px) {
   .footer-bottom-bar {
     flex-direction: column;
