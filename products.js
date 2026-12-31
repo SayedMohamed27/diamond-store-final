@@ -5,7 +5,7 @@
 const DEFAULT_STORE_SETTINGS = {
   storeName: 'Diamond Store',
   tagline: 'أجهزة SOKANY المنزلية الحديثة',
-  whatsappNumber: '201095688105',
+  whatsappNumber: '201515075360',
   warrantyText: 'ضمان معتمد رسمي من شركة المغربي لمدة سنة',
   shippingText: 'شحن مجاني للطلبات من 1000 ج.م وحسب المحافظة للأقل',
   topBarText1: 'شحن مجاني للطلبات من 1000 ج.م — والتوصيل لجميع المحافظات خلال 24 - 48 ساعة',
