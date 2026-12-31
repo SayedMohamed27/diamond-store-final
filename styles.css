@@ -7976,11 +7976,11 @@ body {
 
 /* --- Footer Brand Signature (Diamond Store 2027) --- */
 @font-face {
-  font-family: 'Cinzel';
+  font-family: 'Playfair Display';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 800;
   font-display: swap;
-  src: url('vendor/fonts/cinzel-latin-700.woff2') format('woff2');
+  src: url('vendor/fonts/playfair-display-latin-800.woff2') format('woff2');
 }
 
 .footer-bottom-bar {
@@ -8009,12 +8009,11 @@ body {
   align-items: center;
   gap: 11px;
   direction: ltr;
-  font-family: 'Cinzel', 'Times New Roman', Georgia, serif;
-  font-weight: 700;
-  font-size: 1.02rem;
+  font-family: 'Playfair Display', 'Times New Roman', Georgia, serif;
+  font-weight: 800;
+  font-size: 1.12rem;
   line-height: 1.2;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: #f6d9a0;
   background: linear-gradient(135deg, rgba(251, 146, 60, 0.2), rgba(255, 255, 255, 0.04));
   border: 1px solid rgba(246, 217, 160, 0.4);
@@ -8038,7 +8037,7 @@ body {
 .footer-brand-signature em {
   font-style: normal;
   color: #ffffff;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.04em;
 }
 
 @media (min-width: 1100px) {
