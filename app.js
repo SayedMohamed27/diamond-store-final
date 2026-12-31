@@ -687,7 +687,7 @@ function applyDynamicCMSSettings() {
 // WhatsApp number of the store, digits only (wa.me rejects "+", spaces or dashes)
 function getStoreWhatsapp() {
   const digits = normalizeDigits(state.settings.whatsappNumber || '').replace(/\D/g, '');
-  return digits || '201515077360';
+  return digits || '201515075360';
 }
 
 // ==================== INTERSECTION OBSERVER SCROLL REVEAL ====================
