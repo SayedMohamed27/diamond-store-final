@@ -449,7 +449,11 @@
   // Static snapshot written by tools/build-sitemap.mjs at deploy time. Reading
   // it from the CDN keeps a burst of visitors off Supabase entirely.
   const STATIC_CATALOG_URL = 'data/catalog.json';
-  let staticCatalogPromise = null;
+  // Card-only snapshot (no specs/features/gallery/short_desc) for the homepage.
+  // Detail-heavy fields are fetched on demand by findProduct() for quick view
+  // and compare, so the home page never downloads the full ~190KB snapshot.
+  const STATIC_CATALOG_LITE_URL = 'data/catalog-lite.json';
+  const staticCatalogPromises = {};
 
   function isStaticCatalogAllowed() {
     try {
@@ -460,19 +464,39 @@
     }
   }
 
-  function loadStaticCatalog() {
+  function isLiteSnapshot(data) {
+    return !!(data && data.lite === true);
+  }
+
+  function prefersLiteCatalog() {
+    try {
+      return location.pathname === '/' || /\/index\.html$/i.test(location.pathname);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadStaticCatalog(url = STATIC_CATALOG_URL) {
     if (typeof fetch !== 'function' || !isStaticCatalogAllowed()) return Promise.resolve(null);
-    if (!staticCatalogPromise) {
-      staticCatalogPromise = fetch(STATIC_CATALOG_URL, { cache: 'no-cache' })
+    if (!staticCatalogPromises[url]) {
+      staticCatalogPromises[url] = fetch(url, { cache: 'no-cache' })
         .then(res => (res && res.ok ? res.json() : null))
         .then(data => (data && data.source === 'supabase' && Array.isArray(data.products) && data.products.length ? data : null))
         .catch(() => null)
         .then(data => {
-          if (!data) staticCatalogPromise = null;
+          if (!data) delete staticCatalogPromises[url];
           return data;
         });
     }
-    return staticCatalogPromise;
+    return staticCatalogPromises[url];
+  }
+
+  async function loadStaticCatalogForPage() {
+    if (prefersLiteCatalog()) {
+      const lite = await loadStaticCatalog(STATIC_CATALOG_LITE_URL);
+      if (lite) return lite;
+    }
+    return loadStaticCatalog(STATIC_CATALOG_URL);
   }
   // Set by the admin panel right after a successful save: the cached catalog is
   // stale, so the storefront must refetch from Supabase on its next load.
@@ -594,7 +618,7 @@
       });
       if (!hasSupabaseConfig()) return localShell();
 
-      const staticData = await loadStaticCatalog();
+      const staticData = await loadStaticCatalogForPage();
       if (staticData && staticData.shell) {
         const shell = staticData.shell;
         const catRows = Array.isArray(shell.categories) ? shell.categories : [];
@@ -706,7 +730,7 @@
         return { source: 'supabase', products: cachedProducts };
       }
 
-      const staticData = await loadStaticCatalog();
+      const staticData = await loadStaticCatalogForPage();
       if (staticData) {
         const products = staticData.products.map(mapDbProductToLocal);
         if (wanted.length) {
@@ -714,7 +738,9 @@
           await ensureSpecs(products, wanted);
         }
         window.DIAMOND_DB_PRODUCTS = products;
-        writeProductsCache(products);
+        // Never let the card-only homepage snapshot overwrite the shared
+        // products cache read by product and category pages.
+        if (!isLiteSnapshot(staticData)) writeProductsCache(products);
         return { source: 'supabase', products, fromStaticCatalog: true };
       }
 
