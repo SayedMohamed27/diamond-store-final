@@ -4,7 +4,7 @@
   "description": "متجر داياموند لأجهزة سوكاني المنزلية: مطبخ، عناية، ومنزل — شحن مجاني وضمان سنة.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./index.html?source=pwa",
+  "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -16,7 +16,7 @@
     { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "الكتالوج الكامل", "url": "./index.html?source=pwa#catalogSection" },
-    { "name": "عروض المجموعات", "url": "./index.html?source=pwa#bundleSection" }
+    { "name": "الكتالوج الكامل", "url": "./?source=pwa#catalogSection" },
+    { "name": "عروض المجموعات", "url": "./?source=pwa#bundleSection" }
   ]
 }

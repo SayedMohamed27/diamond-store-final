@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <script>if (self !== top) { try { top.location = self.location; } catch (e) { document.documentElement.style.display = "none"; } }</script>
+  <script>if (/\/index\.html$/.test(location.pathname)) location.replace('/' + location.search + location.hash);</script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.shopify.com https://hkmtwhasxurrxontjwsi.supabase.co https://i.ytimg.com https://www.youtube.com; connect-src 'self' https://hkmtwhasxurrxontjwsi.supabase.co wss://hkmtwhasxurrxontjwsi.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -137,7 +138,7 @@
   <header class="site-header" id="siteHeader">
     <!-- Tier 1: Brand + Center Smart Search + User Tools -->
     <div class="container header-main-row">
-      <a href="index.html" class="brand-identity">
+      <a href="/" class="brand-identity">
         <div class="brand-logo-img-wrap">
           <img src="assets/logo.webp" alt="Diamond Store logo" />
         </div>
@@ -745,7 +746,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col">
-          <a href="index.html" class="brand-identity" style="margin-bottom:14px;">
+          <a href="/" class="brand-identity" style="margin-bottom:14px;">
             <div class="brand-logo-img-wrap">
               <img src="assets/logo.webp" alt="Diamond Store" />
             </div>
@@ -826,7 +827,7 @@
 
   <!-- ==================== 10. MOBILE BOTTOM NAVIGATION BAR ==================== -->
   <nav class="mobile-bottom-nav" aria-label="التنقل السريع للموبايل">
-    <a href="index.html" class="mob-nav-item active">
+    <a href="/" class="mob-nav-item active">
       <i class="fa-solid fa-house"></i>
       <span>الرئيسية</span>
     </a>
@@ -1074,6 +1075,6 @@
   <script defer src="local-media-map.js"></script>
   <script defer src="store-data.js?v=20270101b"></script>
   <script defer src="products.js?v=20261213a"></script>
-  <script defer src="app.js?v=20270101a"></script>
+  <script defer src="app.js?v=20270101b"></script>
 </body>
 </html>
