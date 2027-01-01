@@ -18,7 +18,7 @@ function readJSONStorage(key, fallback) {
 // for the category or product actually requested so every URL indexes and
 // shares as its own page instead of the generic one.
 // ============================================================================
-const SEO_SITE_URL = 'https://sayedmohamed27.github.io/diamond-store-final/';
+const SEO_SITE_URL = 'https://diamondstore-eg.com/';
 const SEO_OG_IMAGE = SEO_SITE_URL + 'assets/og-image.jpg';
 
 function seoAbsoluteUrl(value) {
@@ -1359,7 +1359,7 @@ function renderHeroSlide(index) {
              role="button" tabindex="0" aria-label="معاينة ${escapeHTML(item.model)}"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToHeroSlide(${idx})}">
           <div class="thumb-img-box">
-            <img src="${escapeHTML(webpAssetUrl(item.image))}" alt="${escapeHTML(item.model)}" loading="lazy" decoding="async" width="80" height="80" onerror="${imgFallbackOnError()}" />
+            <img src="${escapeHTML(webpAssetUrl(item.image))}" alt="${escapeHTML(item.model)}" data-cutout-key="${escapeHTML(item.productId || '')}" loading="lazy" decoding="async" width="80" height="80" onerror="${imgFallbackOnError()}" />
           </div>
           <div class="thumb-meta-col">
             <div class="thumb-sku-row">
@@ -2153,7 +2153,7 @@ function loadImageForCutout(url) {
 }
 
 function cutoutDataUrl(img) {
-  const maxSide = 900;
+  const maxSide = 640;
   const srcW = img.naturalWidth || img.width;
   const srcH = img.naturalHeight || img.height;
   if (!srcW || !srcH) return null;
@@ -2317,8 +2317,49 @@ function cutoutDataUrl(img) {
   }
 }
 
+const heroCutoutAssetCache = new Map();
+
+function heroCutoutAssetPath(imgEl) {
+  let pid = (imgEl && imgEl.dataset && imgEl.dataset.cutoutKey) || '';
+  if (!pid) {
+    const m = /^hero-img-(.+)$/.exec((imgEl && imgEl.id) || '');
+    if (!m) return '';
+    pid = m[1];
+    try { pid = decodeURIComponent(pid); } catch (e) { /* keep raw */ }
+  }
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(pid)) return '';
+  return `assets/hero-cutouts/${pid}.webp`;
+}
+
 function applyHeroCutout(imgEl, url) {
   if (!imgEl || !url || /^data:/.test(url)) return;
+  if (/-cutout\.(?:webp|png|jpe?g)(?:\?|$)/i.test(url)) return;
+  const assetPath = heroCutoutAssetPath(imgEl);
+  if (assetPath) {
+    if (imgEl.getAttribute('src') === assetPath) return;
+    const st = heroCutoutAssetCache.get(assetPath);
+    if (st === true) { imgEl.src = assetPath; return; }
+    if (st !== false) {
+      if (!st) {
+        heroCutoutAssetCache.set(assetPath, null);
+        const probe = new Image();
+        probe.onload = () => {
+          heroCutoutAssetCache.set(assetPath, true);
+          if (imgEl.isConnected) imgEl.src = assetPath;
+        };
+        probe.onerror = () => {
+          heroCutoutAssetCache.set(assetPath, false);
+          applyHeroCutoutCanvas(imgEl, url);
+        };
+        probe.src = assetPath;
+      }
+      return;
+    }
+  }
+  applyHeroCutoutCanvas(imgEl, url);
+}
+
+function applyHeroCutoutCanvas(imgEl, url) {
   const cached = heroCutoutCache.get(url);
   if (cached) {
     imgEl.src = cached;
@@ -3626,7 +3667,11 @@ async function initProductDetailsPage() {
   // stale localStorage copy (which may predate an admin edit); the catalog
   // load completion re-runs this initializer with the fresh products.
   if (state.catalogLoading) {
-    root.innerHTML = '<div style="padding:60px; text-align:center;"><h3>جارٍ تحميل المنتج…</h3></div>';
+    // Keep the prerendered skeleton on product pages so the layout does not
+    // collapse to a spinner and jump when the live catalog arrives.
+    if (!root.querySelector('.pdp-main-card')) {
+      root.innerHTML = '<div style="padding:60px; text-align:center;"><h3>جارٍ تحميل المنتج…</h3></div>';
+    }
     return;
   }
   // No ?id= means there is no product to show; never fall back to an
@@ -6226,7 +6271,32 @@ function renderEditableSiteSections() {
   if (Array.isArray(sc.triptych) && sc.triptych.some(c => c && c.active !== false)) {
     const grid = document.getElementById('triptychGrid');
     if (grid) {
-      grid.innerHTML = sc.triptych.filter(c => c && c.active !== false).map(c => `
+      const triptychCards = sc.triptych.filter(c => c && c.active !== false);
+      const normVal = (v) => String(v == null ? '' : v).replace(/\?v=\d+/g, '').trim();
+      const wantedSig = triptychCards.map(c => [
+        normVal(c.link || 'category.html'),
+        normVal(c.image ? webpAssetUrl(c.image) : ''),
+        normVal(c.title),
+        normVal(c.subtitle),
+        normVal(c.eyebrow),
+        normVal(c.cta || 'ادخل القسم'),
+        normVal(c.icon || 'fa-store')
+      ].join('|')).join('~');
+      const currentSig = Array.from(grid.querySelectorAll('.trip-card')).map(a => {
+        const img = a.querySelector('img.trip-img');
+        const icon = a.querySelector('.trip-eyebrow i');
+        return [
+          normVal(a.getAttribute('href')),
+          normVal(img ? img.getAttribute('src') : ''),
+          normVal((a.querySelector('.trip-title') || {}).textContent),
+          normVal((a.querySelector('.trip-sub') || {}).textContent),
+          normVal((a.querySelector('.trip-eyebrow') || {}).textContent),
+          normVal((a.querySelector('.trip-cta') || {}).textContent),
+          normVal(icon ? String(icon.className || '').replace(/^fa-solid\s+/, '') : 'fa-store')
+        ].join('|');
+      }).join('~');
+      if (currentSig !== wantedSig) {
+        grid.innerHTML = triptychCards.map(c => `
         <a class="trip-card" href="${escapeHTML(c.link || 'category.html')}" aria-label="${escapeHTML(c.title || '')}">
           ${c.image ? `<img class="trip-img" src="${escapeHTML(webpAssetUrl(c.image))}" alt="${escapeHTML(c.title || '')}" loading="lazy" />` : ''}
           <span class="trip-shade" aria-hidden="true"></span>
@@ -6237,6 +6307,7 @@ function renderEditableSiteSections() {
             <span class="trip-cta">${escapeHTML(c.cta || 'ادخل القسم')} <i class="fa-solid fa-arrow-left"></i></span>
           </span>
         </a>`).join('');
+      }
     }
   }
 
