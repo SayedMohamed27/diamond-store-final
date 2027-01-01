@@ -725,7 +725,7 @@ function initCategoryDetailsPage() {
   if (titleEl) titleEl.textContent = name + qLabel;
   if (bcEl) {
     bcEl.innerHTML = `
-      <li><a href="index.html">الرئيسية</a></li>
+      <li><a href="/">الرئيسية</a></li>
       <li><span class="bc-sep">/</span></li>
       <li class="bc-current">${escapeHTML(name + qLabel)}</li>`;
   }
@@ -908,7 +908,7 @@ function renderCategoryPageGrid() {
           <div class="catalog-empty-links" style="display:flex; gap:0.6rem; flex-wrap:wrap; justify-content:center;">
             ${knownCats.map(cat => `<a class="btn btn-outline-gold" href="category.html?cat=${encodeURIComponent(cat.id)}">${escapeHTML(cat.name || cat.id)}</a>`).join('')}
           </div>
-          <a class="btn btn-outline-gold" href="index.html">الرئيسية</a>
+          <a class="btn btn-outline-gold" href="/">الرئيسية</a>
         </div>`;
       const more = document.getElementById('catLoadMoreWrap');
       if (more) more.innerHTML = '';
@@ -2658,7 +2658,7 @@ function buildCategoryDropdownInnerHTML(cat) {
       `;
     }
     const url = sCat === 'contact'
-      ? `index.html?cat=contact#catalogSection`
+      ? `/?cat=contact#catalogSection`
       : `category.html?cat=${encodeURIComponent(sCat)}${sLabel ? `&sub=${encodeURIComponent(sLabel)}` : ''}${sQuery ? `&q=${encodeURIComponent(sQuery)}` : ''}`;
     return `
       <a href="${url}" class="cat-dropdown-item">
@@ -2683,7 +2683,7 @@ function buildCategoryDropdownInnerHTML(cat) {
     ? `onclick="handleContactCategoryAction('info'); event.stopPropagation();"`
     : (isHomePage
         ? `onclick="filterBySubCategory('${escapeHTML(cat.id)}', ''); event.stopPropagation();"`
-        : `onclick="window.location.href='${cat.id === 'contact' ? `index.html?cat=contact#catalogSection` : `category.html?cat=${encodeURIComponent(cat.id)}`}'"`);
+        : `onclick="window.location.href='${cat.id === 'contact' ? `/?cat=contact#catalogSection` : `category.html?cat=${encodeURIComponent(cat.id)}`}'"`);
 
   return `
     <div class="cat-dropdown-panel" id="catDropdownPanelCard">
@@ -3713,7 +3713,7 @@ async function initProductDetailsPage() {
     const bcCat = document.getElementById('bcCategoryLink');
     if (bcCat) {
       bcCat.textContent = 'كل الأجهزة';
-      bcCat.href = 'index.html#catalogSection';
+      bcCat.href = '/#catalogSection';
     }
     root.innerHTML = `
       <div class="pdp-notfound">
@@ -3724,8 +3724,8 @@ async function initProductDetailsPage() {
           تقدر تتصفح كل أجهزة سوكاني المنزلية، أو تدور على الموديل من البحث فوق.
         </p>
         <div class="pdp-notfound-actions">
-          <a href="index.html#catalogSection" class="btn-brand">تصفح كل المنتجات <i class="fa-solid fa-arrow-left"></i></a>
-          <a href="index.html#contactSection" class="btn-outline">تواصل معنا</a>
+          <a href="/#catalogSection" class="btn-brand">تصفح كل المنتجات <i class="fa-solid fa-arrow-left"></i></a>
+          <a href="/#contactSection" class="btn-outline">تواصل معنا</a>
         </div>
         <div class="pdp-notfound-cats">
           <a href="category.html?cat=kitchen"><i class="fa-solid fa-utensils"></i> أجهزة المطبخ</a>
@@ -5107,7 +5107,7 @@ window.openCompareTab = function() {
       state.compare.push(curId);
       localStorage.setItem('diamond_compare', JSON.stringify(state.compare));
     }
-    window.location.href = 'index.html?tab=compare#workspaceTabsAnchor';
+    window.location.href = '/?tab=compare#workspaceTabsAnchor';
   }
 };
 
@@ -6820,7 +6820,7 @@ window.openStorePolicyModal = function(policyKey = 'refund') {
     warranty: 'warranty.html',
     privacy: 'privacy.html',
     terms: 'terms.html',
-    contact: 'index.html?cat=contact'
+    contact: '/?cat=contact'
   }[policyKey] || 'returns.html';
 
   body.innerHTML = `
