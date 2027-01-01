@@ -1046,14 +1046,9 @@ function initHeroShowcase() {
       }, { threshold: 0.15 });
       observer.observe(heroSection);
     }
-    // Start the slideshow on its own shortly after the hero is ready, instead of
-    // waiting for the visitor to touch it first.
-    if (!state.heroPrefersReducedMotion) {
-      setTimeout(() => {
-        state.heroEngaged = true;
-        syncHeroPlayback();
-      }, HERO_AUTO_DELAY_MS);
-    }
+    // The slideshow advances only after the visitor interacts with the hero:
+    // auto-advancing swaps in a new large product photo, which the browser
+    // records as a late Largest Contentful Paint.
   }
   document.addEventListener('visibilitychange', syncHeroPlayback);
   syncHeroPlayback();
@@ -1172,7 +1167,6 @@ function initHeroShowcase() {
 
 const HERO_CYCLE_MS = 6500;
 const HERO_TICK_MS = 100;
-const HERO_AUTO_DELAY_MS = 2200;
 
 // The CSS progress bar and the JS countdown must pause on the same events.
 function syncHeroPlayback() {
