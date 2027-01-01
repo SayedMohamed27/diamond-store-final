@@ -31,7 +31,7 @@ function readConfig() {
 }
 
 const { url: supabaseUrl, key: anonKey } = readConfig();
-const base = (process.argv[2] || 'https://sayedmohamed27.github.io/diamond-store-final').replace(/\/+$/, '');
+const base = (process.argv[2] || 'https://diamondstore-eg.com').replace(/\/+$/, '');
 const today = new Date().toISOString().slice(0, 10);
 const priceValidUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
