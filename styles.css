@@ -10800,12 +10800,14 @@ a.egy-prod-tag:focus-visible {
 
 .hero-showcase.hero-pending .hero-lcp-fallback {
   display: block;
-  position: absolute;
+  position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
   object-fit: contain;
-  padding: 24px;
+  padding: 72px 24px 24px;
+  background: var(--bg, #fff);
+  z-index: 1;
   pointer-events: none;
 }
 
