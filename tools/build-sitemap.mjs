@@ -366,3 +366,19 @@ fs.mkdirSync(dataDir, { recursive: true });
 const catalogJson = JSON.stringify(catalog);
 fs.writeFileSync(path.join(dataDir, 'catalog.json'), catalogJson);
 console.log(`data/catalog.json: ${catalog.products.length} products, ${(Buffer.byteLength(catalogJson) / 1024).toFixed(0)} KB`);
+
+// Card-only snapshot for the homepage: detail blobs (specs, features, gallery,
+// short_desc) are fetched per product on demand for quick view and compare.
+const LITE_PRODUCT_DROP = new Set(['short_desc', 'gallery', 'features', 'specs', 'updated_at']);
+const catalogLite = {
+  ...catalog,
+  lite: true,
+  products: catalog.products.map(p => {
+    const out = {};
+    for (const k of Object.keys(p)) if (!LITE_PRODUCT_DROP.has(k)) out[k] = p[k];
+    return out;
+  })
+};
+const catalogLiteJson = JSON.stringify(catalogLite);
+fs.writeFileSync(path.join(dataDir, 'catalog-lite.json'), catalogLiteJson);
+console.log(`data/catalog-lite.json: ${catalogLite.products.length} products, ${(Buffer.byteLength(catalogLiteJson) / 1024).toFixed(0)} KB`);

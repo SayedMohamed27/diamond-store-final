@@ -5952,10 +5952,14 @@ body {
 .hero-layout.hero-exhibition-layout {
   display: grid;
   grid-template-columns: 1fr 1.28fr 220px;
-  align-items: center;
+  align-items: start;
   gap: 28px;
   position: relative;
   z-index: 2;
+}
+
+.hero-exhibition-layout .hero-studio-stage {
+  padding-top: 24px;
 }
 
 /* --- Zone 1 (Right): Organized Product Identity, Specs & Price/CTA --- */
