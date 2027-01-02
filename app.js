@@ -3796,6 +3796,18 @@ async function initProductDetailsPage() {
   const root = document.getElementById('productDetailPageRoot');
   if (!root) return;
 
+  // Keep the static deep-content blocks (specs / suitable-for / FAQ) in the DOM
+  // for crawlers and no-JS visitors: move them out of the replaced container
+  // into a persistent sibling before the dynamic UI takes over.
+  let staticDeep = null;
+  const staticRoot = root.querySelector('.pdp-static-deep');
+  if (staticRoot) {
+    staticDeep = staticRoot;
+    staticRoot.remove();
+    staticRoot.style.display = '';
+    root.insertAdjacentElement('afterend', staticDeep);
+  }
+
   const prodId = currentProductKey();
   // While the live catalog is still loading, wait instead of rendering the
   // stale localStorage copy (which may predate an admin edit); the catalog
