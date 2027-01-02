@@ -49,26 +49,23 @@
     var cat = params.get('cat') || '';
     var q = (params.get('q') || '').trim();
     var c = MAP[cat];
+    var head = document.head;
+    var robots = head.querySelector("meta[name='robots']");
     if (q || (cat && cat !== 'all' && !c)) {
-      var robots = document.querySelector('meta[name="robots"]');
       if (robots) robots.setAttribute('content', 'noindex, follow');
       return;
     }
     if (!c) return;
     var url = 'https://diamondstore-eg.com/category.html?cat=' + encodeURIComponent(cat);
     var title = c.name + ' — Diamond Store';
-    var set = function (sel, attr, val) {
-      var el = document.querySelector(sel);
-      if (el) el.setAttribute(attr, val);
-    };
     document.title = title;
-    set('meta[name="description"]', 'content', c.desc);
-    set('link[rel="canonical"]', 'href', url);
-    set('meta[property="og:url"]', 'content', url);
-    set('meta[property="og:title"]', 'content', title);
-    set('meta[property="og:description"]', 'content', c.desc);
-    set('meta[name="twitter:title"]', 'content', title);
-    set('meta[name="twitter:description"]', 'content', c.desc);
+    head.querySelector("meta[name='description']").setAttribute('content', c.desc);
+    head.querySelector("link[rel='canonical']").setAttribute('href', url);
+    head.querySelector("meta[property='og:url']").setAttribute('content', url);
+    head.querySelector("meta[property='og:title']").setAttribute('content', title);
+    head.querySelector("meta[property='og:description']").setAttribute('content', c.desc);
+    head.querySelector("meta[name='twitter:title']").setAttribute('content', title);
+    head.querySelector("meta[name='twitter:description']").setAttribute('content', c.desc);
     window.__CAT_PRELOAD__ = c;
   })();
   </script>
