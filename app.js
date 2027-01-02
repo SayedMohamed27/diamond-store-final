@@ -922,37 +922,38 @@ function renderCategoryPageGrid() {
     return;
   }
 
-  // The static HTML already ships the first slice pre-rendered; skip the
-  // re-render until the user asks for more, a filter changes, or the list
-  // differs from what was baked in.
+  // The static HTML ships the whole grid pre-rendered; trim it client-side to
+  // the first slice and reveal more through the existing load-more flow.
   const staticCards = grid.querySelectorAll(':scope > article[data-product-id]');
   const bakedCount = staticCards.length;
-  if (
+  const bakedIds = Array.from(staticCards, el => el.dataset.productId);
+  const currentList = getFilteredProducts();
+  const currentIds = currentList.map(p => p.id);
+  const matchesBaked = (
     bakedCount > 0 &&
-    state.catVisibleCount <= bakedCount &&
-    !state.filterUiBound &&
-    !state.catGridDirty
-  ) {
-    const staticList = state.categoryPageList || [];
-    const bakedIds = Array.from(staticCards, el => el.dataset.productId);
-    if (bakedIds.every((id, i) => staticList[i] === id)) {
+    currentIds.length === bakedCount &&
+    !state.catGridDirty &&
+    bakedIds.every((id, i) => currentIds[i] === id)
+  );
+  state.categoryPageList = currentIds;
+  if (matchesBaked) {
+    if (state.catVisibleCount < bakedCount) {
+      staticCards.forEach((el, i) => { if (i >= state.catVisibleCount) el.remove(); });
       const more = document.getElementById('catLoadMoreWrap');
       if (more) {
-        more.innerHTML = `<button type="button" class="btn btn-outline-gold" id="catLoadMoreBtn">عرض المزيد (${(state.categoryPageList.length - bakedCount).toLocaleString('ar-EG')} منتج)</button><div id="catLoadMoreSentinel" style="height:1px;"></div>`;
+        const rest = bakedCount - state.catVisibleCount;
+        more.innerHTML = `<button type="button" class="btn btn-outline-gold" id="catLoadMoreBtn">عرض المزيد (${rest.toLocaleString('ar-EG')} منتج)</button><div id="catLoadMoreSentinel" style="height:1px;"></div>`;
+        const reveal = () => {
+          state.catVisibleCount = Math.min(bakedCount, state.catVisibleCount + CATALOG_PAGE_SIZE);
+          state.catGridDirty = true;
+          renderCategoryPageGrid();
+        };
         const btn = document.getElementById('catLoadMoreBtn');
-        if (btn) btn.addEventListener('click', () => {
-          state.catVisibleCount = bakedCount + CATALOG_PAGE_SIZE;
-          state.catGridDirty = true;
-          renderCategoryPageGrid();
-        });
-        observeLoadMore(document.getElementById('catLoadMoreSentinel'), () => {
-          state.catVisibleCount = bakedCount + CATALOG_PAGE_SIZE;
-          state.catGridDirty = true;
-          renderCategoryPageGrid();
-        });
+        if (btn) btn.addEventListener('click', reveal);
+        observeLoadMore(document.getElementById('catLoadMoreSentinel'), reveal);
       }
-      return;
     }
+    return;
   }
 
   const countEl = document.getElementById('catPageCount');
