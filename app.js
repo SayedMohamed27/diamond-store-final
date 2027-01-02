@@ -782,7 +782,7 @@ function initCategoryDetailsPage() {
   state.minPrice = state.priceFloor;
   state.maxPrice = state.priceCeiling;
   state.catVisibleCount = 16;
-
+  state.catGridDirty = false;
   // Per-category SEO: the query string makes each category its own indexable URL.
   const catUrl = q
     ? SEO_SITE_URL + 'category.html?cat=' + encodeURIComponent(catId) + '&q=' + encodeURIComponent(q)
@@ -856,6 +856,7 @@ function initCategoryDetailsPage() {
       state.minPrice = v;
       updateLabels();
       state.catVisibleCount = 16;
+      state.catGridDirty = true;
       renderCategoryPageGrid();
     });
     maxSlider.addEventListener('input', () => {
@@ -864,6 +865,7 @@ function initCategoryDetailsPage() {
       state.maxPrice = v;
       updateLabels();
       state.catVisibleCount = 16;
+      state.catGridDirty = true;
       renderCategoryPageGrid();
     });
     updateLabels();
@@ -876,6 +878,7 @@ function initCategoryDetailsPage() {
     sortSel.addEventListener('change', () => {
       state.sortBy = sortSel.value;
       state.catVisibleCount = 16;
+      state.catGridDirty = true;
       renderCategoryPageGrid();
     });
   }
@@ -888,6 +891,7 @@ function initCategoryDetailsPage() {
       state.maxPrice = state.priceCeiling;
       state.sortBy = 'popular';
       state.catVisibleCount = 16;
+      state.catGridDirty = true;
       if (minSlider) minSlider.value = state.priceFloor;
       if (maxSlider) maxSlider.value = state.priceCeiling;
       if (minSlider || maxSlider) {
@@ -918,9 +922,45 @@ function renderCategoryPageGrid() {
     return;
   }
 
+  // The static HTML already ships the first slice pre-rendered; skip the
+  // re-render until the user asks for more, a filter changes, or the list
+  // differs from what was baked in.
+  const staticCards = grid.querySelectorAll(':scope > article[data-product-id]');
+  const bakedCount = staticCards.length;
+  if (
+    bakedCount > 0 &&
+    state.catVisibleCount <= bakedCount &&
+    !state.filterUiBound &&
+    !state.catGridDirty
+  ) {
+    const staticList = state.categoryPageList || [];
+    const bakedIds = Array.from(staticCards, el => el.dataset.productId);
+    if (bakedIds.every((id, i) => staticList[i] === id)) {
+      const more = document.getElementById('catLoadMoreWrap');
+      if (more) {
+        more.innerHTML = `<button type="button" class="btn btn-outline-gold" id="catLoadMoreBtn">عرض المزيد (${(state.categoryPageList.length - bakedCount).toLocaleString('ar-EG')} منتج)</button><div id="catLoadMoreSentinel" style="height:1px;"></div>`;
+        const btn = document.getElementById('catLoadMoreBtn');
+        if (btn) btn.addEventListener('click', () => {
+          state.catVisibleCount = bakedCount + CATALOG_PAGE_SIZE;
+          state.catGridDirty = true;
+          renderCategoryPageGrid();
+        });
+        observeLoadMore(document.getElementById('catLoadMoreSentinel'), () => {
+          state.catVisibleCount = bakedCount + CATALOG_PAGE_SIZE;
+          state.catGridDirty = true;
+          renderCategoryPageGrid();
+        });
+      }
+      return;
+    }
+  }
+
   const countEl = document.getElementById('catPageCount');
   const all = state.products.filter(p => !isProductHidden(p) && doesProductMatchCategory(p, state.activeCategory));
   const list = getFilteredProducts();
+
+  // IDs of the filtered list, used to validate the pre-rendered static cards.
+  state.categoryPageList = list.map(p => p.id);
 
   if (countEl) {
     countEl.textContent = `${list.length.toLocaleString('ar-EG')} منتج في هذا القسم`;
