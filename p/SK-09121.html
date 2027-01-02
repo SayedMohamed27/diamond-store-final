@@ -70,7 +70,7 @@
         "price": "750",
         "availability": "https://schema.org/InStock",
         "itemCondition": "https://schema.org/NewCondition",
-        "priceValidUntil": "2027-01-29",
+        "priceValidUntil": "2027-02-01",
         "seller": {
           "@type": "Organization",
           "name": "Diamond Store"
@@ -234,21 +234,65 @@
     <div class="container">
       <!-- Dynamic Product Detail Container -->
       <div id="productDetailPageRoot">
-        <div class="pdp-main-card" aria-hidden="true">
+        <!-- PDP:STATIC:START -->
+        <article class="pdp-main-card pdp-static-server" itemscope itemtype="https://schema.org/Product">
           <div class="pdp-grid">
             <div class="pdp-gallery-sticky">
-              <div class="pdp-main-img-stage pdp-skel-block"></div>
+              <div class="pdp-main-img-stage is-primary-image">
+                <img src="https://hkmtwhasxurrxontjwsi.supabase.co/storage/v1/object/public/product-media/products/prod-1797122616411-5dl0a.jpeg" alt="غلايه سوكانى 1.7 لتر2200 واتSK-09121" width="600" height="600" decoding="async" fetchpriority="high" />
+              </div>
             </div>
-            <div class="pdp-skel-info">
-              <div class="pdp-skel-line pdp-skel-w40"></div>
-              <div class="pdp-skel-line pdp-skel-w80"></div>
-              <div class="pdp-skel-line pdp-skel-w60"></div>
-              <div class="pdp-skel-block pdp-skel-price"></div>
-              <div class="pdp-skel-line pdp-skel-w80"></div>
-              <div class="pdp-skel-block pdp-skel-btn"></div>
+            <div class="pdp-info-col">
+              <div class="pdp-badges-top">
+                <span class="sku-tag">موديل: SK-09121</span>
+                <a class="card-badge" href="https://diamondstore-eg.com/category.html?cat=kitchen">أجهزة المطبخ</a>
+              </div>
+              <h1 class="pdp-title" itemprop="name">غلايه سوكانى 1.7 لتر2200 واتSK-09121</h1>
+              <div class="pdp-price-box">
+                <div>
+                  <div class="pdp-price-current">750 <small>ج.م</small></div>
+                </div>
+              </div>
+              <div class="pdp-static-desc">
+                <p itemprop="description">غلاية مياه سوكاني بتصميم عملي وأنيق تساعدك على غلي المياه بسرعة وسهولة لتحضير الشاي والقهوة والمشروبات الساخنة مع سهولة الاستخدام والتنظيف</p>
+              </div>
+              <ul class="pdp-static-list">
+                <li>غلاية مياه سوكاني بتصميم عملي وأنيق تساعدك على غلي المياه بسرعة وسهولة لتحضير الشاي والقهوة والمشروبات الساخنة مع سهولة الاستخدام والتنظيف</li>
+                <li>غلايه سوكانى</li>
+              </ul>
+              <ul class="pdp-static-specs">
+                <li><strong>القدرة:</strong> 2200</li>
+                <li><strong>الضمان:</strong> ضمان معتمد رسمي من شركة المغربي لمدة سنة</li>
+                <li><strong>الشحن:</strong> شحن لجميع المحافظات</li>
+                <li><strong>السعة:</strong> 1.7 لتر</li>
+                <li><strong>الشحن:</strong> شحن لجميع المحافظات</li>
+                <li><strong>اللون:</strong> ابيض * رصاصي</li>
+                <li><strong>النوع:</strong> غلايه سوكانى</li>
+                <li><strong>التحكم:</strong> مانوال</li>
+                <li><strong>الخامة:</strong> اكريليك</li>
+                <li><strong>الضمان:</strong> ضمان عام ضد عيوب الصناعة من المغربي</li>
+                <li><strong>القدرة:</strong> 2200 وات</li>
+              </ul>
+              <p class="pdp-static-cat-link"><a href="https://diamondstore-eg.com/category.html?cat=kitchen">تصفح كل منتجات أجهزة المطبخ</a></p>
             </div>
           </div>
-        </div>
+        </article>
+        <nav class="pdp-static-related" aria-label="منتجات أخرى من نفس القسم">
+          <h2>منتجات أخرى من أجهزة المطبخ</h2>
+          <ul>
+              <li><a href="https://diamondstore-eg.com/p/CX-6651W.html">مضرب بيض سوكاني 800وات قطعتان موديلCX-6651W</a></li>
+              <li><a href="https://diamondstore-eg.com/p/JE-651E.html">عصاره سوكاني 350وات 400مل موديلJE-651E</a></li>
+              <li><a href="https://diamondstore-eg.com/p/KJ-303.html">ساندوتش ميكر سوكاني 3 × 1 750 وات موديل KJ-303</a></li>
+              <li><a href="https://diamondstore-eg.com/p/KJ-852.html">ساندوتش ميكر سوكاني 3×1 بقدرة 1400 وات موديل KJ-852</a></li>
+              <li><a href="https://diamondstore-eg.com/p/LH-952.html">مضرب بيض سوكاني 800وات موديلLH-952</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SC-206.html">عجانه سوكاني 1000وات 5لتر موديل SC-206</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01015.html">عصارة سوكاني بطيئه 800وات 1.8لتر موديلSK-01015</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01018.html">عصارة سوكاني 2×1 سعة 350 مل بقدرة 800 وات موديل SK-01018</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01019.html">عصارة سوكاني صلبة استانلس ستيل 700 وات  موديل SK-01019</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01034.html">خلاط سوكاني 3×1 650 وات سعة 1.6  لتر  5 سرعه موديل SK-01034</a></li>
+          </ul>
+        </nav>
+        <!-- PDP:STATIC:END -->
       </div>
 
       <!-- ==================== 5. RELATED PRODUCTS SECTION ==================== -->
@@ -264,216 +308,7 @@
           </a>
         </div>
 
-        <div class="products-grid" id="relatedProductsGrid">
-    <article class="product-card reveal-up" style="--delay: 0ms" data-id="SK-09111W">
-      <div class="card-header-row">
-        <span class="card-badge">غلايات</span>
-        
-        
-      </div>
-
-      <div class="card-image-stage" onclick="openProductPage('SK-09111W')">
-        <div class="card-hover-tools" onclick="event.stopPropagation()">
-          <button class="hover-icon-btn " onclick="toggleWishlist('SK-09111W')" title="أضف للمفضلة">
-            <i class="fa-regular fa-heart"></i>
-          </button>
-          <button class="hover-icon-btn" onclick="openQuickView('SK-09111W')" aria-label="معاينة سريعة للجهاز" title="معاينة سريعة للجهاز">
-            <i class="fa-regular fa-eye"></i>
-          </button>
-          <button class="hover-icon-btn " onclick="toggleCompareProduct('SK-09111W')" title="مقارنة المواصفات">
-            <i class="fa-solid fa-scale-balanced"></i>
-          </button>
-        </div>
-        <img id="img-SK-09111W" src="../assets/media/579a5c0e-prod-1797351977109-gl6q3.jpg" onerror="if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='assets/products/placeholder.webp';}else{this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';}" alt="غلايه سوكاني 2200وات 1.7لتر موديلSK-09111W" loading="lazy" decoding="async" width="600" height="600" />
-      </div>
-
-      <div class="card-meta-row">
-        <span class="sku-tag">SK-09111W</span>
-        <span class="spec-mini">2200 وات • </span>
-      </div>
-
-      <h3 class="card-title" onclick="openProductPage('SK-09111W')">غلايه سوكاني 2200وات 1.7لتر موديلSK-09111W</h3>
-
-      <div class="card-trust-row">
-        <span class="trust-mini-pill"><i class="fa-solid fa-truck-fast"></i> شحن مجاني</span>
-        <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ضمان معتمد رسمي من شركة المغربي لمدة سنة</span>
-      </div>
-
-      <p class="card-desc">تتميز بسرعة الغليان وتصميم أنيق مزودة بقاعدة منفصلة وآلية فصل تلقائي لضمان الأمان مثالية لتحضير المشروبات الساخنة بكل سهولة وراحة</p>
-
-      <div class="card-footer-row">
-        <div class="price-col">
-          
-          <span class="price-now">2,125 <small>ج.م</small></span>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('SK-09111W')" title="صفحة تفاصيل المنتج">
-            التفاصيل
-          </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('SK-09111W', event)" >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة
-          </button>
-        </div>
-      </div>
-    </article>
-  
-    <article class="product-card reveal-up" style="--delay: 45ms" data-id="SK-09110R">
-      <div class="card-header-row">
-        <span class="card-badge">غلايات</span>
-        
-        
-      </div>
-
-      <div class="card-image-stage" onclick="openProductPage('SK-09110R')">
-        <div class="card-hover-tools" onclick="event.stopPropagation()">
-          <button class="hover-icon-btn " onclick="toggleWishlist('SK-09110R')" title="أضف للمفضلة">
-            <i class="fa-regular fa-heart"></i>
-          </button>
-          <button class="hover-icon-btn" onclick="openQuickView('SK-09110R')" aria-label="معاينة سريعة للجهاز" title="معاينة سريعة للجهاز">
-            <i class="fa-regular fa-eye"></i>
-          </button>
-          <button class="hover-icon-btn " onclick="toggleCompareProduct('SK-09110R')" title="مقارنة المواصفات">
-            <i class="fa-solid fa-scale-balanced"></i>
-          </button>
-        </div>
-        <img id="img-SK-09110R" src="../assets/media/b5294a67-prod-1797352492735-qvcv0.webp" onerror="if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='assets/products/placeholder.webp';}else{this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';}" alt="غلايه سوكاني 2200وات 1.7لتر موديلSK-09110R" loading="lazy" decoding="async" width="600" height="600" />
-      </div>
-
-      <div class="card-meta-row">
-        <span class="sku-tag">SK-09110R</span>
-        <span class="spec-mini">2200 وات • </span>
-      </div>
-
-      <h3 class="card-title" onclick="openProductPage('SK-09110R')">غلايه سوكاني 2200وات 1.7لتر موديلSK-09110R</h3>
-
-      <div class="card-trust-row">
-        <span class="trust-mini-pill"><i class="fa-solid fa-truck-fast"></i> شحن مجاني</span>
-        <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ضمان معتمد رسمي من شركة المغربي لمدة سنة</span>
-      </div>
-
-      <p class="card-desc">تتميز بسرعة الغليان وتصميم أنيق مزودة بقاعدة منفصلة وآلية فصل تلقائي لضمان الأمان مثالية لتحضير المشروبات الساخنة بكل سهولة وراحة</p>
-
-      <div class="card-footer-row">
-        <div class="price-col">
-          
-          <span class="price-now">2,125 <small>ج.م</small></span>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('SK-09110R')" title="صفحة تفاصيل المنتج">
-            التفاصيل
-          </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('SK-09110R', event)" >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة
-          </button>
-        </div>
-      </div>
-    </article>
-  
-    <article class="product-card reveal-up" style="--delay: 90ms" data-id="SK-09090">
-      <div class="card-header-row">
-        <span class="card-badge">غلايات</span>
-        
-        
-      </div>
-
-      <div class="card-image-stage" onclick="openProductPage('SK-09090')">
-        <div class="card-hover-tools" onclick="event.stopPropagation()">
-          <button class="hover-icon-btn " onclick="toggleWishlist('SK-09090')" title="أضف للمفضلة">
-            <i class="fa-regular fa-heart"></i>
-          </button>
-          <button class="hover-icon-btn" onclick="openQuickView('SK-09090')" aria-label="معاينة سريعة للجهاز" title="معاينة سريعة للجهاز">
-            <i class="fa-regular fa-eye"></i>
-          </button>
-          <button class="hover-icon-btn " onclick="toggleCompareProduct('SK-09090')" title="مقارنة المواصفات">
-            <i class="fa-solid fa-scale-balanced"></i>
-          </button>
-        </div>
-        <img id="img-SK-09090" src="../assets/media/00999191-prod-1797352691941-z5ia8.webp" onerror="if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='assets/products/placeholder.webp';}else{this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';}" alt="غلايه سوكاني 2200وات 1.7لتر موديلSK-09090" loading="lazy" decoding="async" width="600" height="600" />
-      </div>
-
-      <div class="card-meta-row">
-        <span class="sku-tag">SK-09090</span>
-        <span class="spec-mini">2200 وات • </span>
-      </div>
-
-      <h3 class="card-title" onclick="openProductPage('SK-09090')">غلايه سوكاني 2200وات 1.7لتر موديلSK-09090</h3>
-
-      <div class="card-trust-row">
-        <span class="trust-mini-pill"><i class="fa-solid fa-truck-fast"></i> شحن مجاني</span>
-        <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ضمان معتمد رسمي من شركة المغربي لمدة سنة</span>
-      </div>
-
-      <p class="card-desc">سوكاني تقدم غلاية عالية الجودة لتجهيز الشاي والقهوة بسرعة عالية لغلي الماء في دقائق معدودة مع تصميم متين ونظام فصل تلقائي عند الغليان لضمان…</p>
-
-      <div class="card-footer-row">
-        <div class="price-col">
-          
-          <span class="price-now">1,375 <small>ج.م</small></span>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('SK-09090')" title="صفحة تفاصيل المنتج">
-            التفاصيل
-          </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('SK-09090', event)" >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة
-          </button>
-        </div>
-      </div>
-    </article>
-  
-    <article class="product-card reveal-up" style="--delay: 135ms" data-id="SK-1090">
-      <div class="card-header-row">
-        <span class="card-badge">غلايات</span>
-        
-        
-      </div>
-
-      <div class="card-image-stage" onclick="openProductPage('SK-1090')">
-        <div class="card-hover-tools" onclick="event.stopPropagation()">
-          <button class="hover-icon-btn " onclick="toggleWishlist('SK-1090')" title="أضف للمفضلة">
-            <i class="fa-regular fa-heart"></i>
-          </button>
-          <button class="hover-icon-btn" onclick="openQuickView('SK-1090')" aria-label="معاينة سريعة للجهاز" title="معاينة سريعة للجهاز">
-            <i class="fa-regular fa-eye"></i>
-          </button>
-          <button class="hover-icon-btn " onclick="toggleCompareProduct('SK-1090')" title="مقارنة المواصفات">
-            <i class="fa-solid fa-scale-balanced"></i>
-          </button>
-        </div>
-        <img id="img-SK-1090" src="../assets/media/a7ddb7b8-prod-1797352729372-srzls.jpg" onerror="if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='assets/products/placeholder.webp';}else{this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';}" alt="غلايه سوكاني 2200وات 1.5لتر موديلSK-1090" loading="lazy" decoding="async" width="600" height="600" />
-      </div>
-
-      <div class="card-meta-row">
-        <span class="sku-tag">SK-1090</span>
-        <span class="spec-mini">2200 وات • </span>
-      </div>
-
-      <h3 class="card-title" onclick="openProductPage('SK-1090')">غلايه سوكاني 2200وات 1.5لتر موديلSK-1090</h3>
-
-      <div class="card-trust-row">
-        <span class="trust-mini-pill"><i class="fa-solid fa-truck-fast"></i> شحن مجاني</span>
-        <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ضمان معتمد رسمي من شركة المغربي لمدة سنة</span>
-      </div>
-
-      <p class="card-desc">بتصميم أنيق وسعة مناسبة مزودة بعنصر تسخين سريع لغلـي الماء في دقائق مع هيكل متين وقاعدة دوران لسهولة الاستخدام</p>
-
-      <div class="card-footer-row">
-        <div class="price-col">
-          
-          <span class="price-now">1,150 <small>ج.م</small></span>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('SK-1090')" title="صفحة تفاصيل المنتج">
-            التفاصيل
-          </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('SK-1090', event)" >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة
-          </button>
-        </div>
-      </div>
-    </article>
-  
-</div>
+        <div class="products-grid" id="relatedProductsGrid"></div>
       </section>
     </div>
   </main>

@@ -250,11 +250,150 @@ if (headEnd < 0 || tailStart < 0 || tailStart <= headEnd) {
 const headTemplate = template.slice(0, headEnd);
 const tailTemplate = template.slice(tailStart);
 
-function renderProductPage(meta) {
+const CATEGORY_NAMES = {
+  kitchen: 'أجهزة المطبخ',
+  home: 'الأجهزة المنزلية',
+  care: 'العناية الشخصية'
+};
+const CATEGORY_ORDER = ['kitchen', 'home', 'care'];
+
+function productHref(id) {
+  return `${base}/p/${encodeURIComponent(String(id))}.html`;
+}
+
+function renderStaticProductBody(p, related) {
+  const name = normalizeDigits(p.name);
+  const gallery = cleanGallery(p).map(webpAssetUrl);
+  const img = absoluteUrl(gallery[0] || p.image);
+  const price = Number(p.price) || 0;
+  const oldPrice = Number(p.old_price) || 0;
+  const desc = sanitizeDescription(p.short_desc || '').trim();
+  const catId = p.category || '';
+  const catName = CATEGORY_NAMES[catId] || p.category_label || 'المنتجات';
+  const model = normalizeDigits(p.model || '');
+  const features = Array.isArray(p.features)
+    ? p.features.filter(f => typeof f === 'string' && f.trim()).slice(0, 6)
+    : [];
+  const specEntries = p.specs && typeof p.specs === 'object' && !Array.isArray(p.specs)
+    ? Object.entries(p.specs).filter(([, v]) => v !== null && v !== undefined && String(v).trim()).slice(0, 8)
+    : [];
+  const rows = [
+    p.wattage ? ['القدرة', normalizeDigits(p.wattage)] : null,
+    p.capacity ? ['السعة / الحجم', normalizeDigits(p.capacity)] : null,
+    p.warranty ? ['الضمان', p.warranty] : null,
+    p.shipping ? ['الشحن', p.shipping] : null,
+    ...specEntries
+  ].filter(Boolean);
+  const paragraphs = desc.split(/\n+/).map(t => t.trim()).filter(t => t.length > 2).slice(0, 4);
+  const relatedItems = related.slice(0, 10).map(r =>
+    `              <li><a href="${escapeHtml(productHref(r.id))}">${escapeHtml(normalizeDigits(r.name))}</a></li>`).join('\n');
+  return [
+    '        <article class="pdp-main-card pdp-static-server" itemscope itemtype="https://schema.org/Product">',
+    '          <div class="pdp-grid">',
+    '            <div class="pdp-gallery-sticky">',
+    '              <div class="pdp-main-img-stage is-primary-image">',
+    `                <img src="${escapeHtml(img)}" alt="${escapeHtml(name)}" width="600" height="600" decoding="async" fetchpriority="high" />`,
+    '              </div>',
+    '            </div>',
+    '            <div class="pdp-info-col">',
+    '              <div class="pdp-badges-top">',
+    ...(model ? [`                <span class="sku-tag">موديل: ${escapeHtml(model)}</span>`] : []),
+    ...(catId ? [`                <a class="card-badge" href="${escapeHtml(`${base}/category.html?cat=${encodeURIComponent(catId)}`)}">${escapeHtml(catName)}</a>`] : []),
+    '              </div>',
+    `              <h1 class="pdp-title" itemprop="name">${escapeHtml(name)}</h1>`,
+    '              <div class="pdp-price-box">',
+    '                <div>',
+    `                  <div class="pdp-price-current">${price.toLocaleString('en-US')} <small>ج.م</small></div>`,
+    ...(oldPrice > price ? [`                  <div class="pdp-price-old">${oldPrice.toLocaleString('en-US')} ج.م</div>`] : []),
+    '                </div>',
+    '              </div>',
+    ...(paragraphs.length
+      ? ['              <div class="pdp-static-desc">',
+          ...paragraphs.map(t => `                <p itemprop="description">${escapeHtml(t)}</p>`),
+          '              </div>']
+      : []),
+    ...(features.length
+      ? ['              <ul class="pdp-static-list">',
+          ...features.map(f => `                <li>${escapeHtml(f)}</li>`),
+          '              </ul>']
+      : []),
+    ...(rows.length
+      ? ['              <ul class="pdp-static-specs">',
+          ...rows.map(([k, v]) => `                <li><strong>${escapeHtml(k)}:</strong> ${escapeHtml(String(v))}</li>`),
+          '              </ul>']
+      : []),
+    ...(catId
+      ? [`              <p class="pdp-static-cat-link"><a href="${escapeHtml(`${base}/category.html?cat=${encodeURIComponent(catId)}`)}">تصفح كل منتجات ${escapeHtml(catName)}</a></p>`]
+      : []),
+    '            </div>',
+    '          </div>',
+    '        </article>',
+    ...(relatedItems
+      ? ['        <nav class="pdp-static-related" aria-label="منتجات أخرى من نفس القسم">',
+          `          <h2>منتجات أخرى من ${escapeHtml(catName)}</h2>`,
+          '          <ul>',
+          relatedItems,
+          '          </ul>',
+          '        </nav>']
+      : [])
+  ].filter(line => line !== '').join('\n').replace(/^\s*\n/gm, '');
+}
+
+function renderProductPage(meta, staticBody) {
   let head = headTemplate.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n  <base href="../" />');
   head = head.replace(/<title id="pdpPageTitle">[^<]*<\/title>/, `<title id="pdpPageTitle">${escapeHtml(meta.title)}</title>`);
+  const startMark = '<!-- PDP:STATIC:START -->';
+  const endMark = '<!-- PDP:STATIC:END -->';
+  const s = tailTemplate.indexOf(startMark);
+  const e = tailTemplate.indexOf(endMark);
+  if (s < 0 || e < 0 || e <= s) {
+    throw new Error('product.html: could not find PDP:STATIC markers around the skeleton');
+  }
+  const tail = tailTemplate.slice(0, s + startMark.length)
+    + '\n' + staticBody + '\n        '
+    + tailTemplate.slice(e);
   return head + meta.block
-    + tailTemplate;
+    + tail;
+}
+
+function renderAllProductsLinks(list) {
+  const byCat = new Map(CATEGORY_ORDER.map(c => [c, []]));
+  for (const p of list) {
+    if (byCat.has(p.category)) byCat.get(p.category).push(p);
+  }
+  const groups = CATEGORY_ORDER.filter(c => byCat.get(c).length).map(c => [
+    `          <h2>${escapeHtml(CATEGORY_NAMES[c])}</h2>`,
+    '          <ul class="seo-all-list">',
+    ...byCat.get(c).map(p => `            <li><a href="${escapeHtml(productHref(p.id))}">${escapeHtml(normalizeDigits(p.name))}</a></li>`),
+    '          </ul>'
+  ].join('\n'));
+  return [
+    '  <section class="seo-all-products" aria-label="كل منتجات المتجر">',
+    '    <div class="container">',
+    '      <details>',
+    `        <summary>كل منتجات متجر Diamond Store (${list.length} منتجًا)</summary>`,
+    '        <nav class="seo-all-products-nav" aria-label="فهرس المنتجات">',
+    ...groups,
+    '          <h2>أقسام المتجر</h2>',
+    '          <ul class="seo-all-list">',
+    ...CATEGORY_ORDER.map(c => `            <li><a href="${escapeHtml(`${base}/category.html?cat=${c}`)}">${escapeHtml(CATEGORY_NAMES[c])}</a></li>`),
+    '          </ul>',
+    '        </nav>',
+    '      </details>',
+    '    </div>',
+    '  </section>'
+  ].join('\n');
+}
+
+function injectLinksBlock(file, content) {
+  const full = path.join(root, file);
+  const html = fs.readFileSync(full, 'utf8');
+  const start = '<!-- SEO:LINKS:START -->';
+  const end = '<!-- SEO:LINKS:END -->';
+  const s = html.indexOf(start);
+  const e = html.indexOf(end);
+  if (s < 0 || e < 0 || e <= s) throw new Error(`${file}: could not find SEO:LINKS markers`);
+  fs.writeFileSync(full, html.slice(0, s + start.length) + '\n' + content + '\n  ' + html.slice(e));
 }
 
 const products = (await rest('products?select=id,name,model,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,badge,short_desc,image,gallery,fallback_image,specs,features,video_url,in_stock,is_active,updated_at&is_active=eq.true&order=id&limit=2000'))
@@ -264,13 +403,20 @@ const pagesDir = path.join(root, 'p');
 fs.mkdirSync(pagesDir, { recursive: true });
 const written = new Set();
 const metas = [];
+const entries = [];
+const byCategory = new Map(CATEGORY_ORDER.map(c => [c, []]));
 for (const p of products) {
   const meta = productMeta(p);
   const file = `${encodeURIComponent(meta.id)}.html`;
   if (!/^[A-Za-z0-9._%-]+\.html$/.test(file)) throw new Error(`unsafe product id: ${meta.id}`);
-  fs.writeFileSync(path.join(pagesDir, file), renderProductPage(meta));
-  written.add(file);
+  if (byCategory.has(p.category)) byCategory.get(p.category).push(p);
+  entries.push({ p, meta, file });
   metas.push(meta);
+}
+for (const { p, meta, file } of entries) {
+  const related = (byCategory.get(p.category) || []).filter(x => String(x.id) !== String(meta.id));
+  fs.writeFileSync(path.join(pagesDir, file), renderProductPage(meta, renderStaticProductBody(p, related)));
+  written.add(file);
 }
 for (const name of fs.readdirSync(pagesDir)) {
   if (name.endsWith('.html') && !written.has(name)) fs.rmSync(path.join(pagesDir, name));
@@ -312,6 +458,11 @@ const sitemap = [
 
 fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap);
 console.log(`sitemap.xml: ${urls.length} URLs (${metas.length} active products, ${written.size} static pages)`);
+
+const linksBlock = renderAllProductsLinks(products);
+injectLinksBlock('index.html', linksBlock);
+injectLinksBlock('category.html', linksBlock);
+console.log(`static product index: ${products.length} links injected into index.html and category.html`);
 
 // Static catalog snapshot for the storefront: one file on the CDN instead of
 // five shell queries plus a ~740KB product list from Supabase per cold visit.

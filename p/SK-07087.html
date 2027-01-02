@@ -70,7 +70,7 @@
         "price": "2000",
         "availability": "https://schema.org/InStock",
         "itemCondition": "https://schema.org/NewCondition",
-        "priceValidUntil": "2027-01-29",
+        "priceValidUntil": "2027-02-01",
         "seller": {
           "@type": "Organization",
           "name": "Diamond Store"
@@ -234,21 +234,65 @@
     <div class="container">
       <!-- Dynamic Product Detail Container -->
       <div id="productDetailPageRoot">
-        <div class="pdp-main-card" aria-hidden="true">
+        <!-- PDP:STATIC:START -->
+        <article class="pdp-main-card pdp-static-server" itemscope itemtype="https://schema.org/Product">
           <div class="pdp-grid">
             <div class="pdp-gallery-sticky">
-              <div class="pdp-main-img-stage pdp-skel-block"></div>
+              <div class="pdp-main-img-stage is-primary-image">
+                <img src="https://hkmtwhasxurrxontjwsi.supabase.co/storage/v1/object/public/product-media/products/prod-1797355503885-zthya.jpg" alt="بوتاجاز ديجيتال سوكاني عين واحده 3500وات موديلSK-07087" width="600" height="600" decoding="async" fetchpriority="high" />
+              </div>
             </div>
-            <div class="pdp-skel-info">
-              <div class="pdp-skel-line pdp-skel-w40"></div>
-              <div class="pdp-skel-line pdp-skel-w80"></div>
-              <div class="pdp-skel-line pdp-skel-w60"></div>
-              <div class="pdp-skel-block pdp-skel-price"></div>
-              <div class="pdp-skel-line pdp-skel-w80"></div>
-              <div class="pdp-skel-block pdp-skel-btn"></div>
+            <div class="pdp-info-col">
+              <div class="pdp-badges-top">
+                <span class="sku-tag">موديل: SK-07087</span>
+                <a class="card-badge" href="https://diamondstore-eg.com/category.html?cat=kitchen">أجهزة المطبخ</a>
+              </div>
+              <h1 class="pdp-title" itemprop="name">بوتاجاز ديجيتال سوكاني عين واحده 3500وات موديلSK-07087</h1>
+              <div class="pdp-price-box">
+                <div>
+                  <div class="pdp-price-current">2,000 <small>ج.م</small></div>
+                </div>
+              </div>
+              <div class="pdp-static-desc">
+                <p itemprop="description">بوتاجاز ديجيتال سوكاني عين واحدة بتصميم عصري وشاشة رقمية سهلة الاستخدام يوفر تسخينًا سريعًا وتحكمًا دقيقًا في درجات الحرارة لتجربة طهي مريحة وآمنة</p>
+              </div>
+              <ul class="pdp-static-list">
+                <li>بوتاجاز ديجيتال سوكاني عين واحدة بتصميم عصري وشاشة رقمية سهلة الاستخدام يوفر تسخينًا سريعًا وتحكمًا دقيقًا في درجات الحرارة لتجربة طهي مريحة وآمنة</li>
+                <li>سخان بلاطة ديجيتال سوكاني</li>
+              </ul>
+              <ul class="pdp-static-specs">
+                <li><strong>القدرة:</strong> 3500</li>
+                <li><strong>الضمان:</strong> ضمان معتمد رسمي من شركة المغربي لمدة سنة</li>
+                <li><strong>الشحن:</strong> شحن لجميع المحافظات</li>
+                <li><strong>الشحن:</strong> شحن لجميع المحافظات</li>
+                <li><strong>النوع:</strong> سخان بلاطة ديجيتال سوكاني</li>
+                <li><strong>الخامة:</strong> زجاج</li>
+                <li><strong>الضمان:</strong> لمدة عام ضد عيوب الصناعة</li>
+                <li><strong>القدرة:</strong> 3500 وات</li>
+                <li><strong>الحرارة:</strong> 135 درجة حرارة</li>
+                <li><strong>الموديل:</strong> #ITEM 050936</li>
+                <li><strong>الاستخدام:</strong> يسخن ويسوي</li>
+              </ul>
+              <p class="pdp-static-cat-link"><a href="https://diamondstore-eg.com/category.html?cat=kitchen">تصفح كل منتجات أجهزة المطبخ</a></p>
             </div>
           </div>
-        </div>
+        </article>
+        <nav class="pdp-static-related" aria-label="منتجات أخرى من نفس القسم">
+          <h2>منتجات أخرى من أجهزة المطبخ</h2>
+          <ul>
+              <li><a href="https://diamondstore-eg.com/p/CX-6651W.html">مضرب بيض سوكاني 800وات قطعتان موديلCX-6651W</a></li>
+              <li><a href="https://diamondstore-eg.com/p/JE-651E.html">عصاره سوكاني 350وات 400مل موديلJE-651E</a></li>
+              <li><a href="https://diamondstore-eg.com/p/KJ-303.html">ساندوتش ميكر سوكاني 3 × 1 750 وات موديل KJ-303</a></li>
+              <li><a href="https://diamondstore-eg.com/p/KJ-852.html">ساندوتش ميكر سوكاني 3×1 بقدرة 1400 وات موديل KJ-852</a></li>
+              <li><a href="https://diamondstore-eg.com/p/LH-952.html">مضرب بيض سوكاني 800وات موديلLH-952</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SC-206.html">عجانه سوكاني 1000وات 5لتر موديل SC-206</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01015.html">عصارة سوكاني بطيئه 800وات 1.8لتر موديلSK-01015</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01018.html">عصارة سوكاني 2×1 سعة 350 مل بقدرة 800 وات موديل SK-01018</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01019.html">عصارة سوكاني صلبة استانلس ستيل 700 وات  موديل SK-01019</a></li>
+              <li><a href="https://diamondstore-eg.com/p/SK-01034.html">خلاط سوكاني 3×1 650 وات سعة 1.6  لتر  5 سرعه موديل SK-01034</a></li>
+          </ul>
+        </nav>
+        <!-- PDP:STATIC:END -->
       </div>
 
       <!-- ==================== 5. RELATED PRODUCTS SECTION ==================== -->
@@ -264,112 +308,7 @@
           </a>
         </div>
 
-        <div class="products-grid" id="relatedProductsGrid">
-    <article class="product-card reveal-up" style="--delay: 0ms" data-id="SL-5107">
-      <div class="card-header-row">
-        <span class="card-badge">سخانات</span>
-        
-        
-      </div>
-
-      <div class="card-image-stage" onclick="openProductPage('SL-5107')">
-        <div class="card-hover-tools" onclick="event.stopPropagation()">
-          <button class="hover-icon-btn " onclick="toggleWishlist('SL-5107')" title="أضف للمفضلة">
-            <i class="fa-regular fa-heart"></i>
-          </button>
-          <button class="hover-icon-btn" onclick="openQuickView('SL-5107')" aria-label="معاينة سريعة للجهاز" title="معاينة سريعة للجهاز">
-            <i class="fa-regular fa-eye"></i>
-          </button>
-          <button class="hover-icon-btn " onclick="toggleCompareProduct('SL-5107')" title="مقارنة المواصفات">
-            <i class="fa-solid fa-scale-balanced"></i>
-          </button>
-        </div>
-        <img id="img-SL-5107" src="../assets/media/49adf6de-prod-1797355635822-l184b.jpg" onerror="if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='assets/products/placeholder.webp';}else{this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';}" alt="سخان بلاطه سوكاني 2عين 2000وات موديلSL-5107" loading="lazy" decoding="async" width="600" height="600" />
-      </div>
-
-      <div class="card-meta-row">
-        <span class="sku-tag">SL-5107</span>
-        <span class="spec-mini">2000 وات • </span>
-      </div>
-
-      <h3 class="card-title" onclick="openProductPage('SL-5107')">سخان بلاطه سوكاني 2عين 2000وات موديلSL-5107</h3>
-
-      <div class="card-trust-row">
-        <span class="trust-mini-pill"><i class="fa-solid fa-truck-fast"></i> شحن مجاني</span>
-        <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ضمان معتمد رسمي من شركة المغربي لمدة سنة</span>
-      </div>
-
-      <p class="card-desc">سخان بلاطة سوكاني 2 عين بتصميم أنيق وعملي يوفر تسخين سريع ومتوازن مثالي للطهي المتعدد ويوفر سهولة وأمان في الاستخدام اليومي</p>
-
-      <div class="card-footer-row">
-        <div class="price-col">
-          
-          <span class="price-now">975 <small>ج.م</small></span>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('SL-5107')" title="صفحة تفاصيل المنتج">
-            التفاصيل
-          </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('SL-5107', event)" >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة
-          </button>
-        </div>
-      </div>
-    </article>
-  
-    <article class="product-card reveal-up" style="--delay: 45ms" data-id="SK-07073">
-      <div class="card-header-row">
-        <span class="card-badge">سخانات</span>
-        
-        
-      </div>
-
-      <div class="card-image-stage" onclick="openProductPage('SK-07073')">
-        <div class="card-hover-tools" onclick="event.stopPropagation()">
-          <button class="hover-icon-btn " onclick="toggleWishlist('SK-07073')" title="أضف للمفضلة">
-            <i class="fa-regular fa-heart"></i>
-          </button>
-          <button class="hover-icon-btn" onclick="openQuickView('SK-07073')" aria-label="معاينة سريعة للجهاز" title="معاينة سريعة للجهاز">
-            <i class="fa-regular fa-eye"></i>
-          </button>
-          <button class="hover-icon-btn " onclick="toggleCompareProduct('SK-07073')" title="مقارنة المواصفات">
-            <i class="fa-solid fa-scale-balanced"></i>
-          </button>
-        </div>
-        <img id="img-SK-07073" src="../assets/media/351045a2-prod-1797356091965-wblh2.jpg" onerror="if(!this.dataset.imgFallback){this.dataset.imgFallback='1';this.src='assets/products/placeholder.webp';}else{this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22600%22%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22%23f6f2ea%22%2F%3E%3Cpath%20d%3D%22M250%20250h100l20%20130H230z%22%20fill%3D%22%23e3d8c4%22%2F%3E%3Ccircle%20cx%3D%22275%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%22235%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%23e3d8c4%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E';}" alt="بوتاجاز ديجيتال سوكاني 3500 وات موديل SK-07073" loading="lazy" decoding="async" width="600" height="600" />
-      </div>
-
-      <div class="card-meta-row">
-        <span class="sku-tag">SK-07073</span>
-        <span class="spec-mini">3500 وات • </span>
-      </div>
-
-      <h3 class="card-title" onclick="openProductPage('SK-07073')">بوتاجاز ديجيتال سوكاني 3500 وات موديل SK-07073</h3>
-
-      <div class="card-trust-row">
-        <span class="trust-mini-pill"><i class="fa-solid fa-truck-fast"></i> شحن مجاني</span>
-        <span class="trust-mini-pill warranty-pill"><i class="fa-solid fa-shield-halved"></i> ضمان معتمد رسمي من شركة المغربي لمدة سنة</span>
-      </div>
-
-      <p class="card-desc">بوتاجاز كهربائي سوكاني ديچيتال SK-07073 بقدرة 3500 وات هو الحل العصري لكل ست بيت بتحب السرعة والنضافة في المطبخ. بفضل قدرته العالية 3500…</p>
-
-      <div class="card-footer-row">
-        <div class="price-col">
-          
-          <span class="price-now">1,700 <small>ج.م</small></span>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('SK-07073')" title="صفحة تفاصيل المنتج">
-            التفاصيل
-          </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('SK-07073', event)" >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة
-          </button>
-        </div>
-      </div>
-    </article>
-  
-</div>
+        <div class="products-grid" id="relatedProductsGrid"></div>
       </section>
     </div>
   </main>
