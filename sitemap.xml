@@ -9,22 +9,34 @@
     <lastmod>2027-01-02</lastmod>
   </url>
   <url>
-    <loc>https://diamondstore-eg.com/category.html?cat=kitchen</loc>
+    <loc>https://diamondstore-eg.com/c/kitchen.html</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://diamondstore-eg.com/category.html?cat=home</loc>
+    <loc>https://diamondstore-eg.com/c/home.html</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://diamondstore-eg.com/category.html?cat=care</loc>
+    <loc>https://diamondstore-eg.com/c/care.html</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://diamondstore-eg.com/about.html</loc>
+    <lastmod>2027-01-02</lastmod>
+  </url>
+  <url>
+    <loc>https://diamondstore-eg.com/contact.html</loc>
+    <lastmod>2027-01-02</lastmod>
+  </url>
+  <url>
+    <loc>https://diamondstore-eg.com/faq.html</loc>
+    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://diamondstore-eg.com/returns.html</loc>

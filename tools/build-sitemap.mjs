@@ -200,7 +200,7 @@ function productMeta(p) {
             '@type': 'ListItem',
             'position': 2,
             'name': categoryLabel || 'المنتجات',
-            'item': `${base}/category.html?cat=${encodeURIComponent(p.category || 'all')}`
+            'item': categoryHref(p.category)
           },
           { '@type': 'ListItem', 'position': 3, 'name': name, 'item': staticUrl }
         ]
@@ -257,6 +257,30 @@ const CATEGORY_NAMES = {
 };
 const CATEGORY_ORDER = ['kitchen', 'home', 'care'];
 
+const CATEGORY_META = {
+  kitchen: {
+    name: 'أجهزة المطبخ',
+    desc: 'خلاطات، كبات، عجانات، قلايات هوائية، ساندوتش ميكر، أفران، ماكينات قهوة، غلايات وعصارات من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.',
+    intro: 'تشكيلة أجهزة المطبخ من سوكاني SOKANY في متجر Diamond Store: خلاطات وكبات وعجانات وقلايات هوائية وساندوتش ميكر وأفران وماكينات قهوة وغلايات وعصارات. كل الأجهزة أصلية بضمان سنة وشحن لكل محافظات مصر، والأسعار محدثة يوميًا من المتجر.'
+  },
+  home: {
+    name: 'الأجهزة المنزلية',
+    desc: 'مكاوي بخار سيراميك وعمودية ومكانس كهربائية وأجهزة منزلية من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.',
+    intro: 'الأجهزة المنزلية من سوكاني SOKANY في متجر Diamond Store: مكاوي بخار سيراميك وعمودية، مكانس كهربائية، وأجهزة منزلية عملية للاستخدام اليومي. جميع المنتجات أصلية بضمان سنة وشحن لكل محافظات مصر.'
+  },
+  care: {
+    name: 'العناية الشخصية',
+    desc: 'مكاوي شعر سيراميك ومجففات شعر واستايلر وأجهزة العناية الشخصية من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.',
+    intro: 'أجهزة العناية الشخصية من سوكاني SOKANY في متجر Diamond Store: مكاوي شعر سيراميك، مجففات شعر، استايلر وأجهزة تجميل. منتجات أصلية بضمان سنة وشحن لكل محافظات مصر.'
+  }
+};
+
+function categoryHref(catId) {
+  return CATEGORY_META[catId]
+    ? `${base}/c/${catId}.html`
+    : `${base}/category.html?cat=${encodeURIComponent(catId || 'all')}`;
+}
+
 function productHref(id) {
   return `${base}/p/${encodeURIComponent(String(id))}.html`;
 }
@@ -298,7 +322,7 @@ function renderStaticProductBody(p, related) {
     '            <div class="pdp-info-col">',
     '              <div class="pdp-badges-top">',
     ...(model ? [`                <span class="sku-tag">موديل: ${escapeHtml(model)}</span>`] : []),
-    ...(catId ? [`                <a class="card-badge" href="${escapeHtml(`${base}/category.html?cat=${encodeURIComponent(catId)}`)}">${escapeHtml(catName)}</a>`] : []),
+    ...(catId ? [`                <a class="card-badge" href="${escapeHtml(categoryHref(catId))}">${escapeHtml(catName)}</a>`] : []),
     '              </div>',
     `              <h1 class="pdp-title" itemprop="name">${escapeHtml(name)}</h1>`,
     '              <div class="pdp-price-box">',
@@ -323,7 +347,7 @@ function renderStaticProductBody(p, related) {
           '              </ul>']
       : []),
     ...(catId
-      ? [`              <p class="pdp-static-cat-link"><a href="${escapeHtml(`${base}/category.html?cat=${encodeURIComponent(catId)}`)}">تصفح كل منتجات ${escapeHtml(catName)}</a></p>`]
+      ? [`              <p class="pdp-static-cat-link"><a href="${escapeHtml(categoryHref(catId))}">تصفح كل منتجات ${escapeHtml(catName)}</a></p>`]
       : []),
     '            </div>',
     '          </div>',
@@ -376,13 +400,141 @@ function renderAllProductsLinks(list) {
     ...groups,
     '          <h2>أقسام المتجر</h2>',
     '          <ul class="seo-all-list">',
-    ...CATEGORY_ORDER.map(c => `            <li><a href="${escapeHtml(`${base}/category.html?cat=${c}`)}">${escapeHtml(CATEGORY_NAMES[c])}</a></li>`),
+    ...CATEGORY_ORDER.filter(c => byCat.get(c).length).map(c => `            <li><a href="${escapeHtml(categoryHref(c))}">${escapeHtml(CATEGORY_NAMES[c])}</a></li>`),
     '          </ul>',
     '        </nav>',
     '      </details>',
     '    </div>',
     '  </section>'
   ].join('\n');
+}
+
+function replaceBetweenMarkers(html, start, end, content, label) {
+  const s = html.indexOf(start);
+  const e = html.indexOf(end);
+  if (s < 0 || e < 0 || e <= s) throw new Error(`could not find markers for ${label}`);
+  return html.slice(0, s + start.length) + content + html.slice(e);
+}
+
+function renderStaticCategoryCard(p) {
+  const name = normalizeDigits(p.name);
+  const gallery = cleanGallery(p).map(webpAssetUrl);
+  const img = absoluteUrl(gallery[0] || p.image);
+  const price = Number(p.price) || 0;
+  const oldPrice = Number(p.old_price) || 0;
+  const href = escapeHtml(productHref(p.id));
+  const discount = oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+  const model = normalizeDigits(p.model || '');
+  const specBits = [p.wattage, p.capacity].filter(Boolean).map(normalizeDigits).join(' • ');
+  const desc = sanitizeDescription(p.short_desc || '').replace(/\s+/g, ' ').trim();
+  return [
+    '            <article class="product-card">',
+    '              <div class="card-header-row">',
+    `                <span class="card-badge">${escapeHtml(p.category_label || CATEGORY_NAMES[p.category] || 'Diamond Store')}</span>`,
+    ...(discount ? [`                <span class="discount-pill">خصم ${discount}%</span>`] : []),
+    '              </div>',
+    '              <div class="card-image-stage">',
+    `                <a href="${href}"><img src="${escapeHtml(img)}" alt="${escapeHtml(name)}" width="400" height="400" loading="lazy" decoding="async" /></a>`,
+    '              </div>',
+    '              <div class="card-meta-row">',
+    ...(model ? [`                <span class="sku-tag">${escapeHtml(model)}</span>`] : []),
+    ...(specBits ? [`                <span class="spec-mini">${escapeHtml(specBits)}</span>`] : []),
+    '              </div>',
+    `              <h3 class="card-title"><a href="${href}">${escapeHtml(name)}</a></h3>`,
+    ...(desc ? [`              <p class="card-desc">${escapeHtml(desc.slice(0, 110))}</p>`] : []),
+    '              <div class="card-footer-row">',
+    '                <div class="price-col">',
+    ...(oldPrice > price ? [`                  <span class="price-was">${oldPrice.toLocaleString('en-US')} ج.م</span>`] : []),
+    `                  <span class="price-now">${price.toLocaleString('en-US')} <small>ج.م</small></span>`,
+    '                </div>',
+    '              </div>',
+    '            </article>'
+  ].join('\n');
+}
+
+function buildCategoryPages(products) {
+  const template = fs.readFileSync(path.join(root, 'category.html'), 'utf8');
+  const outDir = path.join(root, 'c');
+  fs.mkdirSync(outDir, { recursive: true });
+  const built = [];
+  for (const catId of CATEGORY_ORDER) {
+    const meta = CATEGORY_META[catId];
+    const list = products.filter(p => p.category === catId);
+    if (!meta || !list.length) continue;
+    const pageUrl = `${base}/c/${catId}.html`;
+    const title = `${meta.name} — Diamond Store`;
+    let html = template;
+    html = html.replace(/(<meta charset="[^"]+"\s*\/?>)/, '$1\n  <base href="../" />');
+    html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
+    html = html.replace(/(<meta name="description" content=")[^"]*(")/, (m, a, b) => `${a}${escapeHtml(meta.desc)}${b}`);
+    html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, (m, a, b) => `${a}${pageUrl}${b}`);
+    html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => `${a}${pageUrl}${b}`);
+    html = html.replace(/(<meta property="og:title" content=")[^"]*(")/, (m, a, b) => `${a}${escapeHtml(title)}${b}`);
+    html = html.replace(/(<meta property="og:description" content=")[^"]*(")/, (m, a, b) => `${a}${escapeHtml(meta.desc)}${b}`);
+    html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, (m, a, b) => `${a}${escapeHtml(title)}${b}`);
+    html = html.replace(/(<meta name="twitter:description" content=")[^"]*(")/, (m, a, b) => `${a}${escapeHtml(meta.desc)}${b}`);
+    html = html.replace(/\n  <script>\n  \(function \(\) \{\n    var MAP = \{[\s\S]*?\}\)\(\);\n  <\/script>/, '');
+    html = html.replace(/\n          <script>if \(window\.__CAT_PRELOAD__\)[^\n]*<\/script>/, '');
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${pageUrl}#page`,
+          'name': title,
+          'description': meta.desc,
+          'url': pageUrl,
+          'inLanguage': 'ar',
+          'isPartOf': { '@id': `${base}/#website` },
+          'mainEntity': {
+            '@type': 'ItemList',
+            'numberOfItems': list.length,
+            'itemListElement': list.map((p, i) => ({
+              '@type': 'ListItem',
+              'position': i + 1,
+              'url': productHref(p.id),
+              'name': normalizeDigits(p.name)
+            }))
+          }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${pageUrl}#breadcrumb`,
+          'itemListElement': [
+            { '@type': 'ListItem', 'position': 1, 'name': 'الرئيسية', 'item': `${base}/` },
+            { '@type': 'ListItem', 'position': 2, 'name': meta.name, 'item': pageUrl }
+          ]
+        }
+      ]
+    };
+    const jsonLdText = JSON.stringify(jsonLd, null, 2).split('\n').map(l => '  ' + l).join('\n');
+    html = html.replace(
+      /(<script type="application\/ld\+json" id="seoStructuredData">)[\s\S]*?(<\/script>)/,
+      (m, a, b) => `${a}\n${jsonLdText}\n  ${b}`
+    );
+    html = html.replace('<div id="categoryPageRoot">', `<div id="categoryPageRoot" data-cat="${catId}">`);
+    html = html.replace(
+      '<h1 class="section-title" id="catPageTitle">القسم</h1>',
+      `<h1 class="section-title" id="catPageTitle">${escapeHtml(meta.name)}</h1>`
+    );
+    html = html.replace(
+      /(<ol class="breadcrumb-list" id="catPageBreadcrumb">)[\s\S]*?(<\/ol>)/,
+      (m, a, b) => `${a}\n            <li><a href="/">الرئيسية</a></li>\n            <li class="current">${escapeHtml(meta.name)}</li>\n          ${b}`
+    );
+    html = html.replace(
+      '<p class="cat-page-count" id="catPageCount"></p>',
+      `<p class="cat-page-count" id="catPageCount">${list.length} منتج في القسم</p>`
+    );
+    html = html.replace(
+      '<p class="cat-page-intro" id="catPageIntro"></p>',
+      `<div class="cat-page-intro" id="catPageIntro"><p>${escapeHtml(meta.intro)}</p></div>`
+    );
+    const grid = list.map(renderStaticCategoryCard).join('\n');
+    html = replaceBetweenMarkers(html, '<!-- CAT:STATIC:START -->', '<!-- CAT:STATIC:END -->', '\n' + grid + '\n          ', `c/${catId}.html grid`);
+    fs.writeFileSync(path.join(outDir, `${catId}.html`), html);
+    built.push({ catId, pageUrl, count: list.length });
+  }
+  return built;
 }
 
 function injectLinksBlock(file, content) {
@@ -433,14 +585,21 @@ function addUrl(loc, lastmod, extra = '') {
 
 addUrl(`${base}/`, today);
 addUrl(`${base}/category.html`, today);
-for (const cat of ['kitchen', 'home', 'care']) {
+const linksBlock = renderAllProductsLinks(products);
+injectLinksBlock('index.html', linksBlock);
+injectLinksBlock('category.html', linksBlock);
+console.log(`static product index: ${products.length} links injected into index.html and category.html`);
+
+const builtCategories = buildCategoryPages(products);
+for (const cat of builtCategories) {
   addUrl(
-    `${base}/category.html?cat=${cat}`,
+    cat.pageUrl,
     today,
     '\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>'
   );
 }
-for (const page of ['returns.html', 'refund.html', 'shipping.html', 'warranty.html', 'privacy.html', 'terms.html']) {
+console.log(`static category pages: ${builtCategories.map(c => `c/${c.catId}.html (${c.count})`).join(', ')}`);
+for (const page of ['about.html', 'contact.html', 'faq.html', 'returns.html', 'refund.html', 'shipping.html', 'warranty.html', 'privacy.html', 'terms.html']) {
   addUrl(`${base}/${page}`, today);
 }
 for (const meta of metas) {
@@ -457,12 +616,7 @@ const sitemap = [
 ].join('\n');
 
 fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap);
-console.log(`sitemap.xml: ${urls.length} URLs (${metas.length} active products, ${written.size} static pages)`);
-
-const linksBlock = renderAllProductsLinks(products);
-injectLinksBlock('index.html', linksBlock);
-injectLinksBlock('category.html', linksBlock);
-console.log(`static product index: ${products.length} links injected into index.html and category.html`);
+console.log(`sitemap.xml: ${urls.length} URLs (${metas.length} active products, ${written.size} static pages, ${builtCategories.length} category pages)`);
 
 // Static catalog snapshot for the storefront: one file on the CDN instead of
 // five shell queries plus a ~740KB product list from Supabase per cold visit.
