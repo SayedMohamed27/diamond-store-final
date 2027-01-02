@@ -747,6 +747,9 @@ function initCategoryDetailsPage() {
   const catDesc = q
     ? `نتائج البحث عن "${q}" في متجر Diamond Store — ${catCount} جهاز من أجهزة سوكاني المنزلية بعروض وضمان سنة.`
     : `${name} من سوكاني SOKANY في متجر Diamond Store — ${catCount || 'كل'} جهاز${catFrom ? ` بأسعار تبدأ من ${catFrom.toLocaleString('en-US')} ج.م` : ''}، ضمان سنة وشحن لكل محافظات مصر.`;
+  const catList = state.categories.length ? state.categories : DEFAULT_CATEGORIES;
+  const isKnownCat = catId === 'all' || catProducts.length > 0 || catList.some(c =>
+    c.id === catId || (c.subItems || []).some(s => (s.sCat || s.cat) === catId));
   setPageSeo({
     title: `${name}${qLabel} — Diamond Store`,
     description: catDesc,
@@ -754,7 +757,7 @@ function initCategoryDetailsPage() {
     image: 'assets/og-image.jpg',
     imageAlt: `${name} — أجهزة سوكاني من متجر Diamond Store`,
     type: 'website',
-    robots: q ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1',
+    robots: q || !isKnownCat ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1',
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
