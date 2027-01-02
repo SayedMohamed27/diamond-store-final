@@ -30,14 +30,17 @@
     var MAP = {
       kitchen: {
         name: 'أجهزة المطبخ',
+        href: 'c/kitchen.html',
         desc: 'خلاطات، كبات، عجانات، قلايات هوائية، ساندوتش ميكر، أفران، ماكينات قهوة، غلايات وعصارات من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.'
       },
       home: {
         name: 'الأجهزة المنزلية',
+        href: 'c/home.html',
         desc: 'مكاوي بخار سيراميك وعمودية ومكانس كهربائية وأجهزة منزلية من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.'
       },
       care: {
         name: 'العناية الشخصية',
+        href: 'c/care.html',
         desc: 'مكاوي شعر سيراميك ومجففات شعر واستايلر وأجهزة العناية الشخصية من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.'
       },
       contact: {
@@ -56,7 +59,7 @@
       return;
     }
     if (!c) return;
-    var url = 'https://diamondstore-eg.com/category.html?cat=' + encodeURIComponent(cat);
+    var url = 'https://diamondstore-eg.com/' + (c.href || ('category.html?cat=' + encodeURIComponent(cat)));
     var title = c.name + ' — Diamond Store';
     document.title = title;
     head.querySelector("meta[name='description']").setAttribute('content', c.desc);
@@ -207,12 +210,19 @@
   <main class="pdp-section">
     <div class="container">
       <div id="categoryPageRoot">
+        <nav class="breadcrumb-bar" aria-label="مسار التنقل">
+          <ol class="breadcrumb-list" id="catPageBreadcrumb">
+            <li><a href="/">الرئيسية</a></li>
+            <li class="current">الأقسام</li>
+          </ol>
+        </nav>
         <div class="category-page-head">
           <span class="section-kicker">Diamond Store</span>
           <h1 class="section-title" id="catPageTitle">القسم</h1>
           <script>if (window.__CAT_PRELOAD__) document.getElementById('catPageTitle').textContent = window.__CAT_PRELOAD__.name;</script>
           <p class="cat-page-count" id="catPageCount"></p>
           <p class="cat-price-range-note" id="catPriceRangeNote"></p>
+          <p class="cat-page-intro" id="catPageIntro"></p>
         </div>
 
         <div class="category-filter-bar">
@@ -246,7 +256,7 @@
           </button>
         </div>
 
-        <div class="products-grid" id="categoryProductsGrid"></div>
+        <div class="products-grid" id="categoryProductsGrid"><!-- CAT:STATIC:START --><!-- CAT:STATIC:END --></div>
         <div class="load-more-holder" id="catLoadMoreWrap"></div>
       </div>
     </div>
@@ -664,9 +674,9 @@
           </ul>
           <h2>أقسام المتجر</h2>
           <ul class="seo-all-list">
-            <li><a href="https://diamondstore-eg.com/category.html?cat=kitchen">أجهزة المطبخ</a></li>
-            <li><a href="https://diamondstore-eg.com/category.html?cat=home">الأجهزة المنزلية</a></li>
-            <li><a href="https://diamondstore-eg.com/category.html?cat=care">العناية الشخصية</a></li>
+            <li><a href="https://diamondstore-eg.com/c/kitchen.html">أجهزة المطبخ</a></li>
+            <li><a href="https://diamondstore-eg.com/c/home.html">الأجهزة المنزلية</a></li>
+            <li><a href="https://diamondstore-eg.com/c/care.html">العناية الشخصية</a></li>
           </ul>
         </nav>
       </details>

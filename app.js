@@ -20,6 +20,17 @@ function readJSONStorage(key, fallback) {
 // ============================================================================
 const SEO_SITE_URL = 'https://diamondstore-eg.com/';
 const SEO_OG_IMAGE = SEO_SITE_URL + 'assets/og-image.jpg';
+const STATIC_CATEGORY_SLUGS = { kitchen: 'c/kitchen.html', home: 'c/home.html', care: 'c/care.html' };
+function categoryHref(catId) {
+  return STATIC_CATEGORY_SLUGS[catId] || ('category.html?cat=' + encodeURIComponent(catId || 'all'));
+}
+function categoryCanonicalUrl(catId) {
+  return catId === 'all' ? SEO_SITE_URL + 'category.html' : SEO_SITE_URL + categoryHref(catId);
+}
+function productPath(id) {
+  const product = (state.products || []).find(x => String(x.id) === String(id));
+  return productPageUrl(product || { id }).replace(SEO_SITE_URL, '');
+}
 
 function seoAbsoluteUrl(value) {
   const raw = String(value || '').trim();
@@ -709,7 +720,7 @@ function initCategoryDetailsPage() {
   if (!root) return;
 
   const params = new URLSearchParams(window.location.search);
-  const catId = params.get('cat') || 'all';
+  const catId = root.dataset.cat || params.get('cat') || 'all';
   const q = (params.get('q') || '').trim();
   state.activeCategory = catId;
   state.searchQuery = q;
@@ -739,9 +750,9 @@ function initCategoryDetailsPage() {
   state.catVisibleCount = 16;
 
   // Per-category SEO: the query string makes each category its own indexable URL.
-  const catUrl = catId === 'all'
-    ? SEO_SITE_URL + 'category.html'
-    : SEO_SITE_URL + 'category.html?cat=' + encodeURIComponent(catId);
+  const catUrl = q
+    ? SEO_SITE_URL + 'category.html?cat=' + encodeURIComponent(catId) + '&q=' + encodeURIComponent(q)
+    : categoryCanonicalUrl(catId);
   const catCount = catProducts.length;
   const catFrom = prices.length ? Math.floor(Math.min(...prices)) : 0;
   const catDesc = q
@@ -784,7 +795,7 @@ function initCategoryDetailsPage() {
           'itemListElement': catProducts.slice(0, 20).map((p, i) => ({
             '@type': 'ListItem',
             'position': i + 1,
-            'url': SEO_SITE_URL + 'product.html?id=' + encodeURIComponent(p.id),
+            'url': SEO_SITE_URL + 'p/' + encodeURIComponent(p.id) + '.html',
             'name': p.name
           }))
         }] : [])
@@ -909,7 +920,7 @@ function renderCategoryPageGrid() {
             ? `القسم «${escapeHTML(String(state.activeCategory))}» مش متاح حاليًا — تصفّح أقسامنا المتاحة:`
             : 'القسم ده مش موجود — تصفّح أقسامنا المتاحة:'}</p>
           <div class="catalog-empty-links" style="display:flex; gap:0.6rem; flex-wrap:wrap; justify-content:center;">
-            ${knownCats.map(cat => `<a class="btn btn-outline-gold" href="category.html?cat=${encodeURIComponent(cat.id)}">${escapeHTML(cat.name || cat.id)}</a>`).join('')}
+            ${knownCats.map(cat => `<a class="btn btn-outline-gold" href="${categoryHref(cat.id)}">${escapeHTML(cat.name || cat.id)}</a>`).join('')}
           </div>
           <a class="btn btn-outline-gold" href="/">الرئيسية</a>
         </div>`;
@@ -2492,7 +2503,7 @@ window.goToHeroSlide = function(idx) {
 // ==================== NAVIGATION TO DEDICATED PRODUCT PAGE ====================
 window.openProductPage = function(productId) {
   if (!productId) return;
-  window.location.href = `product.html?id=${encodeURIComponent(productId)}`;
+  window.location.href = productPath(productId);
 };
 
 // ==================== CATEGORIES VISUAL GRID & TOP DROPDOWN MENUS ====================
@@ -2691,7 +2702,7 @@ function buildCategoryDropdownInnerHTML(cat) {
     ? `onclick="handleContactCategoryAction('info'); event.stopPropagation();"`
     : (isHomePage
         ? `onclick="filterBySubCategory('${escapeHTML(cat.id)}', ''); event.stopPropagation();"`
-        : `onclick="window.location.href='${cat.id === 'contact' ? `/?cat=contact#catalogSection` : `category.html?cat=${encodeURIComponent(cat.id)}`}'"`);
+        : `onclick="window.location.href='${cat.id === 'contact' ? `/?cat=contact#catalogSection` : categoryHref(cat.id)}'"`);
 
   return `
     <div class="cat-dropdown-panel" id="catDropdownPanelCard">
@@ -2777,7 +2788,7 @@ window.handleHeaderCategoryClick = function(evt, catId, liEl) {
     handleContactCategoryAction('info');
     return false;
   }
-  window.location.href = `category.html?cat=${encodeURIComponent(catId)}`;
+  window.location.href = categoryHref(catId);
   return false;
 };
 
@@ -3056,7 +3067,7 @@ window.selectCategory = function(catId, scroll = false) {
     handleContactCategoryAction('info');
     return;
   }
-  window.location.href = `category.html?cat=${encodeURIComponent(catId)}`;
+  window.location.href = categoryHref(catId);
 };
 
 // ==================== SMART ARABIC SEARCH & CATALOG FILTER ====================
@@ -3384,7 +3395,7 @@ function renderLiveSearchDropdown(rawQuery) {
       <span style="color:var(--brand-dark);">شحن مجاني + ضمان سنة</span>
     </div>
     ${matched.slice(0, 8).map(p => `
-      <a href="product.html?id=${encodeURIComponent(p.id)}" class="search-live-item">
+      <a href="${productPath(p.id)}" class="search-live-item">
         <img ${getSafeImageAttr(p)} />
         <div class="search-live-info">
           <div class="search-live-title">${escapeHTML(p.name)}</div>
@@ -3736,9 +3747,9 @@ async function initProductDetailsPage() {
           <a href="/#contactSection" class="btn-outline">تواصل معنا</a>
         </div>
         <div class="pdp-notfound-cats">
-          <a href="category.html?cat=kitchen"><i class="fa-solid fa-utensils"></i> أجهزة المطبخ</a>
-          <a href="category.html?cat=home"><i class="fa-solid fa-house"></i> الأجهزة المنزلية</a>
-          <a href="category.html?cat=care"><i class="fa-solid fa-sparkles"></i> العناية الشخصية</a>
+          <a href="${categoryHref('kitchen')}"><i class="fa-solid fa-utensils"></i> أجهزة المطبخ</a>
+          <a href="${categoryHref('home')}"><i class="fa-solid fa-house"></i> الأجهزة المنزلية</a>
+          <a href="${categoryHref('care')}"><i class="fa-solid fa-sparkles"></i> العناية الشخصية</a>
         </div>
       </div>`;
     const relGrid = document.getElementById('relatedProductsGrid');
@@ -3746,7 +3757,7 @@ async function initProductDetailsPage() {
     if (relGrid) {
       const suggestions = state.products.filter(p => isProductAvailable(p)).slice(0, 4);
       relGrid.innerHTML = suggestions.map(p => `
-        <a class="pdp-notfound-suggestion" href="product.html?id=${encodeURIComponent(p.id)}">
+        <a class="pdp-notfound-suggestion" href="${productPath(p.id)}">
           <img src="${escapeHTML(webpAssetUrl(p.image) || 'assets/products/placeholder.webp')}" alt="${escapeHTML(normalizeDigits(p.name))}" loading="lazy" />
           <span>${escapeHTML(normalizeDigits(p.name))}</span>
           <strong>${formatEGP(p.price)}</strong>
@@ -3781,7 +3792,7 @@ async function initProductDetailsPage() {
   const bcName = document.getElementById('bcProductName');
   if (bcCat) {
     bcCat.textContent = product.categoryLabel;
-    bcCat.href = `category.html?cat=${encodeURIComponent(product.category)}`;
+    bcCat.href = categoryHref(product.category);
   }
   if (bcName) bcName.textContent = normalizeDigits(product.name);
 
@@ -3937,7 +3948,7 @@ async function initProductDetailsPage() {
               '@type': 'ListItem',
               'position': 2,
               'name': product.categoryLabel || 'الأقسام',
-              'item': SEO_SITE_URL + 'category.html?cat=' + encodeURIComponent(product.category || 'all')
+              'item': SEO_SITE_URL + (product.category ? categoryHref(product.category) : 'category.html')
             },
             { '@type': 'ListItem', 'position': 3, 'name': normalizeDigits(product.name), 'item': pdpUrl }
           ]
