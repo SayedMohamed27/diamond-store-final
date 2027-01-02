@@ -6,13 +6,13 @@
 
 :root {
   --brand: #F97316;
-  --brand-dark: #EA580C;
-  --brand-solid: #EA580C;
+  --brand-dark: #9A3412;
+  --brand-solid: #C2410C;
   --brand-strong: #F97316;
   --brand-light: #FB923C;
   --brand-soft: #FFF1E6;
   --brand-tint: #FED7AA;
-  --brand-text: #C2410C;
+  --brand-text: #9A3412;
   --brand-glow: rgba(249, 115, 22, 0.22);
   --on-brand: #ffffff;
   --accent-gold: #FDBA74;
@@ -384,7 +384,7 @@ body {
 .tool-btn.cart-trigger {
   background: var(--brand-solid);
   border-color: var(--brand);
-  color: #1f1710;
+  color: #ffffff;
   padding: 0 18px;
   box-shadow: 0 8px 20px var(--brand-glow);
 }
@@ -433,13 +433,13 @@ body {
 }
 
 .tool-btn.cart-trigger i {
-  color: #1f1710;
+  color: #ffffff;
 }
 
 .tool-btn.cart-trigger:hover {
   background: var(--brand-dark);
   border-color: var(--brand-dark);
-  color: #1f1710;
+  color: #ffffff;
 }
 
 .count-pill {
@@ -742,7 +742,7 @@ body {
 }
 
 .btn-brand {
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-solid) 55%, var(--brand-dark) 100%);
+  background: linear-gradient(135deg, var(--brand-solid) 0%, var(--brand-solid) 55%, var(--brand-dark) 100%);
   color: var(--on-brand);
   border: none;
   padding: 14px 28px;
@@ -764,7 +764,7 @@ body {
   background-position: 100% 0;
   background-image:
     linear-gradient(120deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.3) 50%, rgba(255, 255, 255, 0) 62%),
-    linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+    linear-gradient(135deg, var(--brand-solid) 0%, var(--brand-dark) 100%);
   transition: all 0.3s var(--ease-spring), background-position 0.7s var(--ease-out-expo);
 }
 
@@ -2843,6 +2843,21 @@ body {
   font-weight: 800;
 }
 
+/* On phones the product name is longer than the row: wrap it instead of cutting it off */
+@media (max-width: 640px) {
+  .breadcrumb-list {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 4px;
+  }
+
+  .breadcrumb-list .current {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
 .pdp-section {
   padding: 38px 0 60px;
 }
@@ -3873,7 +3888,7 @@ body {
 }
 
 .pdp-btn-add-cart {
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-solid) 55%, var(--brand-dark) 100%);
+  background: linear-gradient(135deg, var(--brand-solid) 0%, var(--brand-solid) 55%, var(--brand-dark) 100%);
   color: var(--on-brand);
   box-shadow: 0 12px 26px var(--brand-glow);
 }
@@ -9140,7 +9155,7 @@ a.egy-prod-tag:focus-visible {
 
 /* --- A. Warm Lighter Orange Background Behind Top Bar, Header & 3D Hero Showcase --- */
 .top-utility-bar {
-  background: linear-gradient(90deg, #EA580C 0%, #F97316 50%, #EA580C 100%) !important;
+  background: linear-gradient(90deg, #9A3412 0%, #C2410C 50%, #9A3412 100%) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.28) !important;
   color: var(--on-brand) !important;
   box-shadow: 0 4px 16px rgba(249, 115, 22, 0.2);

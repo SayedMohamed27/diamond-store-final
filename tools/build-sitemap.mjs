@@ -216,8 +216,11 @@ function productMeta(p, aggregate = null) {
   const short = desc || productFallbackDescription(p);
   const warranty = String(p.warranty || '').trim();
   const shipping = String(p.shipping || '').trim();
+  const priceLine = price > 0
+    ? `${name} بسعر ${price.toLocaleString('en-US')} ج.م${oldPrice > price ? ` بدل ${oldPrice.toLocaleString('en-US')}` : ''}`
+    : `${name} — السعر عند الطلب`;
   const metaDesc = clipMetaDescription([
-    `${name} بسعر ${price.toLocaleString('en-US')} ج.م${oldPrice > price ? ` بدل ${oldPrice.toLocaleString('en-US')}` : ''}`,
+    priceLine,
     short,
     warranty,
     shipping
@@ -302,8 +305,10 @@ function productMeta(p, aggregate = null) {
     `  <meta name="twitter:title" content="${escapeHtml(title)}" />`,
     `  <meta name="twitter:description" content="${escapeHtml(metaDesc)}" />`,
     `  <meta name="twitter:image" content="${escapeHtml(image)}" />`,
-    `  <meta property="product:price:amount" content="${price}" />`,
-    '  <meta property="product:price:currency" content="EGP" />',
+    ...(price > 0
+      ? [`  <meta property="product:price:amount" content="${price}" />`,
+         '  <meta property="product:price:currency" content="EGP" />']
+      : []),
     '  <script type="application/ld+json" id="seoStructuredData">',
     JSON.stringify(jsonLd, null, 2),
     '  </script>',
@@ -402,8 +407,8 @@ function renderStaticProductBody(p, related) {
     `              <h1 class="pdp-title" itemprop="name">${escapeHtml(name)}</h1>`,
     '              <div class="pdp-price-box">',
     '                <div>',
-    `                  <div class="pdp-price-current">${price.toLocaleString('en-US')} <small>ج.م</small></div>`,
-    ...(oldPrice > price ? [`                  <div class="pdp-price-old">${oldPrice.toLocaleString('en-US')} ج.م</div>`] : []),
+    `                  <div class="pdp-price-current">${price > 0 ? `${price.toLocaleString('en-US')} <small>ج.م</small>` : 'السعر عند الطلب'}</div>`,
+    ...(price > 0 && oldPrice > price ? [`                  <div class="pdp-price-old">${oldPrice.toLocaleString('en-US')} ج.م</div>`] : []),
     '                </div>',
     '              </div>',
     ...(paragraphs.length
@@ -498,7 +503,7 @@ function renderStaticCategoryCard(p) {
   const price = Number(p.price) || 0;
   const oldPrice = Number(p.old_price) || 0;
   const href = escapeHtml(productHref(p.id));
-  const discount = oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+  const discount = price > 0 && oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
   const model = normalizeDigits(p.model || '');
   const specBits = [p.wattage, p.capacity].filter(Boolean).map(normalizeDigits).join(' • ');
   const desc = sanitizeDescription(p.short_desc || '').replace(/\s+/g, ' ').trim();
@@ -519,8 +524,8 @@ function renderStaticCategoryCard(p) {
     ...(desc ? [`              <p class="card-desc">${escapeHtml(desc.slice(0, 110))}</p>`] : []),
     '              <div class="card-footer-row">',
     '                <div class="price-col">',
-    ...(oldPrice > price ? [`                  <span class="price-was">${oldPrice.toLocaleString('en-US')} ج.م</span>`] : []),
-    `                  <span class="price-now">${price.toLocaleString('en-US')} <small>ج.م</small></span>`,
+    ...(price > 0 && oldPrice > price ? [`                  <span class="price-was">${oldPrice.toLocaleString('en-US')} ج.م</span>`] : []),
+    `                  <span class="price-now">${price > 0 ? `${price.toLocaleString('en-US')} <small>ج.م</small>` : 'السعر عند الطلب'}</span>`,
     '                </div>',
     '              </div>',
     '            </article>'
