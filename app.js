@@ -903,6 +903,18 @@ function initCategoryDetailsPage() {
     });
   }
 
+  // One delegated click handler on the persistent wrap: re-renders replace the
+  // button element, but clicks keep working through the wrap itself.
+  const loadMoreWrap = document.getElementById('catLoadMoreWrap');
+  if (loadMoreWrap && !loadMoreWrap.dataset.catDelegated) {
+    loadMoreWrap.dataset.catDelegated = '1';
+    loadMoreWrap.addEventListener('click', (event) => {
+      if (!event.target.closest('#catLoadMoreBtn')) return;
+      state.catVisibleCount += CATALOG_PAGE_SIZE;
+      renderCategoryPageGrid();
+    });
+  }
+
   renderCategoryPageGrid();
   initScrollReveal();
 }
@@ -911,47 +923,32 @@ function renderCategoryPageGrid() {
   const grid = document.getElementById('categoryProductsGrid');
   if (!grid) return;
 
-  if (state.catalogLoading) {
-    const loadingCount = document.getElementById('catPageCount');
-    if (loadingCount) loadingCount.textContent = '';
-    const loadingRange = document.getElementById('catPriceRangeNote');
-    if (loadingRange) loadingRange.textContent = '';
-    renderCatalogSkeleton('categoryProductsGrid');
-    const loadingMore = document.getElementById('catLoadMoreWrap');
-    if (loadingMore) loadingMore.innerHTML = '';
-    return;
-  }
-
-  // The static HTML ships the whole grid pre-rendered; trim it client-side to
-  // the first slice and reveal more through the existing load-more flow.
+  // The static HTML ships the whole grid pre-rendered. While the visitor has
+  // not touched any filter, keep that baked grid in charge — even while the
+  // catalogue is still loading — instead of wiping it with a skeleton: hide
+  // cards past the visible count on the baked order itself. Re-renders never
+  // rebuild the button, so clicks stay stable.
   const staticCards = grid.querySelectorAll(':scope > article[data-product-id]');
   const bakedCount = staticCards.length;
-  const bakedIds = Array.from(staticCards, el => el.dataset.productId);
-  const currentList = getFilteredProducts();
-  const currentIds = currentList.map(p => p.id);
-  const matchesBaked = (
-    bakedCount > 0 &&
-    currentIds.length === bakedCount &&
+  const filtersAtDefault = (
     !state.catGridDirty &&
-    bakedIds.every((id, i) => currentIds[i] === id)
+    !String(state.searchQuery || '').trim() &&
+    !state.subLabel &&
+    state.sortBy !== 'price-asc' && state.sortBy !== 'price-desc' &&
+    state.sortBy !== 'rating' && state.sortBy !== 'name-asc' &&
+    state.sortBy !== 'discount' && state.sortBy !== 'newest' &&
+    Number(state.minPrice) <= Number(state.priceFloor || 0) &&
+    Number(state.maxPrice) >= Number(state.priceCeiling || 0)
   );
-  state.categoryPageList = currentIds;
-  if (matchesBaked) {
-    if (state.catVisibleCount < bakedCount) {
-      staticCards.forEach((el, i) => { if (i >= state.catVisibleCount) el.remove(); });
-      const more = document.getElementById('catLoadMoreWrap');
-      if (more) {
-        const rest = bakedCount - state.catVisibleCount;
-        more.innerHTML = `<button type="button" class="btn btn-outline-gold" id="catLoadMoreBtn">عرض المزيد (${rest.toLocaleString('ar-EG')} منتج)</button><div id="catLoadMoreSentinel" style="height:1px;"></div>`;
-        const reveal = () => {
-          state.catVisibleCount = Math.min(bakedCount, state.catVisibleCount + CATALOG_PAGE_SIZE);
-          state.catGridDirty = true;
-          renderCategoryPageGrid();
-        };
-        const btn = document.getElementById('catLoadMoreBtn');
-        if (btn) btn.addEventListener('click', reveal);
-        observeLoadMore(document.getElementById('catLoadMoreSentinel'), reveal);
-      }
+  if (bakedCount > 0 && filtersAtDefault) {
+    state.categoryPageList = Array.from(staticCards, el => el.dataset.productId);
+    staticCards.forEach((el, i) => { el.hidden = i >= state.catVisibleCount; });
+    const more = document.getElementById('catLoadMoreWrap');
+    if (more) {
+      const rest = bakedCount - Math.min(state.catVisibleCount, bakedCount);
+      more.innerHTML = rest > 0
+        ? `<button type="button" class="btn btn-outline-gold" id="catLoadMoreBtn">عرض المزيد (${rest.toLocaleString('ar-EG')} منتج)</button>`
+        : '';
     }
     return;
   }
