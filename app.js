@@ -176,16 +176,50 @@ function valueWithUnit(value, unit) {
   return raw;
 }
 
-// عنوان صفحة المنتج: اسم + موديل/قدرة/سعة + ضمان، بدل الاسم المختصر بس.
-function productSeoTitle(product, storeName) {
-  const base = normalizeDigits(product.name).trim();
-  const bits = [];
+function clipWords(text, max) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return (space > max * 0.5 ? cut.slice(0, space) : cut).replace(/[\s—–\-،,:;.]+$/u, '');
+}
+
+// عنوان صفحة المنتج: الكلمات المفتاحية أولاً ثم كود الموديل، وبحد 60 حرفًا
+// لأن ما بعده يُقتطع في نتائج البحث. اسم المتجر لا يُضاف (جوجل يضيفه بنفسه).
+// نفس المنطق في tools/build-sitemap.mjs حتى تتطابق الصفحة الثابتة مع المحرّك.
+function productSeoTitle(product) {
+  const TITLE_MAX = 60;
+  const TITLE_WARRANTY = ' | ضمان سنة';
+  const name = normalizeDigits(product.name).replace(/\s+/g, ' ').replace(/موديل(?=[A-Za-z0-9])/g, 'موديل ').trim();
+  const code = normalizeDigits(product.model || '').replace(/\s+/g, ' ').trim();
+  let head = name;
+  const leadingCode = head.match(/^([A-Za-z0-9][A-Za-z0-9-]{2,})\s+(.+)$/);
+  if (leadingCode) head = `${leadingCode[2]} ${leadingCode[1]}`;
+  if (head.length > TITLE_MAX) {
+    const withoutModelWord = head.replace(/\s*موديل\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (withoutModelWord.length < head.length) head = withoutModelWord;
+  }
+  if (head.length > TITLE_MAX) {
+    if (code && head.endsWith(code)) {
+      const prefix = head.slice(0, head.length - code.length);
+      head = `${clipWords(prefix, TITLE_MAX - code.length - 1)} ${code}`;
+    } else {
+      head = clipWords(head, TITLE_MAX);
+    }
+  }
+  if (head.length + TITLE_WARRANTY.length <= TITLE_MAX) head += TITLE_WARRANTY;
+  return head;
+}
+
+function productFallbackDescription(product) {
+  const name = normalizeDigits(product.name).replace(/\s+/g, ' ').trim();
   const watt = valueWithUnit(product.wattage, 'وات');
   const capacity = valueWithUnit(product.capacity, 'لتر');
-  if (watt && !/وات/.test(base)) bits.push(watt);
-  if (capacity && !/(لتر|مل)/.test(base)) bits.push(capacity);
-  const head = bits.length ? `${base} — ${bits.join(' • ')}` : base;
-  return `${head} | ضمان سنة | ${storeName}`;
+  const bits = [];
+  if (watt && !/وات/.test(name)) bits.push(`بقدرة ${watt}`);
+  if (capacity && !/(لتر|مل)/.test(name)) bits.push(`سعة ${capacity}`);
+  const specs = bits.length ? ` ${bits.join(' و')}` : '';
+  return `${name}${specs} من سوكاني SOKANY — جهاز أصلي بضمان سنة وشحن لكل محافظات مصر.`;
 }
 
 // Last rung of the image chain: an inline neutral tile, so a dead external
@@ -3863,33 +3897,24 @@ async function initProductDetailsPage() {
   const pdpPrice = Number(product.price) || 0;
   const pdpOldPrice = Number(product.oldPrice) || 0;
   // Real copy from the catalogue row (short_desc) beats a generated filler line.
-  const pdpDesc = typeof sanitizeDescription === 'function'
-    ? sanitizeDescription(product.shortDesc || product.description || '').slice(0, 200)
-    : String(product.shortDesc || product.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-  const pdpShort = pdpDesc || `${product.categoryLabel ? product.categoryLabel + ' — ' : ''}جهاز سوكاني SOKANY بمواصفات كاملة وضمان سنة من شركة المغربي.`;
+  const pdpRawDesc = typeof sanitizeDescription === 'function'
+    ? sanitizeDescription(product.shortDesc || product.description || '')
+    : String(product.shortDesc || product.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const pdpDesc = clipWords(pdpRawDesc, 200);
+  const pdpShort = pdpDesc || productFallbackDescription(product);
   const pdpWarranty = String(product.warranty || '').trim();
   const pdpShipping = String(product.shipping || '').trim();
-  const pdpMetaDesc = (() => {
-    const full = [
-      `${normalizeDigits(product.name)} بسعر ${pdpPrice.toLocaleString('en-US')} ج.م${pdpOldPrice > pdpPrice ? ` بدل ${pdpOldPrice.toLocaleString('en-US')}` : ''}`,
-      pdpShort,
-      pdpWarranty,
-      pdpShipping
-    ].filter(Boolean).join(' — ').replace(/\s+/g, ' ').trim();
-    const max = 160;
-    if (full.length <= max) return full;
-    const cut = full.slice(0, max - 1);
-    const space = cut.lastIndexOf(' ');
-    const base = (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s—–\-،,:;.]+$/u, '');
-    return base + '…';
-  })();
-  // The rating and count the catalogue shows are the real ones; only fall back
-  // to locally rendered reviews when the row carries none.
-  const pdpRating = Number(product.rating) || 0;
-  const pdpReviews = Number(product.reviewsCount) || 0;
-  const pdpAggregate = pdpReviews > 0 && pdpRating > 0
-    ? { ratingValue: pdpRating, reviewCount: pdpReviews }
-    : (reviewSummary.count > 0 ? { ratingValue: reviewSummary.rating, reviewCount: reviewSummary.count } : null);
+  const pdpMetaDesc = clipWords([
+    `${normalizeDigits(product.name)} بسعر ${pdpPrice.toLocaleString('en-US')} ج.م${pdpOldPrice > pdpPrice ? ` بدل ${pdpOldPrice.toLocaleString('en-US')}` : ''}`,
+    pdpShort,
+    pdpWarranty,
+    pdpShipping
+  ].filter(Boolean).join(' — '), 160);
+  // التقييم في البيانات المنظمة من التقييمات المنشورة فقط (نفس reviewSummary
+  // المعروض على الصفحة)، وليس من قيم rating/reviews_count الافتراضية في الجدول.
+  const pdpAggregate = reviewSummary.count > 0
+    ? { ratingValue: reviewSummary.rating, reviewCount: reviewSummary.count }
+    : null;
   const pdpSpecs = [
     product.wattage ? { '@type': 'PropertyValue', 'name': 'القدرة', 'value': String(product.wattage) } : null,
     product.capacity ? { '@type': 'PropertyValue', 'name': 'السعة', 'value': String(product.capacity) } : null,

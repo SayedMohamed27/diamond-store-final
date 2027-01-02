@@ -108,15 +108,39 @@ function valueWithUnit(value, unit) {
   return `${text} ${unit}`;
 }
 
+const TITLE_MAX = 60;
+const TITLE_WARRANTY = ' | ضمان سنة';
+
+function clipWords(text, max) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return (space > max * 0.5 ? cut.slice(0, space) : cut).replace(/[\s—–\-،,:;.]+$/u, '');
+}
+
+// Keyword first, model code kept, no store-name suffix: a title over ~60
+// characters is cut in the results page, so every character has to work.
 function productSeoTitle(p) {
-  const name = normalizeDigits(p.name).trim();
-  const bits = [];
-  const watt = valueWithUnit(p.wattage, 'وات');
-  const capacity = valueWithUnit(p.capacity, 'لتر');
-  if (watt && !/وات/.test(name)) bits.push(watt);
-  if (capacity && !/(لتر|مل)/.test(name)) bits.push(capacity);
-  const head = bits.length ? `${name} — ${bits.join(' • ')}` : name;
-  return `${head} | ضمان سنة | Diamond Store`;
+  const name = normalizeDigits(p.name).replace(/\s+/g, ' ').replace(/موديل(?=[A-Za-z0-9])/g, 'موديل ').trim();
+  const code = normalizeDigits(p.model || '').replace(/\s+/g, ' ').trim();
+  let head = name;
+  const leadingCode = head.match(/^([A-Za-z0-9][A-Za-z0-9-]{2,})\s+(.+)$/);
+  if (leadingCode) head = `${leadingCode[2]} ${leadingCode[1]}`;
+  if (head.length > TITLE_MAX) {
+    const withoutModelWord = head.replace(/\s*موديل\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (withoutModelWord.length < head.length) head = withoutModelWord;
+  }
+  if (head.length > TITLE_MAX) {
+    if (code && head.endsWith(code)) {
+      const prefix = head.slice(0, head.length - code.length);
+      head = `${clipWords(prefix, TITLE_MAX - code.length - 1)} ${code}`;
+    } else {
+      head = clipWords(head, TITLE_MAX);
+    }
+  }
+  if (head.length + TITLE_WARRANTY.length <= TITLE_MAX) head += TITLE_WARRANTY;
+  return head;
 }
 
 function cleanGallery(p) {
@@ -127,23 +151,69 @@ function cleanGallery(p) {
 }
 
 function clipMetaDescription(text, max = 160) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= max) return clean;
-  const cut = clean.slice(0, max - 1);
-  const space = cut.lastIndexOf(' ');
-  const base = (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s—–\-،,:;.]+$/u, '');
-  return base + '…';
+  return clipWords(text, max);
 }
 
-function productMeta(p) {
+function productFallbackDescription(p) {
+  const name = normalizeDigits(p.name).replace(/\s+/g, ' ').trim();
+  const watt = valueWithUnit(p.wattage, 'وات');
+  const capacity = valueWithUnit(p.capacity, 'لتر');
+  const bits = [];
+  if (watt && !/وات/.test(name)) bits.push(`بقدرة ${watt}`);
+  if (capacity && !/(لتر|مل)/.test(name)) bits.push(`سعة ${capacity}`);
+  const specs = bits.length ? ` ${bits.join(' و')}` : '';
+  return `${name}${specs} من سوكاني SOKANY — جهاز أصلي بضمان سنة وشحن لكل محافظات مصر.`;
+}
+
+function reviewTagKey(value) {
+  return String(value || '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[×xX]/g, 'x')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+// Ratings in the products table are seeded defaults (the same 4.5 and 10 for
+// almost every row). Structured data may only carry ratings that published
+// customer reviews back up, so aggregates come from customer_reviews alone.
+function buildReviewAggregates(rows) {
+  const map = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r || Number(r.rating) <= 0) continue;
+    const key = reviewTagKey(r.product_tag);
+    if (!key) continue;
+    const entry = map.get(key) || { sum: 0, count: 0 };
+    entry.sum += Number(r.rating);
+    entry.count += 1;
+    map.set(key, entry);
+  }
+  return map;
+}
+
+function aggregateForProduct(p, map) {
+  let entry = map.get(reviewTagKey(p.name));
+  if (!entry && p.model) {
+    const modelKey = reviewTagKey(p.model);
+    for (const [tag, value] of map) {
+      if (modelKey && tag.includes(modelKey)) { entry = value; break; }
+    }
+  }
+  if (!entry || !entry.count) return null;
+  return { ratingValue: Math.round((entry.sum / entry.count) * 10) / 10, reviewCount: entry.count };
+}
+
+function productMeta(p, aggregate = null) {
   const id = String(p.id);
   const staticUrl = `${base}/p/${encodeURIComponent(id)}.html`;
   const name = normalizeDigits(p.name);
   const price = Number(p.price) || 0;
   const oldPrice = Number(p.old_price) || 0;
-  const desc = sanitizeDescription(p.short_desc || '').slice(0, 200);
+  const desc = clipWords(sanitizeDescription(p.short_desc || ''), 200);
   const categoryLabel = p.category_label || '';
-  const short = desc || `${categoryLabel ? categoryLabel + ' — ' : ''}جهاز سوكاني SOKANY بمواصفات كاملة وضمان سنة من شركة المغربي.`;
+  const short = desc || productFallbackDescription(p);
   const warranty = String(p.warranty || '').trim();
   const shipping = String(p.shipping || '').trim();
   const metaDesc = clipMetaDescription([
@@ -155,8 +225,6 @@ function productMeta(p) {
   const gallery = cleanGallery(p).map(webpAssetUrl);
   const image = absoluteUrl(gallery[0] || p.image);
   const imageAlt = name;
-  const rating = Number(p.rating) || 0;
-  const reviews = Number(p.reviews_count) || 0;
   const specs = [
     p.wattage ? { '@type': 'PropertyValue', 'name': 'القدرة', 'value': String(p.wattage) } : null,
     p.capacity ? { '@type': 'PropertyValue', 'name': 'السعة', 'value': String(p.capacity) } : null,
@@ -177,19 +245,23 @@ function productMeta(p) {
         'category': categoryLabel || p.category || '',
         'url': staticUrl,
         ...(specs.length ? { 'additionalProperty': specs } : {}),
-        ...(reviews > 0 && rating > 0
-          ? { 'aggregateRating': { '@type': 'AggregateRating', 'ratingValue': rating, 'reviewCount': reviews } }
+        ...(aggregate
+          ? { 'aggregateRating': { '@type': 'AggregateRating', 'ratingValue': aggregate.ratingValue, 'reviewCount': aggregate.reviewCount, 'bestRating': 5, 'worstRating': 1 } }
           : {}),
-        'offers': {
-          '@type': 'Offer',
-          'url': staticUrl,
-          'priceCurrency': 'EGP',
-          'price': String(price),
-          'availability': p.in_stock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
-          'itemCondition': 'https://schema.org/NewCondition',
-          'priceValidUntil': priceValidUntil,
-          'seller': { '@type': 'Organization', 'name': 'Diamond Store' }
-        }
+        ...(price > 0
+          ? {
+              'offers': {
+                '@type': 'Offer',
+                'url': staticUrl,
+                'priceCurrency': 'EGP',
+                'price': String(price),
+                'availability': p.in_stock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+                'itemCondition': 'https://schema.org/NewCondition',
+                'priceValidUntil': priceValidUntil,
+                'seller': { '@type': 'Organization', 'name': 'Diamond Store' }
+              }
+            }
+          : {})
       },
       {
         '@type': 'BreadcrumbList',
@@ -260,16 +332,19 @@ const CATEGORY_ORDER = ['kitchen', 'home', 'care'];
 const CATEGORY_META = {
   kitchen: {
     name: 'أجهزة المطبخ',
+    title: 'أجهزة المطبخ من سوكاني SOKANY | ضمان سنة وشحن لكل مصر',
     desc: 'خلاطات، كبات، عجانات، قلايات هوائية، ساندوتش ميكر، أفران، ماكينات قهوة، غلايات وعصارات من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.',
     intro: 'تشكيلة أجهزة المطبخ من سوكاني SOKANY في متجر Diamond Store: خلاطات وكبات وعجانات وقلايات هوائية وساندوتش ميكر وأفران وماكينات قهوة وغلايات وعصارات. كل الأجهزة أصلية بضمان سنة وشحن لكل محافظات مصر، والأسعار محدثة يوميًا من المتجر.'
   },
   home: {
     name: 'الأجهزة المنزلية',
+    title: 'الأجهزة المنزلية من سوكاني SOKANY | ضمان سنة وشحن لكل مصر',
     desc: 'مكاوي بخار سيراميك وعمودية ومكانس كهربائية وأجهزة منزلية من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.',
     intro: 'الأجهزة المنزلية من سوكاني SOKANY في متجر Diamond Store: مكاوي بخار سيراميك وعمودية، مكانس كهربائية، وأجهزة منزلية عملية للاستخدام اليومي. جميع المنتجات أصلية بضمان سنة وشحن لكل محافظات مصر.'
   },
   care: {
     name: 'العناية الشخصية',
+    title: 'العناية الشخصية من سوكاني SOKANY | ضمان سنة وشحن لكل مصر',
     desc: 'مكاوي شعر سيراميك ومجففات شعر واستايلر وأجهزة العناية الشخصية من سوكاني SOKANY في متجر Diamond Store — ضمان سنة وشحن لكل محافظات مصر.',
     intro: 'أجهزة العناية الشخصية من سوكاني SOKANY في متجر Diamond Store: مكاوي شعر سيراميك، مجففات شعر، استايلر وأجهزة تجميل. منتجات أصلية بضمان سنة وشحن لكل محافظات مصر.'
   }
@@ -462,7 +537,7 @@ function buildCategoryPages(products) {
     const list = products.filter(p => p.category === catId);
     if (!meta || !list.length) continue;
     const pageUrl = `${base}/c/${catId}.html`;
-    const title = `${meta.name} — Diamond Store`;
+    const title = meta.title || meta.name;
     let html = template;
     html = html.replace(/(<meta charset="[^"]+"\s*\/?>)/, '$1\n  <base href="../" />');
     html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
@@ -514,7 +589,7 @@ function buildCategoryPages(products) {
     );
     html = html.replace('<div id="categoryPageRoot">', `<div id="categoryPageRoot" data-cat="${catId}">`);
     html = html.replace(
-      '<h1 class="section-title" id="catPageTitle">القسم</h1>',
+      '<h1 class="section-title" id="catPageTitle">أقسام المتجر</h1>',
       `<h1 class="section-title" id="catPageTitle">${escapeHtml(meta.name)}</h1>`
     );
     html = html.replace(
@@ -548,6 +623,7 @@ function injectLinksBlock(file, content) {
   fs.writeFileSync(full, html.slice(0, s + start.length) + '\n' + content + '\n  ' + html.slice(e));
 }
 
+const reviewAggregates = buildReviewAggregates(await rest('customer_reviews?select=product_tag,rating&is_active=eq.true'));
 const products = (await rest('products?select=id,name,model,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,badge,short_desc,image,gallery,fallback_image,specs,features,video_url,in_stock,is_active,updated_at&is_active=eq.true&order=id&limit=2000'))
   .filter(p => p && p.is_active !== false);
 
@@ -558,7 +634,7 @@ const metas = [];
 const entries = [];
 const byCategory = new Map(CATEGORY_ORDER.map(c => [c, []]));
 for (const p of products) {
-  const meta = productMeta(p);
+  const meta = productMeta(p, aggregateForProduct(p, reviewAggregates));
   const file = `${encodeURIComponent(meta.id)}.html`;
   if (!/^[A-Za-z0-9._%-]+\.html$/.test(file)) throw new Error(`unsafe product id: ${meta.id}`);
   if (byCategory.has(p.category)) byCategory.get(p.category).push(p);
