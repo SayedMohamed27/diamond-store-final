@@ -503,7 +503,7 @@ function renderStaticCategoryCard(p) {
   const specBits = [p.wattage, p.capacity].filter(Boolean).map(normalizeDigits).join(' • ');
   const desc = sanitizeDescription(p.short_desc || '').replace(/\s+/g, ' ').trim();
   return [
-    '            <article class="product-card">',
+    '            <article class="product-card" data-product-id="' + escapeHtml(String(p.id)) + '">',
     '              <div class="card-header-row">',
     `                <span class="card-badge">${escapeHtml(p.category_label || CATEGORY_NAMES[p.category] || 'Diamond Store')}</span>`,
     ...(discount ? [`                <span class="discount-pill">خصم ${discount}%</span>`] : []),
@@ -604,10 +604,39 @@ function buildCategoryPages(products) {
       '<p class="cat-page-intro" id="catPageIntro"></p>',
       `<div class="cat-page-intro" id="catPageIntro"><p>${escapeHtml(meta.intro)}</p></div>`
     );
-    const grid = list.map(renderStaticCategoryCard).join('\n');
+    const PAGE_SIZE = 36;
+    const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    const cards = list.map(renderStaticCategoryCard);
+    // Full grid stays in the initial HTML for crawlers and no-JS visitors;
+    // continuation files serve only their slice, and JS swaps them in place.
+    const grid = cards.join('\n');
+    const pageSlices = [];
+    for (let n = 2; n <= pageCount; n += 1) {
+      pageSlices.push(
+        `<!-- CAT:PAGE:${n}:START -->\n${cards.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE).join('\n')}\n<!-- CAT:PAGE:${n}:END -->`
+      );
+    }
     html = replaceBetweenMarkers(html, '<!-- CAT:STATIC:START -->', '<!-- CAT:STATIC:END -->', '\n' + grid + '\n          ', `c/${catId}.html grid`);
+    if (pageSlices.length) {
+      html = html.replace(/(<!-- CAT:STATIC:END -->)/, `$1\n${pageSlices.join('\n')}`);
+    }
     fs.writeFileSync(path.join(outDir, `${catId}.html`), html);
-    built.push({ catId, pageUrl, count: list.length });
+    for (let n = 2; n <= pageCount; n += 1) {
+      let slice = html
+        .replace(/<!-- CAT:STATIC:START -->[\s\S]*?<!-- CAT:STATIC:END -->/, `<!-- CAT:STATIC:START -->\n${cards.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE).join('\n')}\n          <!-- CAT:STATIC:END -->`)
+        .replace(/<!-- CAT:PAGE:\d+:START -->[\s\S]*?<!-- CAT:PAGE:\d+:END -->/g, '');
+      slice = slice.replace(/(<link rel="canonical" href=")[^"]*(")/, (m, a, b) => `${a}${pageUrl}?page=${n}${b}`);
+      slice = slice.replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => `${a}${pageUrl}?page=${n}${b}`);
+      if (/name="robots"/.test(slice)) {
+        slice = slice.replace(/(<meta name="robots" content=")[^"]*(")/, (m, a, b) => `${a}noindex,follow${b}`);
+      } else {
+        slice = slice.replace(/(<meta charset="[^"]+"\s*\/?>)/, `$1\n  <meta name="robots" content="noindex,follow" />`);
+      }
+      slice = slice.replace(/(<title[^>]*>)([\s\S]*?)(<\/title>)/, (m, a, t, b) => `${a}${escapeHtml(`${meta.name} — الصفحة ${n}`)}${b}`);
+      slice = slice.replace(/(<p class="cat-page-count" id="catPageCount">)[^<]*(<\/p>)/, (m, a, b) => `${a}صفحة ${n} من ${pageCount} — ${list.length} منتج في القسم${b}`);
+      fs.writeFileSync(path.join(outDir, `${catId}-${n}.html`), slice);
+    }
+    built.push({ catId, pageUrl, count: list.length, pages: pageCount });
   }
   return built;
 }

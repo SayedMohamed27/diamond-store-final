@@ -209,8 +209,14 @@
     const at = url.indexOf(PRODUCT_MEDIA_PREFIX);
     if (at < 0) return url;
     const path = url.slice(at + PRODUCT_MEDIA_PREFIX.length).split(/[?#]/)[0];
-    const name = mediaMap[path];
+    let name = mediaMap[path];
     if (!name) return url;
+    // Compacted map: values may be the 8-char hash prefix only; the unique
+    // local file keeps "<hash>-<original name>", so rebuild it from the key.
+    if (!/[.-]/.test(name)) {
+      const base = path.split('/').pop();
+      name = `${name}-${base}`;
+    }
     const prefix = /\/p\/[^/]*$/.test(location.pathname) ? '../' : '';
     return prefix + 'assets/media/' + name;
   }
