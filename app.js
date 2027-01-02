@@ -1000,7 +1000,18 @@ function bind3DProductCards() {
 // ==================== INTERACTIVE PRODUCT EXHIBITION STAGE (3D PEDESTAL & REAL PRODUCT) ====================
 function revealHeroPending() {
   const section = document.getElementById('heroShowcaseSection');
-  if (section) section.classList.remove('hero-pending');
+  if (!section || section.dataset.revealScheduled) return;
+  section.dataset.revealScheduled = '1';
+  const fallback = section.querySelector('.hero-lcp-fallback');
+  const reveal = () => requestAnimationFrame(() => requestAnimationFrame(() => section.classList.remove('hero-pending')));
+  if (!fallback) {
+    section.classList.remove('hero-pending');
+    return;
+  }
+  // Let the static hero photo paint at least once before the live hero replaces it,
+  // so the Largest Contentful Paint always lands on that first, cached image.
+  const decoded = fallback.decode ? fallback.decode().catch(() => {}) : Promise.resolve();
+  decoded.then(reveal);
 }
 
 function initHeroShowcase() {
