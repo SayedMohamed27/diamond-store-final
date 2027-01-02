@@ -683,6 +683,60 @@ tr:hover td {
   gap: 8px;
 }
 
+.shipping-notify-bar {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  width: min(560px, calc(100vw - 24px));
+  background: #fff;
+  border: 1px solid var(--border);
+  border-right: 4px solid #15803D;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  padding: 12px 14px;
+  font-size: 0.85rem;
+}
+
+.shipping-notify-head {
+  font-weight: 800;
+  color: #15803D;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shipping-notify-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.shipping-notify-item a {
+  background: #15803D;
+  color: #fff;
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.shipping-notify-item button {
+  margin-right: auto;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
 .admin-toast {
   background: #1E1B18;
   color: #fff;
