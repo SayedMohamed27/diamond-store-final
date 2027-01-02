@@ -250,6 +250,7 @@
 
       // Initial data fetch
       await loadAllAdminData();
+      startShippingPolling();
     } catch (err) {
       console.error("[Admin App] Session verification error:", err);
       hide("dashboardPanel");
@@ -1219,6 +1220,137 @@
   // ==========================================================================
   // 3. ORDERS MANAGEMENT
   // ==========================================================================
+  // ---- Shipping WhatsApp notifications for new orders ----
+  const SHIPPING_NOTIFIED_KEY = "diamond_admin_shipping_notified_v1";
+  let shippingPending = [];
+  let shippingPollTimer = null;
+
+  function readShippingNotifiedIds() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SHIPPING_NOTIFIED_KEY) || "null");
+      return Array.isArray(raw) ? raw : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeShippingNotifiedIds(ids) {
+    try {
+      localStorage.setItem(SHIPPING_NOTIFIED_KEY, JSON.stringify(ids.slice(-1000)));
+    } catch { /* storage unavailable */ }
+  }
+
+  function normalizeWaNumber(raw) {
+    let digits = String(raw || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    if (digits.startsWith("0")) digits = "20" + digits.slice(1);
+    else if (digits.length === 10 && digits.startsWith("1")) digits = "20" + digits;
+    return digits;
+  }
+
+  function getShippingWhatsappNumber() {
+    return normalizeWaNumber(settingsCache.shippingWhatsappNumber || settingsCache.whatsappNumber || "");
+  }
+
+  function buildShippingNotifyMessage(o) {
+    const created = o.created_at ? new Date(o.created_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : "";
+    const lines = [
+      "🚚 طلب جديد في متجر " + (settingsCache.storeName || "Diamond Store"),
+      "رقم الطلب: " + (o.order_code || o.id),
+      "العميل: " + (o.customer || ""),
+      "الهاتف: " + (o.phone || ""),
+      "المحافظة: " + (o.gov || ""),
+      "العنوان: " + (o.address || ""),
+      "طريقة الدفع: " + (o.payment || ""),
+      "الإجمالي: " + Number(o.total || 0).toLocaleString("ar-EG") + " ج.م"
+    ];
+    if (o.notes) lines.push("ملاحظات: " + o.notes);
+    if (created) lines.push("وقت الطلب: " + created);
+    return lines.join("\n");
+  }
+
+  function buildShippingNotifyLink(o) {
+    const phone = getShippingWhatsappNumber();
+    if (!phone) return null;
+    return `https://wa.me/${phone}?text=${encodeURIComponent(buildShippingNotifyMessage(o))}`;
+  }
+
+  function renderShippingNotifyBar() {
+    const bar = $("shippingNotifyBar");
+    if (!bar) return;
+    if (!shippingPending.length) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+    bar.hidden = false;
+    bar.innerHTML = `
+      <div class="shipping-notify-head"><i class="fa-brands fa-whatsapp"></i> إشعارات طلبات جديدة لمسؤول الشحن</div>
+      ${shippingPending.map(o => {
+        const link = buildShippingNotifyLink(o);
+        return `<div class="shipping-notify-item">
+          <span>طلب <strong>#${escapeHTML(o.order_code || o.id)}</strong> — ${escapeHTML(o.customer || "")}</span>
+          ${link
+            ? `<a href="${escapeHTML(link)}" target="_blank" rel="noopener noreferrer">إرسال على واتساب</a>`
+            : `<span>حدّد رقم واتساب مسؤول الشحن من الإعدادات</span>`}
+          <button type="button" data-dismiss="${escapeHTML(o.id)}" title="إخفاء"><i class="fa-solid fa-xmark"></i></button>
+        </div>`;
+      }).join("")}`;
+    bar.querySelectorAll("button[data-dismiss]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        shippingPending = shippingPending.filter(x => x.id !== btn.dataset.dismiss);
+        renderShippingNotifyBar();
+      });
+    });
+  }
+
+  function notifyShippingOrder(o) {
+    const link = buildShippingNotifyLink(o);
+    if (!link) {
+      shippingPending.push(o);
+      renderShippingNotifyBar();
+      showAdminToast("حدّد رقم واتساب مسؤول الشحن من إعدادات المتجر عشان تصله إشعارات الطلبات", "error");
+      return;
+    }
+    let opened = null;
+    try { opened = window.open(link, "_blank", "noopener,noreferrer"); } catch { opened = null; }
+    if (!opened) {
+      shippingPending.push(o);
+      renderShippingNotifyBar();
+    }
+    showAdminToast(`طلب جديد ${o.order_code || ""} — تم تجهيز إشعار واتساب لمسؤول الشحن`, "info");
+  }
+
+  function processNewOrdersForShipping() {
+    if (!currentAdmin || !ordersCache.length) return;
+    const known = readShippingNotifiedIds();
+    if (known === null) {
+      // First run: treat existing orders as already handled so old orders don't trigger notifications
+      writeShippingNotifiedIds(ordersCache.map(o => o.id));
+      return;
+    }
+    const knownSet = new Set(known);
+    const fresh = ordersCache
+      .filter(o => !knownSet.has(o.id))
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    if (!fresh.length) return;
+    ordersCache.forEach(o => knownSet.add(o.id));
+    writeShippingNotifiedIds([...knownSet]);
+    if (settingsCache.orderNotifyEnabled === false) return;
+    fresh.filter(o => o.status === "جديد").forEach(notifyShippingOrder);
+  }
+
+  function startShippingPolling() {
+    if (shippingPollTimer) return;
+    shippingPollTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && currentAdmin) loadOrders();
+    }, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentAdmin) loadOrders();
+    });
+  }
+
   async function loadOrders() {
     const { data, error } = await client
       .from("orders")
@@ -1234,6 +1366,7 @@
     $("badgeOrdersCount").textContent = ordersCache.length;
     renderOrdersTable();
     renderOverviewOrders();
+    processNewOrdersForShipping();
   }
 
   function getStatusPillClass(status) {
@@ -1478,6 +1611,49 @@
       await loadOrders();
       renderOverviewKPIs();
     }
+  });
+
+  $("btnNotifyShipping")?.addEventListener("click", () => {
+    if (!selectedOrderId) return;
+    const o = ordersCache.find(x => x.id === selectedOrderId);
+    if (!o) return;
+    const link = buildShippingNotifyLink(o);
+    if (!link) {
+      showAdminToast("حدّد رقم واتساب مسؤول الشحن من إعدادات المتجر", "error");
+      return;
+    }
+    window.open(link, "_blank", "noopener,noreferrer");
+  });
+
+  $("btnCancelAllOrders")?.addEventListener("click", async () => {
+    const targets = ordersCache.filter(o => o.status !== "ملغي");
+    if (!targets.length) {
+      showAdminToast("لا توجد طلبات غير ملغاة حالياً", "info");
+      return;
+    }
+    if (!window.confirm(`سيتم تغيير حالة ${targets.length} طلب إلى "ملغي". هل تريد المتابعة؟`)) return;
+    const btn = $("btnCancelAllOrders");
+    btn.disabled = true;
+    const ids = targets.map(o => o.id);
+    let failed = null;
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await client
+        .from("orders")
+        .update({ status: "ملغي" })
+        .in("id", ids.slice(i, i + 100));
+      if (error) { failed = error; break; }
+    }
+    const known = new Set(readShippingNotifiedIds() || []);
+    ids.forEach(id => known.add(id));
+    writeShippingNotifiedIds([...known]);
+    btn.disabled = false;
+    if (failed) {
+      showAdminToast("تعذر إلغاء بعض الطلبات: " + failed.message, "error");
+    } else {
+      showAdminToast(`تم إلغاء ${ids.length} طلب`, "success");
+    }
+    await loadOrders();
+    renderOverviewKPIs();
   });
 
   $("btnRefreshOrders")?.addEventListener("click", loadOrders);
@@ -2430,6 +2606,8 @@
     settingsCache = data.data || {};
     $("setStoreName").value = settingsCache.storeName || "Diamond Store";
     $("setWhatsapp").value = settingsCache.whatsappNumber || "201000000000";
+    if ($("setShippingWhatsapp")) $("setShippingWhatsapp").value = settingsCache.shippingWhatsappNumber || "";
+    if ($("setOrderNotifyEnabled")) $("setOrderNotifyEnabled").checked = settingsCache.orderNotifyEnabled !== false;
     $("setWarranty").value = settingsCache.warrantyText || "ضمان معتمد رسمي من شركة المغربي لمدة سنة";
     $("setShipping").value = settingsCache.shippingText || "شحن مجاني للطلبات من 1000 ج.م وحسب المحافظة للأقل";
     if ($("setFreeShippingThreshold")) $("setFreeShippingThreshold").value = settingsCache.freeShippingThreshold ?? 1000;
@@ -2465,10 +2643,13 @@
     const ewNumber = $("setVodafone").value.trim();
     const ipNumber = $("setInstapayNumber") ? $("setInstapayNumber").value.trim() : "";
     const ipLink = $("setInstapayLink") ? $("setInstapayLink").value.trim() : "";
+    const shippingWaRaw = $("setShippingWhatsapp") ? $("setShippingWhatsapp").value.trim() : "";
+    const shippingWa = normalizeWaNumber(shippingWaRaw);
     let settingsErr = "";
     if (ewNumber && badNum(ewNumber)) settingsErr = "رقم فودافون كاش غير صحيح — اكتب رقم مصري من 11 رقم أو اتركه فارغًا";
     else if (ipNumber && badNum(ipNumber)) settingsErr = "رقم إنستا باي غير صحيح — اكتب رقم مصري من 11 رقم أو اتركه فارغًا";
     else if (ipLink && (!/^https?:\/\//i.test(ipLink) || /\/0{4,}\/?$/.test(ipLink))) settingsErr = "لينك إنستا باي غير صحيح — أدخل الرابط الحقيقي أو اتركه فارغًا";
+    else if (shippingWaRaw && (shippingWa.length < 10 || shippingWa.length > 15)) settingsErr = "رقم واتساب مسؤول الشحن غير صحيح — اكتب رقم موبايل صحيح مثال 01012345678";
     else if ($("setInstapay").value.trim() === "diamondstore@instapay") settingsErr = "عنوان إنستا باي ما زال القيمة التجريبية — أدخل العنوان الحقيقي أو اتركه فارغًا";
     const thresholdRaw = $("setFreeShippingThreshold") ? $("setFreeShippingThreshold").value.trim() : "";
     const thresholdVal = thresholdRaw === "" ? 1000 : Number(thresholdRaw);
@@ -2489,6 +2670,8 @@
       ...settingsCache,
       storeName: $("setStoreName").value.trim(),
       whatsappNumber: $("setWhatsapp").value.trim(),
+      shippingWhatsappNumber: shippingWa,
+      orderNotifyEnabled: $("setOrderNotifyEnabled") ? $("setOrderNotifyEnabled").checked : true,
       warrantyText: $("setWarranty").value.trim(),
       shippingText: $("setShipping").value.trim(),
       freeShippingThreshold: thresholdVal,

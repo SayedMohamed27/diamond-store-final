@@ -403,7 +403,10 @@
         <div class="section-card">
           <div class="section-header">
             <h2><i class="fa-solid fa-bag-shopping"></i> إدارة ومتابعة الطلبات</h2>
-            <button class="btn-outline btn-sm" id="btnRefreshOrders"><i class="fa-solid fa-arrows-rotate"></i> تحديث</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-outline btn-sm" id="btnCancelAllOrders" style="border-color:var(--danger); color:var(--danger);"><i class="fa-solid fa-ban"></i> إلغاء الطلبات السابقة</button>
+              <button class="btn-outline btn-sm" id="btnRefreshOrders"><i class="fa-solid fa-arrows-rotate"></i> تحديث</button>
+            </div>
           </div>
 
           <div class="toolbar">
@@ -996,6 +999,16 @@
                 <label for="setWhatsapp">رقم واتساب المعتمد لتلقي الطلبات</label>
                 <input id="setWhatsapp" type="text" placeholder="201000000000" required />
               </div>
+              <div class="form-group">
+                <label for="setShippingWhatsapp">رقم واتساب مسؤول الشحن (تصله إشعارات الطلبات الجديدة)</label>
+                <input id="setShippingWhatsapp" type="text" placeholder="201000000000" />
+              </div>
+              <div class="form-group full">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                  <input type="checkbox" id="setOrderNotifyEnabled" checked style="width:auto;" />
+                  <span>إشعار واتساب مسؤول الشحن تلقائياً عند وصول كل طلب جديد في لوحة التحكم</span>
+                </label>
+              </div>
               <div class="form-group full">
                 <label for="setWarranty">نص الضمان الرسمي</label>
                 <input id="setWarranty" type="text" required />
@@ -1229,7 +1242,10 @@
             </select>
             <button type="button" class="btn-brand btn-sm" id="btnUpdateOrderStatus">تحديث</button>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-brand btn-sm" id="btnNotifyShipping">
+              <i class="fa-brands fa-whatsapp"></i> إشعار مسؤول الشحن
+            </button>
             <a id="modalOrderWaBtn" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm" style="text-decoration:none;">
               <i class="fa-brands fa-whatsapp"></i> تواصل عبر واتساب
             </a>
@@ -1743,6 +1759,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Shipping WhatsApp notifications for new orders -->
+    <div class="shipping-notify-bar" id="shippingNotifyBar" hidden></div>
 
     <!-- Toast Notifications -->
     <div class="admin-toast-stack" id="adminToastStack"></div>
