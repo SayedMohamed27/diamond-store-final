@@ -216,15 +216,25 @@ function productMeta(p, aggregate = null) {
   const short = desc || productFallbackDescription(p);
   const warranty = String(p.warranty || '').trim();
   const shipping = String(p.shipping || '').trim();
-  const priceLine = price > 0
-    ? `${name} بسعر ${price.toLocaleString('en-US')} ج.م${oldPrice > price ? ` بدل ${oldPrice.toLocaleString('en-US')}` : ''}`
-    : `${name} — السعر عند الطلب`;
-  const metaDesc = clipMetaDescription([
-    priceLine,
-    short,
-    warranty,
-    shipping
-  ].filter(Boolean).join(' — '));
+  // short_desc usually starts with the product name itself; mentioning the name
+  // again in a price line makes the 160-char clip repeat it twice.
+  const startsWithName = short.startsWith(name.slice(0, 20));
+  const priceBit = price > 0
+    ? `بسعر ${price.toLocaleString('en-US')} ج.م${oldPrice > price ? ` بدل ${oldPrice.toLocaleString('en-US')}` : ''}`
+    : 'السعر عند الطلب';
+  const metaDesc = startsWithName
+    ? clipMetaDescription([
+        short.replace(/[.،]\s*$/, ''),
+        priceBit,
+        warranty ? `ضمان ${warranty}` : '',
+        shipping
+      ].filter(Boolean).join(' — '))
+    : clipMetaDescription([
+        `${name} — ${priceBit}`,
+        short,
+        warranty ? `ضمان ${warranty}` : '',
+        shipping
+      ].filter(Boolean).join(' — '));
   const gallery = cleanGallery(p).map(webpAssetUrl);
   const image = absoluteUrl(gallery[0] || p.image);
   const imageAlt = name;
@@ -248,6 +258,15 @@ function productMeta(p, aggregate = null) {
         'category': categoryLabel || p.category || '',
         'url': staticUrl,
         ...(specs.length ? { 'additionalProperty': specs } : {}),
+        ...(productFaqs(p, name, categoryLabel || CATEGORY_NAMES[p.category] || 'المنتجات').length
+          ? {
+              'mainEntity': productFaqs(p, name, categoryLabel || CATEGORY_NAMES[p.category] || 'المنتجات').map(f => ({
+                '@type': 'Question',
+                'name': f.q,
+                'acceptedAnswer': { '@type': 'Answer', 'text': f.a }
+              }))
+            }
+          : {}),
         ...(aggregate
           ? { 'aggregateRating': { '@type': 'AggregateRating', 'ratingValue': aggregate.ratingValue, 'reviewCount': aggregate.reviewCount, 'bestRating': 5, 'worstRating': 1 } }
           : {}),
@@ -365,6 +384,47 @@ function productHref(id) {
   return `${base}/p/${encodeURIComponent(String(id))}.html`;
 }
 
+function productFaqs(p, name, catName) {  const warranty = String(p.warranty || 'سنة').trim();
+  const price = Number(p.price) || 0;
+  const model = normalizeDigits(p.model || '');
+  const faqs = [
+    {
+      q: `هل ${name} أصلي وله ضمان؟`,
+      a: `نعم، ${name} منتج أصلي من سوكاني SOKANY يوصلك بضمان ${warranty} من Diamond Store، ويشمل الصيانة وقطع الغيار عند شركتنا المعتمدة.`
+    },
+    {
+      q: price > 0 ? `كم سعر ${name} وشامل ماذا؟` : `كم سعر ${name}؟`,
+      a: price > 0
+        ? `سعر ${name} ${price.toLocaleString('en-US')} ج.م شامل الشحن لكل محافظات مصر، والدفع عند الاستلام متاح.`
+        : `سعر ${name} عند الطلب — تواصل معنا على واتساب أو عبر صفحة اتصل بنا لمعرفة أحدث سعر والعروض الجارية.`
+    },
+    {
+      q: `هل يتم شحن ${catName} لكل محافظات مصر؟`,
+      a: `نعم، نشحن ${catName} لكل محافظات مصر من 24 إلى 48 ساعة، ويمكنك فحص المنتج مع المندوب قبل الدفع.`
+    }
+  ];
+  if (model) {
+    faqs.push({
+      q: `كيف أتأكد أن كود الموديل ${model} هو المطلوب؟`,
+      a: `كود الموديل ${model} مطبوع على الجهاز وعلى العلبة، ويمكنك مطابقته مع بيانات الصفحة أو سؤال فريقنا قبل التأكيد.`
+    });
+  }
+  return faqs.slice(0, 4);
+}
+
+function productSuitableFor(p, catName) {
+  const watt = Number(p.wattage) || 0;
+  if (catIdHome(p)) {
+    return watt >= 1800 ? 'التنظيف الشامل اليومي للمنازل والشقق الكبيرة' : 'التنظيف السريع اليومي للشقق والمساحات المتوسطة';
+  }
+  if (String(p.category) === 'care') return 'العناية اليومية بالشعر والبشرة في المنزل';
+  return 'المطبخ المنزلي وتجهيز الوجبات اليومية بسرعة';
+}
+
+function catIdHome(p) {
+  return String(p.category) === 'home';
+}
+
 function renderStaticProductBody(p, related) {
   const name = normalizeDigits(p.name);
   const gallery = cleanGallery(p).map(webpAssetUrl);
@@ -389,6 +449,25 @@ function renderStaticProductBody(p, related) {
     ...specEntries
   ].filter(Boolean);
   const paragraphs = desc.split(/\n+/).map(t => t.trim()).filter(t => t.length > 2).slice(0, 4);
+  const faqs = productFaqs(p, name, catName);
+  const deepBlocks = [];
+  if (rows.length) {
+    deepBlocks.push('            <ul class="pdp-static-specs">');
+    for (const [k, v] of rows) deepBlocks.push(`              <li><strong>${escapeHtml(k)}:</strong> ${escapeHtml(String(v))}</li>`);
+    deepBlocks.push('            </ul>');
+  }
+  deepBlocks.push(`            <p class="pdp-static-suitable">مثالي لـ: ${escapeHtml(productSuitableFor(p, catName))}</p>`);
+  if (faqs.length) {
+    deepBlocks.push('            <section class="pdp-static-faq" aria-label="أسئلة شائعة عن المنتج">');
+    deepBlocks.push(`              <h2>أسئلة شائعة عن ${escapeHtml(name)}</h2>`);
+    for (const f of faqs) {
+      deepBlocks.push('              <div class="pdp-static-faq-item">');
+      deepBlocks.push(`                <h3>${escapeHtml(f.q)}</h3>`);
+      deepBlocks.push(`                <p>${escapeHtml(f.a)}</p>`);
+      deepBlocks.push('              </div>');
+    }
+    deepBlocks.push('            </section>');
+  }
   const relatedItems = related.slice(0, 10).map(r =>
     `              <li><a href="${escapeHtml(productHref(r.id))}">${escapeHtml(normalizeDigits(r.name))}</a></li>`).join('\n');
   return [
@@ -426,11 +505,24 @@ function renderStaticProductBody(p, related) {
           ...rows.map(([k, v]) => `                <li><strong>${escapeHtml(k)}:</strong> ${escapeHtml(String(v))}</li>`),
           '              </ul>']
       : []),
+    `              <p class="pdp-static-suitable">مثالي لـ: ${escapeHtml(productSuitableFor(p, catName))}</p>`,
+    ...(faqs.length
+      ? ['              <section class="pdp-static-faq" aria-label="أسئلة شائعة عن المنتج">',
+          `                <h2>أسئلة شائعة عن ${escapeHtml(name)}</h2>`,
+          ...faqs.map(f => [
+            `                <div class="pdp-static-faq-item">`,
+            `                  <h3>${escapeHtml(f.q)}</h3>`,
+            `                  <p>${escapeHtml(f.a)}</p>`,
+            `                </div>`
+          ].join('\n')),
+          '              </section>']
+      : []),
     ...(catId
       ? [`              <p class="pdp-static-cat-link"><a href="${escapeHtml(categoryHref(catId))}">تصفح كل منتجات ${escapeHtml(catName)}</a></p>`]
       : []),
     '            </div>',
     '          </div>',
+    `          <div class="pdp-static-deep" style="display:none;">${deepBlocks.join('\n')}</div>`,
     '        </article>',
     ...(relatedItems
       ? ['        <nav class="pdp-static-related" aria-label="منتجات أخرى من نفس القسم">',
@@ -628,6 +720,123 @@ function injectLinksBlock(file, content) {
   fs.writeFileSync(full, html.slice(0, s + start.length) + '\n' + content + '\n  ' + html.slice(e));
 }
 
+const BLOG_POSTS = [
+  {
+    file: 'blog/sokany-original-warranty-guide.html',
+    title: 'كيف تتأكد أن جهاز سوكاني SOKANY أصلي بضمان معتمد؟ دليل المشتري في مصر',
+    desc: 'علامات جهاز سوكاني الأصلي: كود الموديل، ملصق الضمان، وسيال الشركة — وكيف يحسم Diamond Store ضمان سنة معتمد على كل الأجهزة.',
+    date: today,
+    keywords: 'سوكاني أصلي, ضمان سوكاني, كود الموديل سوكاني, أجهزة سوكاني مصر',
+    paragraphs: [
+      'سوق الأجهزة المنزلية في مصر مليء بنسخ التقليد، وأجهزة سوكاني SOKANY من أكثر العلامات التي يُقلَّد اسمها لشهرتها وسعرها المناسب. التمييز بين الأصلي والتقليد يبدأ من كود الموديل: كل جهاز أصلي يحمل كودًا مطبوعًا على الجهاز نفسه وعلى العلبة، مثل SK-13112 لمكنسة البالموب أو SK-8288 لمكواة الشعر، ومطابقة الكود في المكانين أول خطوة قبل الشراء.',
+      'العلامة الثانية هي ملصق الضمان: أجهزة سوكاني الأصلية الموزعة عبر الوكيل المعتمد، شركة المغربي، تحمل ملصق ضمان رسمي مدته سنة يوضح بيانات الوكيل ووسائل التواصل. النسخ التقليد تصل إما بلا ملصق أو بملصق بلا بيانات واضحة، ولا يوجد لها سجل صيانة عند الشركات المعتمدة.',
+      'في Diamond Store كل جهاز سوكاني يصلك بضمان سنة معتمد من شركة المغربي، مع كود الموديل مذكور بوضوح في صفحة كل منتج على الموقع، فتستطيع مطابقة الكود الذي استلمته مع الصفحة التي اشتريت منها قبل وأثناء الاستلام.',
+      'نصيحة أخيرة تحمي أمالك: اشترِ من متجر يكتب كود الموديل في وصف المنتج ويرجّح أن يخسر بيعًا بدل أن يبيع نسخة تقليد. الشفافية في كود الموديل هي أسرع طريقة لتفريق المتجر الجدّي من غيره.'
+    ],
+    faqs: [
+      { q: 'كيف أتحقق من ضمان جهاز سوكاني؟', a: 'اطلب من البائع ملصق الضمان الرسمي باسم شركة المغربي الوكيل المعتمد، وتأكد أن الفاتورة تحمل كود الموديل وبيانات المتجر. في Diamond Store الضمان سنة معتمد على كل الأجهزة.' },
+      { q: 'هل كود الموديل يكفي لمعرفة أن الجهاز أصلي؟', a: 'كود الموديل مؤشر قوي: نسخ التقليد غالبًا تحمل أكوادًا غير موجودة في كتالوج سوكاني الرسمي. مطابقة الكود مع صفحة منتج موثوقة تُغلق الباب على الشك.' }
+    ]
+  },
+  {
+    file: 'blog/best-sokany-kitchen-appliances-2027.html',
+    title: 'أفضل أجهزة سوكاني للمطبخ في 2027: 5 أجهزة تستحق الشراء بأولوية',
+    desc: 'اختيارات عملية من أجهزة المطبخ سوكاني: الفرن الكهربائي والمضرب والعصارة والخلاط والمفرمة — وميزة كل جهاز ولمن يناسب بالضبط.',
+    date: today,
+    keywords: 'أجهزة مطبخ سوكاني, أفضل أجهزة سوكاني, فرن سوكاني, خلاط سوكاني, أدوات مطبخ مصر',
+    paragraphs: [
+      'أجهزة المطبخ الكهربائية هي أكثر ما يُشترى من سوكاني في مصر، لأن العلامة تجمع سعرًا في متناول اليد مع قدرات تحمل تخدم الاستخدام اليومي. هذه خمسة أجهزة نرى عملاءنا يعودون لشرائها كهدية أو كإضافة ثانية لمنزلهم.',
+      'الفرن الكهربائي بالبلاطات هو الأول: تسخين متساوٍ وسعة تكفي عائلة متوسطة، وهو الحل الأوفر بدل الشوى في الفرن الكبير في الصيف. يليه المضرب الكهربائي بالنابض للعجين والكيك — أجهزة خفيفة تُغني عن العجلة اليدوية في المعجنات الأسبوعية.',
+      'العصارة والخلاط متقاربان في الاستخدام لكن لكل منهما دور: العصارة تستخرج العصير الطازج من الفاكهة كاملة، والخلاط يفيد في العصائر المخلوطة والشوربات والصلصات. المفرمة اللحوم الكهربائية تختم القائمة، خاصة في مواسم اللحمة المفرومة للبيتزا والكفتة.',
+      'كل الأجهزة المذكورة متاحة على الموقع بكود الموديل في صفحتها، بضمان سنة وشحن لكل المحافظات. لو حيّر بينك الاختيار، قاعدة عملية: ابدأ بالجهاز الذي يعالج أكثر مهمة متكررة في مطبخك، وليس الجهاز الأرخص.'
+    ],
+    faqs: [
+      { q: 'هل أجهزة سوكاني مناسبة للاستخدام اليومي الكثيف؟', a: 'نعم، أجهزة سوكاني المصممة للمطبخ تتحمل الاستخدام اليومي، والضمان سنة يغطي عيوب الصناعة. الجهاز الصحيح للاستخدام الثقيل هو ذو القدرة الأعلى مواصفة في صفحته.' },
+      { q: 'أشتري أين من فرن سوكاني أم مضرب؟', a: 'ابدأ بالجهاز الذي يعالج مهمتك الأكثر تكرارًا: الفرن للخبز والشوى، والمضرب للمعجنات. الاثنان متاحان على الموقع بضمان سنة وشحن لكل المحافظات.' }
+    ]
+  }
+];
+
+function blogHtml(post) {
+  const faqJson = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    'mainEntity': post.faqs.map(f => ({
+      '@type': 'Question',
+      'name': f.q,
+      'acceptedAnswer': { '@type': 'Answer', 'text': f.a }
+    }))
+  };
+  const articleJson = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    'headline': post.title,
+    'description': post.desc,
+    'datePublished': post.date,
+    'dateModified': post.date,
+    'inLanguage': 'ar',
+    'author': { '@type': 'Organization', 'name': 'Diamond Store' },
+    'publisher': { '@type': 'Organization', 'name': 'Diamond Store', 'url': base }
+  };
+  const faqHtml = post.faqs.map(f => `
+        <details>
+          <summary>${escapeHtml(f.q)}</summary>
+          <p>${escapeHtml(f.a)}</p>
+        </details>`).join('\n');
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <script>if (self !== top) { try { top.location = self.location; } catch (e) { document.documentElement.style.display = "none"; } }</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(post.title)}</title>
+  <meta name="description" content="${escapeHtml(post.desc)}" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="${base}/${post.file}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Diamond Store" />
+  <meta property="og:locale" content="ar_EG" />
+  <meta property="og:title" content="${escapeHtml(post.title)}" />
+  <meta property="og:description" content="${escapeHtml(post.desc)}" />
+  <meta property="og:url" content="${base}/${post.file}" />
+  <meta property="og:image" content="${base}/assets/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">${JSON.stringify(articleJson)}</script>
+  <script type="application/ld+json">${JSON.stringify(faqJson)}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container trust-page" style="max-width:820px;">
+    <article>
+      <h1>${escapeHtml(post.title)}</h1>
+      <time datetime="${post.date}" style="color:var(--text-muted,#68584A);font-size:0.85rem;">${post.date}</time>
+      ${post.paragraphs.map(par => `      <p>${escapeHtml(par)}</p>`).join('\n')}
+      <h2>أسئلة شائعة</h2>
+      <div class="blog-faq">${faqHtml}
+      </div>
+      <p><a href="/" style="color:var(--brand-dark,#9A3412);font-weight:800;">تسوق أجهزة سوكاني الأصلية بضمان سنة ←</a></p>
+    </article>
+  </main>
+</body>
+</html>
+`;
+}
+
+function writeBlogPages() {
+  const blogDir = path.join(root, 'blog');
+  fs.mkdirSync(blogDir, { recursive: true });
+  const written = new Set();
+  for (const post of BLOG_POSTS) {
+    fs.writeFileSync(path.join(blogDir, path.basename(post.file)), blogHtml(post));
+    written.add(path.basename(post.file));
+  }
+  for (const name of fs.readdirSync(blogDir)) {
+    if (name.endsWith('.html') && !written.has(name)) fs.rmSync(path.join(blogDir, name));
+  }
+}
+
 const reviewAggregates = buildReviewAggregates(await rest('customer_reviews?select=product_tag,rating&is_active=eq.true'));
 const products = (await rest('products?select=id,name,model,category,category_label,wattage,capacity,warranty,shipping,price,old_price,rating,reviews_count,badge,short_desc,image,gallery,fallback_image,specs,features,video_url,in_stock,is_active,updated_at&is_active=eq.true&order=id&limit=2000'))
   .filter(p => p && p.is_active !== false);
@@ -680,6 +889,10 @@ for (const cat of builtCategories) {
   );
 }
 console.log(`static category pages: ${builtCategories.map(c => `c/${c.catId}.html (${c.count})`).join(', ')}`);
+writeBlogPages();
+for (const post of BLOG_POSTS) {
+  addUrl(`${base}/${post.file}`, post.date);
+}
 for (const page of ['about.html', 'contact.html', 'faq.html', 'returns.html', 'refund.html', 'shipping.html', 'warranty.html', 'privacy.html', 'terms.html']) {
   addUrl(`${base}/${page}`, today);
 }

@@ -11723,3 +11723,22 @@ body {
 .trust-faq summary { cursor: pointer; font-weight: 800; color: var(--text-dark, #1F1710); line-height: 1.8; }
 .trust-faq details p { margin: 8px 0 0; }
 .trust-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+
+/* Static product page: deeper content blocks (FAQ / suitable-for) */
+.pdp-static-suitable { font-size: 0.88rem; color: var(--text-dark, #1F1710); margin: 10px 0 0; line-height: 1.8; }
+.pdp-static-faq { margin-top: 18px; border-top: 1px solid rgba(31, 23, 16, 0.08); padding-top: 14px; }
+.pdp-static-faq h2 { font-size: 1.02rem; color: var(--brand-dark, #9A3412); margin: 0 0 10px; }
+.pdp-static-faq-item { background: #fff; border: 1px solid rgba(31, 23, 16, 0.08); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+.pdp-static-faq-item h3 { font-size: 0.9rem; color: var(--text-dark, #1F1710); margin: 0 0 4px; line-height: 1.7; }
+.pdp-static-faq-item p { font-size: 0.85rem; color: var(--text-dark, #2B2118); margin: 0; line-height: 1.8; }
+
+/* Blog article pages */
+.blog-article { max-width: 820px; margin: 24px auto 40px; line-height: 2; }
+.blog-article h1 { font-size: 1.5rem; line-height: 1.7; margin-bottom: 6px; }
+.blog-article time { display: block; color: var(--text-muted, #68584A); font-size: 0.85rem; margin-bottom: 18px; }
+.blog-article p { margin: 0 0 14px; color: var(--text-dark, #2B2118); }
+.blog-article h2 { color: var(--brand-dark, #9A3412); margin: 22px 0 10px; }
+.blog-faq details { background: #fff; border: 1px solid rgba(31,23,16,0.08); border-radius: 12px; padding: 10px 16px; margin-bottom: 8px; overflow: hidden; }
+.blog-faq summary { cursor: pointer; font-weight: 800; color: var(--text-dark, #1F1710); line-height: 1.7; }
+.blog-faq details[open] summary { margin-bottom: 6px; }
+.blog-faq details p { margin: 8px 0 4px; color: var(--text-dark, #2B2118); }
