@@ -1249,8 +1249,10 @@
     return digits;
   }
 
+  const DEFAULT_SHIPPING_WHATSAPP = "201507115242";
+
   function getShippingWhatsappNumber() {
-    return normalizeWaNumber(settingsCache.shippingWhatsappNumber || settingsCache.whatsappNumber || "");
+    return normalizeWaNumber(settingsCache.shippingWhatsappNumber || DEFAULT_SHIPPING_WHATSAPP);
   }
 
   function buildShippingNotifyMessage(o) {
@@ -2606,7 +2608,7 @@
     settingsCache = data.data || {};
     $("setStoreName").value = settingsCache.storeName || "Diamond Store";
     $("setWhatsapp").value = settingsCache.whatsappNumber || "201000000000";
-    if ($("setShippingWhatsapp")) $("setShippingWhatsapp").value = settingsCache.shippingWhatsappNumber || "";
+    if ($("setShippingWhatsapp")) $("setShippingWhatsapp").value = normalizeWaNumber(settingsCache.shippingWhatsappNumber || DEFAULT_SHIPPING_WHATSAPP);
     if ($("setOrderNotifyEnabled")) $("setOrderNotifyEnabled").checked = settingsCache.orderNotifyEnabled !== false;
     $("setWarranty").value = settingsCache.warrantyText || "ضمان معتمد رسمي من شركة المغربي لمدة سنة";
     $("setShipping").value = settingsCache.shippingText || "شحن مجاني للطلبات من 1000 ج.م وحسب المحافظة للأقل";
