@@ -159,6 +159,18 @@ function formatEGP(val) {
   return Number(val || 0).toLocaleString('en-US') + ' ج.م';
 }
 
+const PRICE_ON_REQUEST = 'السعر عند الطلب';
+
+// المنتجات اللي سعرها صفر أو ناقص في الكتالوج ليها سعر «عند الطلب» وحدها،
+// ومش بتتباع أونلاين — منعرضش «0 ج.م» ولا ندخّلها السلة.
+function hasProductPrice(prod) {
+  return Number(prod && prod.price) > 0;
+}
+
+function formatProductPrice(prod) {
+  return hasProductPrice(prod) ? formatEGP(prod.price) : PRICE_ON_REQUEST;
+}
+
 // حالة التوفر فقط — كمية المخزون لا تظهر للزوار إطلاقاً.
 function stockStatusLabel(product) {
   if (!product || product.active === false || product.inStock === false) return 'تم نفذ الكمية';
@@ -246,7 +258,11 @@ function getSafeImageAttr(prod, customSrc = null) {
 }
 
 function isProductAvailable(prod) {
-  return !!prod && prod.active !== false && prod.inStock !== false;
+  return !!prod && prod.active !== false && prod.inStock !== false && hasProductPrice(prod);
+}
+
+function unavailableActionLabel(prod) {
+  return hasProductPrice(prod) ? 'تم نفذ الكمية' : PRICE_ON_REQUEST;
 }
 
 function isProductHidden(prod) {
@@ -3295,15 +3311,15 @@ function buildProductCardHTML(prod, idx = 0) {
 
       <div class="card-footer-row">
         <div class="price-col">
-          ${prod.oldPrice > prod.price ? `<span class="price-was">${formatEGP(prod.oldPrice)}</span>` : ''}
-          <span class="price-now">${Number(prod.price).toLocaleString('en-US')} <small>ج.م</small></span>
+          ${hasProductPrice(prod) && prod.oldPrice > prod.price ? `<span class="price-was">${formatEGP(prod.oldPrice)}</span>` : ''}
+          <span class="price-now">${hasProductPrice(prod) ? `${Number(prod.price).toLocaleString('en-US')} <small>ج.م</small>` : PRICE_ON_REQUEST}</span>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
           <button class="btn-outline" style="padding:9px 11px; border-radius:11px; font-size:0.8rem;" onclick="openProductPage('${prod.id}')" title="صفحة تفاصيل المنتج">
             التفاصيل
           </button>
-          <button class="btn-card-add" onclick="addToCartWithAnimation('${prod.id}', event)" ${isProductAvailable(prod) ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;" title="تم نفذ الكمية"'}>
-            ${isProductAvailable(prod) ? '<i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة' : 'تم نفذ الكمية'}
+          <button class="btn-card-add" onclick="addToCartWithAnimation('${prod.id}', event)" ${isProductAvailable(prod) ? '' : `disabled style="opacity:0.55; cursor:not-allowed;" title="${unavailableActionLabel(prod)}"`}>
+            ${isProductAvailable(prod) ? '<i class="fa-solid fa-plus" aria-hidden="true"></i>للسلة' : unavailableActionLabel(prod)}
           </button>
         </div>
       </div>
@@ -3504,7 +3520,7 @@ function renderLiveSearchDropdown(rawQuery) {
             <span>• ${escapeHTML(p.wattage)}</span>
           </div>
         </div>
-        <div class="search-live-price">${formatEGP(p.price)}</div>
+        <div class="search-live-price">${formatProductPrice(p)}</div>
       </a>
     `).join('')}
   `;
@@ -3859,7 +3875,7 @@ async function initProductDetailsPage() {
         <a class="pdp-notfound-suggestion" href="${productPath(p.id)}">
           <img src="${escapeHTML(webpAssetUrl(p.image) || 'assets/products/placeholder.webp')}" alt="${escapeHTML(normalizeDigits(p.name))}" loading="lazy" />
           <span>${escapeHTML(normalizeDigits(p.name))}</span>
-          <strong>${formatEGP(p.price)}</strong>
+          <strong>${formatProductPrice(p)}</strong>
         </a>`).join('');
       if (relSection) relSection.hidden = suggestions.length === 0;
     }
@@ -4104,13 +4120,13 @@ async function initProductDetailsPage() {
           <!-- Price Box -->
           <div class="pdp-price-box">
             <div>
-              <div style="font-size:0.84rem; font-weight:800; color:var(--text-muted); margin-bottom:4px;">سعر العرض شامل الضريبة والشحن:</div>
+              <div style="font-size:0.84rem; font-weight:800; color:var(--text-muted); margin-bottom:4px;">${hasProductPrice(product) ? 'سعر العرض شامل الضريبة والشحن:' : 'تواصل معنا لمعرفة السعر:'}</div>
               <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
-                <span class="pdp-price-current">${Number(product.price).toLocaleString('en-US')} <small>ج.م</small></span>
-                ${product.oldPrice > product.price ? `<span class="pdp-price-old">${formatEGP(product.oldPrice)}</span>` : ''}
+                <span class="pdp-price-current">${hasProductPrice(product) ? `${Number(product.price).toLocaleString('en-US')} <small>ج.م</small>` : PRICE_ON_REQUEST}</span>
+                ${hasProductPrice(product) && product.oldPrice > product.price ? `<span class="pdp-price-old">${formatEGP(product.oldPrice)}</span>` : ''}
               </div>
             </div>
-            ${discountPct > 0 ? `<div class="pdp-save-badge">وفر ${formatEGP(savedAmount)} (${discountPct}%)</div>` : ''}
+            ${hasProductPrice(product) && discountPct > 0 ? `<div class="pdp-save-badge">وفر ${formatEGP(savedAmount)} (${discountPct}%)</div>` : ''}
           </div>
 
           <!-- Mandatory Trust Banners: Free Shipping + Official El-Maghraby 1 Year Warranty -->
@@ -4171,7 +4187,7 @@ async function initProductDetailsPage() {
                   <button type="button" onclick="changePdpQty(1)" aria-label="زيادة الكمية">+</button>
                 </div>
                 <span class="pdp-qty-subtotal" id="pdpQtySubtotal" data-unit-price="${Number(product.price)}">
-                  الإجمالي: ${formatEGP(product.price)}
+                  ${hasProductPrice(product) ? `الإجمالي: ${formatEGP(product.price)}` : PRICE_ON_REQUEST}
                 </span>
               </div>
 
@@ -4190,7 +4206,7 @@ async function initProductDetailsPage() {
             <div class="pdp-cta-grid">
               <button type="button" class="pdp-btn-add-cart" id="pdpAddCartBtn" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addPdpProductToCart('${product.id}', false)">
                 <i class="fa-solid fa-bag-shopping"></i>
-                <span id="pdpAddCartBtnTxt">${available ? 'أضف للسلة' : 'تم نفذ الكمية'}</span>
+                <span id="pdpAddCartBtnTxt">${available ? 'أضف للسلة' : unavailableActionLabel(product)}</span>
               </button>
 
               <button type="button" class="pdp-btn-buy-now" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addPdpProductToCart('${product.id}', true)">
@@ -4345,12 +4361,12 @@ function renderPdpStickyBuyBar(product) {
         <img ${getSafeImageAttr(product)} style="width:46px; height:46px; object-fit:contain; border-radius:10px; border:1px solid var(--border); background:#fff; padding:3px;" />
         <div style="min-width:0;">
           <div style="font-size:0.88rem; font-weight:900; color:var(--text-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(product.name)}</div>
-          <div style="font-size:0.78rem; color:var(--brand-dark); font-weight:800;">${formatEGP(product.price)} • شحن مجاني + ضمان سنة</div>
+          <div style="font-size:0.78rem; color:var(--brand-dark); font-weight:800;">${formatProductPrice(product)} • شحن مجاني + ضمان سنة</div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:10px;">
         <button type="button" class="btn-brand" style="padding:10px 20px; font-size:0.86rem; ${available ? '' : 'opacity:0.55; cursor:not-allowed;'}" ${available ? '' : 'disabled'} onclick="addPdpProductToCart('${product.id}', false)">
-          <i class="fa-solid fa-bag-shopping"></i> <span>${available ? 'أضف للسلة' : 'تم نفذ الكمية'}</span>
+          <i class="fa-solid fa-bag-shopping"></i> <span>${available ? 'أضف للسلة' : unavailableActionLabel(product)}</span>
         </button>
         <button type="button" class="btn-brand" style="background:#1E1B18; padding:10px 18px; font-size:0.86rem; ${available ? '' : 'opacity:0.55; cursor:not-allowed;'}" ${available ? '' : 'disabled'} onclick="addPdpProductToCart('${product.id}', true)">
           <i class="fa-solid fa-bolt"></i> <span>اطلب الآن</span>
@@ -4391,6 +4407,10 @@ window.changePdpQty = function(delta) {
 window.addPdpProductToCart = function(productId, openCheckoutImmediately = false) {
   const prod = state.products.find(p => p.id === productId);
   if (!prod) return;
+  if (!hasProductPrice(prod)) {
+    showToast(`${PRICE_ON_REQUEST} — تواصل معنا عبر واتساب لمعرفة السعر`);
+    return;
+  }
   if (!isProductAvailable(prod)) {
     showToast('عذراً، تم نفذ الكمية');
     return;
@@ -4536,6 +4556,10 @@ function triggerBadgePop(id) {
 
 window.addToCartWithAnimation = function(productId, evt, skipCartAdd = false) {
   const prodForAnim = state.products.find(p => p.id === productId);
+  if (!skipCartAdd && prodForAnim && !hasProductPrice(prodForAnim)) {
+    showToast(`${PRICE_ON_REQUEST} — تواصل معنا عبر واتساب لمعرفة السعر`);
+    return;
+  }
   if (!skipCartAdd && !isProductAvailable(prodForAnim)) {
     showToast('عذراً، تم نفذ الكمية');
     return;
@@ -4759,7 +4783,7 @@ function renderBundleSection() {
         <img ${getSafeImageAttr(p)} loading="lazy" />
         <div class="sku-tag" style="display:inline-block; margin-bottom:4px;">${escapeHTML(p.model)}</div>
         <h4 style="font-size:0.86rem; font-weight:800; line-height:1.35; margin-bottom:6px;">${escapeHTML(p.name)}</h4>
-        <div style="font-weight:900; color:var(--brand-dark); font-size:0.94rem;">${formatEGP(p.price)}</div>
+        <div style="font-weight:900; color:var(--brand-dark); font-size:0.94rem;">${formatProductPrice(p)}</div>
         <div style="margin-top:8px; font-size:0.76rem; font-weight:800; color:${sel ? 'var(--brand-dark)' : 'var(--text-muted)'};">
           <i class="fa-solid ${sel ? 'fa-circle-check' : 'fa-circle-plus'}"></i>
           ${sel ? 'مُختار ضمن الباكدج' : 'إضافة للباكدج'}
@@ -4859,6 +4883,10 @@ window.addSelectedBundleToCart = function() {
 window.addToCart = function(productId, notify = true) {
   const prod = state.products.find(p => p.id === productId);
   if (!prod) return;
+  if (!hasProductPrice(prod)) {
+    if (notify) showToast(`${PRICE_ON_REQUEST} — تواصل معنا عبر واتساب لمعرفة السعر`);
+    return;
+  }
   if (!isProductAvailable(prod)) {
     if (notify) showToast('عذراً، تم نفذ الكمية');
     return;
@@ -5152,10 +5180,10 @@ window.openWishlistModal = function() {
             <img ${getSafeImageAttr(p)} style="width:110px; height:110px; object-fit:contain; margin-bottom:8px; cursor:pointer;" onclick="openProductPage('${p.id}')" />
             <div class="sku-tag" style="display:inline-block;">${escapeHTML(p.model)}</div>
             <h4 style="font-size:0.9rem; margin:6px 0; cursor:pointer;" onclick="openProductPage('${p.id}')">${escapeHTML(p.name)}</h4>
-            <div style="font-weight:900; color:var(--brand-dark); margin-bottom:10px;">${formatEGP(p.price)}</div>
+            <div style="font-weight:900; color:var(--brand-dark); margin-bottom:10px;">${formatProductPrice(p)}</div>
             <div style="display:flex; gap:8px; justify-content:center;">
               <button class="btn-card-add" onclick="openProductPage('${p.id}')">التفاصيل</button>
-              <button class="btn-card-add" ${isProductAvailable(p) ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addToCart('${p.id}')">${isProductAvailable(p) ? 'للسلة' : 'نفذت'}</button>
+              <button class="btn-card-add" ${isProductAvailable(p) ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addToCart('${p.id}')">${isProductAvailable(p) ? 'للسلة' : unavailableActionLabel(p)}</button>
               <button class="tool-btn" style="width:36px; height:36px; padding:0;" onclick="toggleWishlist('${p.id}'); openWishlistModal();">
                 <i class="fa-solid fa-trash"></i>
               </button>
@@ -5421,7 +5449,7 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
                   <select class="compare-slot-select" onchange="addCompareSlotProduct(this.value)">
                     <option value="">+ اختر جهازاً من القائمة...</option>
                     ${remainingChoices.map(rp => `
-                      <option value="${escapeHTML(rp.id)}">${escapeHTML(rp.model)} — ${escapeHTML(rp.name)} (${formatEGP(rp.price)})</option>
+                      <option value="${escapeHTML(rp.id)}">${escapeHTML(rp.model)} — ${escapeHTML(rp.name)} (${formatProductPrice(rp)})</option>
                     `).join('')}
                   </select>
                 </div>
@@ -5437,9 +5465,9 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
               const sav = Math.max(0, (Number(p.oldPrice) || 0) - (Number(p.price) || 0));
               const isBest = items.length > 1 && Number(p.price) === minPrice;
               return `
-                <div style="font-size:1.22rem; font-weight:900; color:${isBest ? '#15803d' : 'var(--brand-dark)'};">${formatEGP(p.price)}</div>
-                ${p.oldPrice > p.price ? `<div style="font-size:0.76rem; text-decoration:line-through; color:var(--text-muted);">${formatEGP(p.oldPrice)}</div>` : ''}
-                ${sav > 0 ? `<span class="card-badge" style="display:inline-block; margin-top:4px; ${sav === maxSaving && items.length > 1 ? 'background:#dcfce7; color:#166534; border-color:#86efac;' : ''}">وفر ${formatEGP(sav)}</span>` : ''}
+                <div style="font-size:1.22rem; font-weight:900; color:${isBest ? '#15803d' : 'var(--brand-dark)'};">${formatProductPrice(p)}</div>
+                ${hasProductPrice(p) && p.oldPrice > p.price ? `<div style="font-size:0.76rem; text-decoration:line-through; color:var(--text-muted);">${formatEGP(p.oldPrice)}</div>` : ''}
+                ${hasProductPrice(p) && sav > 0 ? `<span class="card-badge" style="display:inline-block; margin-top:4px; ${sav === maxSaving && items.length > 1 ? 'background:#dcfce7; color:#166534; border-color:#86efac;' : ''}">وفر ${formatEGP(sav)}</span>` : ''}
               `;
             }
           )}
@@ -5520,7 +5548,7 @@ function buildProCompareMatrixHTML(items, allowEmptyPickerSlots = true) {
                 <td>
                   <div style="display:grid; gap:8px;">
                     <button type="button" class="btn-brand" style="padding:10px 14px; font-size:0.84rem; justify-content:center; width:100%;" ${avail ? '' : 'disabled style="opacity:0.5;cursor:not-allowed;"'} onclick="addToCart('${p.id}')">
-                      <i class="fa-solid fa-bag-shopping"></i> ${avail ? 'إضافة إلى السلة' : 'تم نفذ الكمية'}
+                      <i class="fa-solid fa-bag-shopping"></i> ${avail ? 'إضافة إلى السلة' : unavailableActionLabel(p)}
                     </button>
                     <button type="button" class="btn-outline" style="padding:8px 12px; font-size:0.8rem; justify-content:center; width:100%;" onclick="openProductPage('${p.id}')">
                       صفحة المنتج الكاملة
@@ -5630,8 +5658,8 @@ window.openQuickViewFull = function(p) {
         <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">${formatCardDescription(p.shortDesc, 160)}</p>
 
         <div style="display:flex; align-items:baseline; gap:14px; margin-bottom:16px;">
-          <span style="font-size:1.75rem; font-weight:900; color:var(--brand-dark);">${formatEGP(p.price)}</span>
-          ${p.oldPrice > p.price ? `<span style="text-decoration:line-through; color:var(--text-muted);">${formatEGP(p.oldPrice)}</span>` : ''}
+          <span style="font-size:1.75rem; font-weight:900; color:var(--brand-dark);">${formatProductPrice(p)}</span>
+          ${hasProductPrice(p) && p.oldPrice > p.price ? `<span style="text-decoration:line-through; color:var(--text-muted);">${formatEGP(p.oldPrice)}</span>` : ''}
         </div>
 
         ${featuresHTML ? `<h4 style="font-size:0.92rem; margin-bottom:8px;">أبرز المميزات:</h4><ul style="list-style:none; margin-bottom:16px;">${featuresHTML}</ul>` : ''}
@@ -5639,7 +5667,7 @@ window.openQuickViewFull = function(p) {
 
         <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
           <button class="btn-brand" ${available ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addToCart('${p.id}'); closeAllOverlays();">
-            <i class="fa-solid fa-bag-shopping"></i> ${available ? 'أضف إلى السلة' : 'تم نفذ الكمية'}
+            <i class="fa-solid fa-bag-shopping"></i> ${available ? 'أضف إلى السلة' : unavailableActionLabel(p)}
           </button>
           <button class="btn-outline" onclick="openProductPage('${p.id}')">
             <i class="fa-solid fa-up-right-from-square"></i> فتح صفحة المنتج الكاملة
@@ -6145,7 +6173,7 @@ window.orderDirectWhatsApp = function(productId) {
   const p = state.products.find(x => x.id === productId);
   if (!p) return;
   const waPhone = getStoreWhatsapp();
-  const text = `مرحباً diamond store، أرغب في طلب:\n• ${p.name}\n• الموديل: ${p.model}\n• السعر: ${formatEGP(p.price)}\n• شامل الشحن المجاني لجميع المحافظات وضمان سنة كاملة`;
+  const text = `مرحباً diamond store، أرغب في طلب:\n• ${p.name}\n• الموديل: ${p.model}\n• السعر: ${formatProductPrice(p)}\n• شامل الشحن المجاني لجميع المحافظات وضمان سنة كاملة`;
   window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank');
 };
 
@@ -6554,7 +6582,7 @@ function renderEditableSiteSections() {
         const label = escapeHTML(l.label || '');
         const isWhatsapp = /whatsapp/i.test(l.icon || '') || /whatsapp/i.test(l.label || '');
         const attrs = isWhatsapp || !l.url
-          ? 'href="#" onclick="openStoreWhatsappChat(); return false;"'
+          ? 'href="/contact.html" onclick="openStoreWhatsappChat(); return false;"'
           : `href="${escapeHTML(l.url)}" target="_blank" rel="noopener noreferrer"`;
         return `<a ${attrs} class="footer-social-btn" aria-label="${label}" title="${label}"><i class="fa-brands ${escapeHTML(l.icon || 'fa-link')}"></i></a>`;
       }).join('');
@@ -6644,9 +6672,9 @@ function renderPolicyBestSellersHTML() {
               <span class="policy-bs-sku">${escapeHTML(p.model)}</span>
             </div>
             <h5 onclick="closeAllOverlays(); openProductPage('${p.id}')">${escapeHTML(p.name)}</h5>
-            <div class="policy-bs-price">LE ${Number(p.price || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-            <button type="button" class="btn-brand policy-bs-add" onclick="addToCart('${p.id}')">
-              <i class="fa-solid fa-bag-shopping"></i> أضف إلى السلة
+            <div class="policy-bs-price">${hasProductPrice(p) ? `LE ${Number(p.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : PRICE_ON_REQUEST}</div>
+            <button type="button" class="btn-brand policy-bs-add" ${isProductAvailable(p) ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'} onclick="addToCart('${p.id}')">
+              <i class="fa-solid fa-bag-shopping"></i> ${isProductAvailable(p) ? 'أضف إلى السلة' : unavailableActionLabel(p)}
             </button>
           </div>
         `).join('')}
