@@ -525,10 +525,37 @@ function applyRealRatings() {
   });
 }
 
+// Rotate the featured-products order daily: a deterministic day-seeded shuffle
+// of the admin-managed slide list. Same list for every visitor on a given day,
+// different from yesterday's, so the showcase keeps changing on its own
+// without anyone editing it.
+function rotateHeroSlidesByDay(slides) {
+  const list = Array.isArray(slides) ? slides.filter(Boolean) : [];
+  if (list.length < 3) return list;
+  // Days since epoch in Cairo time keeps the rotation aligned with the store.
+  const day = Math.floor((Date.now() + 2 * 3600 * 1000) / 86400000);
+  // Splitmix-style integer hash of the day number.
+  let seed = (day ^ 0x9e3779b9) >>> 0;
+  seed = Math.imul(seed ^ (seed >>> 15), 0x85ebca6b) >>> 0;
+  seed = Math.imul(seed ^ (seed >>> 13), 0xc2b2ae35) >>> 0;
+  seed = (seed ^ (seed >>> 16)) >>> 0;
+  const rotated = list.slice();
+  // Fisher-Yates from the seeded generator; rotates the lineup daily while
+  // preserving the admin's set of slides.
+  for (let i = rotated.length - 1; i > 0; i -= 1) {
+    seed = (Math.imul(seed ^ (seed >>> 13), 0x45d9f3b) + 0x165667b1) >>> 0;
+    const j = seed % (i + 1);
+    const tmp = rotated[i];
+    rotated[i] = rotated[j];
+    rotated[j] = tmp;
+  }
+  return rotated;
+}
+
 function loadAllStoreData() {
   state.products = getStoreProducts();
   state.categories = getStoreCategories();
-  state.heroSlides = getHeroSlides();
+  state.heroSlides = rotateHeroSlidesByDay(getHeroSlides());
   state.settings = getStoreSettings();
   if (!state.bundleInitialized) {
     const defIds = Array.isArray(state.settings.bundleDefaultSelectedIds) && state.settings.bundleDefaultSelectedIds.length
@@ -570,7 +597,7 @@ function loadAllStoreData() {
         merged = data.mergeHeroSlides(DEFAULT_HERO_SLIDES, products, state.settings);
       }
       if (!merged.length) return;
-      state.heroSlides = merged;
+      state.heroSlides = rotateHeroSlidesByDay(merged);
       state.activeHeroSlide = Math.min(state.activeHeroSlide || 0, merged.length - 1);
       if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
     }
@@ -580,7 +607,7 @@ function loadAllStoreData() {
     const shellReady = window.DiamondStoreData.loadShell().then(shell => {
       if (!shell) return;
       state.categories = shell.categories;
-      state.heroSlides = shell.heroSlides;
+      state.heroSlides = rotateHeroSlidesByDay(shell.heroSlides);
       state.settings = shell.settings;
       state.reviews = shell.reviews || [];
       applyRealRatings();
@@ -612,7 +639,7 @@ function loadAllStoreData() {
       window.DiamondStoreData.loadShell().then(shell => {
         if (!shell || !Array.isArray(shell.heroSlides) || !shell.heroSlides.length) return;
         if (shell.settings) state.settings = shell.settings;
-        state.heroSlides = shell.heroSlides;
+        state.heroSlides = rotateHeroSlidesByDay(shell.heroSlides);
         if (state.products && state.products.length) bindHeroSlidesToProducts();
         else if (!state.heroSlides.length) return;
         else if (document.getElementById('heroStudioStage')) renderHeroSlide(state.activeHeroSlide);
